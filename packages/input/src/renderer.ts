@@ -22,8 +22,8 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 export type AttributeValue = string | number | boolean | null | undefined;
 
 /**
- * An element's attributes by name, including
- * `class`.
+ * `true` adds an attribute with no value. `false`, `null` and `undefined` leave
+ * one off.
  */
 export type Attributes = Record<string, AttributeValue>;
 
@@ -123,17 +123,32 @@ export interface RenderedBead<T extends BeadType = BeadType> {
 }
 
 /**
- * Describes an element for a bead renderer to
- * return: a tag, optional attributes, then children.
+ * Describes an HTML element, for drawing a new kind of notation in a math
+ * input. You use it in the `render` function of {@link defineBead}. It returns
+ * plain data, and the input creates the real element from it.
  *
- * The attributes can be left out, so `h("span", "x")` is a span holding the
- * text "x".
+ * To lay out several parts, such as one above another, {@link stack},
+ * {@link beside} and {@link cells} are often easier, since they line things up
+ * with the text around them.
+ *
+ * You can leave out the attributes: `h("span", "x")` is a span with the text
+ * "x" in it.
+ *
+ * @param tag - The element's tag name, such as `"span"`.
+ * @param attributes - The element's HTML attributes, such as
+ *   `{ class: "overline" }`.
+ * @param children - What goes inside the element, in order: text, other
+ *   elements, or a place for the user to type, made with {@link renderSlot}.
+ *
+ * @returns A description of the element, to return from `render` or use inside
+ *   another one.
  *
  * @example
  * ```ts
  * import { h, renderSlot } from "@bamboo-math/input";
  *
- * h("span", { class: "bamboo-overline" }, renderSlot("body"));
+ * // A place to type, in an element that your CSS draws a bar over.
+ * h("span", { class: "overline" }, renderSlot("body"));
  * ```
  */
 export function h<const C extends readonly Child[]>(
@@ -141,6 +156,16 @@ export function h<const C extends readonly Child[]>(
   attributes: Attributes,
   ...children: C
 ): ElementDescription<AddressIn<C>>;
+/**
+ * Describes an element with no attributes.
+ *
+ * @param tag - The element's tag name, such as `"span"`.
+ * @param children - What goes inside the element, in order: text, other
+ *   elements, or a place for the user to type, made with {@link renderSlot}.
+ *
+ * @returns A description of the element, to return from `render` or use inside
+ *   another one.
+ */
 export function h<const C extends readonly Child[]>(
   tag: string,
   ...children: C
@@ -184,8 +209,11 @@ function isDescription(
 }
 
 /**
- * A smaller size to draw a slot at. The actual sizes
- * come from the input's `--bamboo-*` CSS custom properties.
+ * Draws the slot smaller than the text around it: `"script"` for something like
+ * an exponent, or `"fraction"` for something like a numerator, which is only a
+ * little smaller. The exact sizes come from the CSS custom properties
+ * `--bamboo-script-scale` and `--bamboo-fraction-scale`. Leave it out for the
+ * same size as the text around it.
  */
 export type SlotSize = "script" | "fraction";
 
@@ -197,13 +225,29 @@ export type SlotSize = "script" | "fraction";
 export type SlotOptions = { size?: SlotSize } & Attributes;
 
 /**
- * Marks where a slot goes in a bead's drawing.
+ * Marks where the user can type inside a new kind of notation, such as under
+ * the bar of an overline. Use it in the `render` function of
+ * {@link defineBead}, once for each slot in the bead's layout. A slot is a
+ * place inside a bead that holds more math. The input fills in what's been
+ * typed there.
  *
- * Pass the slot's name, or its full slot address for a slot inside a slot
- * array. The input puts the slot's contents in an element of its own at the
- * marker. `options.size` sets a `data-size` attribute on that element, which
- * the input's stylesheet uses to shrink it. Any other options become
- * attributes of the element.
+ * @param address - The slot's name from the layout, such as `"numerator"`. For
+ *   a slot that repeats, say which one:
+ *   `{ array: "equations", item: 0, slot: "equation" }` in a list, or
+ *   `{ array: "cells", row: 0, col: 1, slot: "entry" }` in a grid.
+ * @param options - A smaller `size`, if you want one. Anything else you give
+ *   becomes an HTML attribute of the slot's element, such as `class`.
+ *
+ * @returns A marker for the slot, to put inside {@link h}, {@link stack},
+ *   {@link beside} or {@link cells}.
+ *
+ * @example
+ * ```ts
+ * import { h, renderSlot } from "@bamboo-math/input";
+ *
+ * // The base at normal size, with a small label after it.
+ * h("span", renderSlot("base"), renderSlot("label", { size: "script" }));
+ * ```
  */
 export function renderSlot<const A extends SlotAddress | string>(
   address: A,

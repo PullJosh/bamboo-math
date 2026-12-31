@@ -29,9 +29,20 @@ const nameParselet: UebParselet = defineLeafParselet({
 });
 
 /**
- * The names a format is given, such as `sin`, which read as their letters. A
- * space keeps them apart from letters beside them, as in `a cos t`. It has no
- * writers, since the letters write themselves and the format adds the spaces.
+ * Recognizes function names such as `cos` when it reads Unified English Braille
+ * (UEB), so that the spaces around a name are read correctly. It's part of
+ * {@link defaultUeb}, which {@link ueb} uses by default, so you only need it if
+ * you're choosing the pieces yourself.
+ *
+ * UEB puts a space between a name and a letter beside it, as in `a cos t`. That
+ * matters most in a matrix, where a space usually ends an entry. Since `cos` is
+ * known to be a name, `cos t` is read as one entry.
+ *
+ * It knows only the names you give it, as in
+ * `ueb().read(text, { names: { functions: ["cos"] } })`. A math input gives
+ * them for you. A name is read as its separate letters, just as if someone had
+ * typed them. When writing, the format itself adds the spaces, with or without
+ * this piece.
  */
 export const functionsUeb = defineUebPiece("functions", () => ({
   parselets: [nameParselet],

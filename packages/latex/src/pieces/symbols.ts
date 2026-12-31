@@ -224,21 +224,30 @@ const symbolParselet = (
   });
 
 /**
- * Char beads. `x` and `+` are written as themselves, and others as commands,
- * such as `×` as `\times` and `π` as `\pi`. LaTeX's own syntax is escaped, as in
- * `50\%`. A function such as `\sin` reads as the letters of its name.
+ * Lets {@link latex} convert everything that's a plain character in Bamboo:
+ * letters, digits, operators such as `\times` (×), and symbols such as `\pi`
+ * (π). It's part of {@link defaultLatex}. You'd use it to make `latex`
+ * understand more symbols, which you can do with the `symbols` option of
+ * `defaultLatex`, as in the example.
  *
- * Its options are more tokens to read as characters, keyed by the token as
- * written in LaTeX, such as `"\\degree"` or `"*"`, with the characters each one
- * writes, such as `"°"` or `"⋅"`. An entry replaces the default for the same
- * token. They change only how LaTeX is read, not how it's written.
+ * The option is an object. Each key is a command or character as it's written
+ * in LaTeX, such as `"\\degree"` or `"*"`. Its value is what that becomes, such
+ * as `"°"` or `"⋅"`. If a key already has a meaning here, yours replaces it, but
+ * it can't replace a command that another piece handles, such as `\sqrt`.
+ *
+ * The option affects only parsing. A character that Bamboo has no command for is
+ * written to LaTeX as itself, so `90°` stays `90°`.
+ *
+ * Characters that are special in LaTeX are escaped when they're written, as in
+ * `50\%`. A function such as `\sin` becomes the letters of its name, `sin`,
+ * which is how someone would type it.
  *
  * @example
  * ```ts
  * import { defaultLatex, latex } from "@bamboo-math/latex";
  *
  * const format = latex([defaultLatex({ symbols: { "\\degree": "°" } })]);
- * const { result } = format.read("90\\degree");
+ * const { result } = format.read("90\\degree"); // the characters 90°
  * ```
  */
 export const symbolsLatex = defineLatexPiece(

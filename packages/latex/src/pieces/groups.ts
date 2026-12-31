@@ -122,11 +122,18 @@ const unreadTokenParselet: LatexParselet = defineLeafParselet({
 });
 
 /**
- * What holds LaTeX together: things written side by side, and `{…}` groups,
- * which write only the beads inside them. It also reports what no other piece
- * reads: a command or environment is `unsupported`, and a `}` with no `{` is an
- * `unmatchedBracket`. Without this piece, LaTeX with more than one part
- * doesn't read.
+ * Lets {@link latex} parse more than one thing in a row, such as `x+1`, and
+ * groups in braces, such as `{x+1}`. Nearly all LaTeX needs this piece, so if
+ * you're choosing pieces yourself, include it. It's part of
+ * {@link defaultLatex}.
+ *
+ * Braces only group things in LaTeX, so they aren't kept: `{x+1}` becomes the
+ * same math as `x+1`. Braces that should be visible are written `\{` and `\}`,
+ * and {@link symbolsLatex} handles those.
+ *
+ * This piece also reports LaTeX that no other piece handles. An unknown command
+ * or environment is an `unsupported` issue, and a `}` with no `{` is an
+ * `unmatchedBracket`.
  */
 export const groupsLatex = defineLatexPiece("groups", () => ({
   parselets: [

@@ -20,129 +20,153 @@ import {
 
 // ADR 0015.
 /**
- * The kind of device key presses come from. `"mac"`
- * covers iPhones and iPads too.
+ * Says what kind of device someone is using a math input on. `"mac"` includes
+ * iPhones and iPads. Inputs detect this from the browser, so you only set it to
+ * try out another platform, or when you call {@link handleKeyPress} or
+ * {@link act} yourself.
  *
- * It decides what `Mod` means in a key entry, Cmd on `"mac"` and Ctrl
- * elsewhere. On `"windows"` the input doesn't announce typed characters,
- * because Windows screen readers already speak them.
+ * It decides which key `Mod` stands for in a keyboard shortcut: Cmd on `"mac"`,
+ * and Ctrl elsewhere. On `"windows"`, an input also doesn't announce each
+ * character as it's typed, because Windows screen readers already say them.
  */
 export type Platform = "mac" | "windows" | "other";
 
 // The DOM layer detects the platform and reads the preference stores
 // (ADR 0018); tests pass these values directly.
 /**
- * The facts about an input's surroundings that
- * {@link handleKeyPress} and {@link act} need beside its {@link InputConfig},
- * as plain data.
- *
- * Unlike the config, these can change while the input is in use: the user
- * changes a preference, or the page moves on to a question whose symbols mean
- * something else.
+ * What affects editing besides an input's features: the user's device and
+ * preferences, and what the names in the math stand for. Unlike the
+ * {@link InputConfig}, these can change while someone is using the input.
  */
 export interface InputContext {
   /**
-   * The kind of device key presses come from.
+   * The kind of device the user is on, which decides whether shortcuts use Cmd
+   * or Ctrl. Pass `"other"` if it doesn't matter.
    */
   platform: Platform;
   /**
-   * The current value of each user preference. A
-   * preference left out has its default value.
+   * The user's current preferences, such as how the arrow keys move. Any you
+   * leave out have their default values.
    */
   preferences?: Partial<Preferences>;
   /**
-   * The values the user may choose from for each
-   * user preference. A preference left out allows all of its values; one
-   * with a single value can't be changed by the user.
+   * The values the user can choose from, for each preference. Any you leave out
+   * allow every value. A preference with only one value can't be changed by the
+   * user.
    */
   allowedPreferences?: {
     [K in PreferenceName]?: readonly Preferences[K][];
   };
   // The readings themselves come with the config (ADR 0029).
   /**
-   * Whether the input speaks to a screen reader.
-   * When `true`, a transaction that announces nothing gets a default
-   * announcement worked out from what changed, and the review commands read
-   * aloud. Defaults to `false`.
+   * Whether to work out what a screen reader should say about each edit. When
+   * it's `true`, the result has an `announcement` that describes what changed,
+   * and the keys that read the math aloud work. Defaults to `false`.
    */
   reading?: boolean;
   /**
-   * What the symbols mean to the input's grammar,
-   * such as which names are functions, so `f(x)` can parse as a call in one
-   * question and a product in another. Ignored when the config has no
-   * grammar. Defaults to the empty context.
+   * What the names in the math stand for, such as whether `f` is a function, so
+   * that `f(x)` means calling `f` instead of multiplying. Defaults to an empty
+   * context, in which only well-known functions such as `sin` are functions.
+   * Without a grammar in the config, it isn't used.
    */
   structsContext?: Context;
 }
 
 // ADR 0029 (plugins combine into the config) and ADR 0031 (the grammar).
 /**
- * Everything that makes up an input, combined from
- * its plugins, plus the grammar its contents are parsed with.
+ * An `InputConfig` holds all the features of a math input, combined into one
+ * object: what can be typed, how it's drawn and spoken, which keys do what, and
+ * how the math is understood.
  *
- * Make one with {@link resolvePlugins} and add a grammar from
- * {@link resolveGrammar}. Treat it as fixed for the life of an input; what can
- * change goes in an {@link InputContext}.
+ * You don't need one to put an input on a page. {@link createInput} makes its
+ * own from the options you give it, and you can see it as {@link Input.config}.
+ * You need one to call {@link handleKeyPress} or {@link act} yourself, which
+ * run Bamboo's editing without a page.
+ *
+ * Make it with {@link resolvePlugins}, and add a grammar if you need to know
+ * what the math means. Don't change it afterward; make a new one instead.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defaults,
+ *   resolvePlugins,
+ *   type InputConfig,
+ * } from "@bamboo-math/input";
+ * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
+ *
+ * const config: InputConfig = {
+ *   ...resolvePlugins([defaults()]),
+ *   grammar: resolveGrammar([defaultGrammar()]),
+ * };
+ * ```
  */
 export interface InputConfig {
   /**
-   * The bead types the input knows, each with how
-   * it's drawn and read aloud. Beads name their bead type.
+   * The kinds of item the math can hold, such as characters and fractions, each
+   * with how it's drawn and spoken. See {@link defineBead}.
    */
   beadTypes: readonly AnyBeadDefinition[];
   // ADR 0030.
   /**
-   * The key handlers in priority order. The first
-   * one that doesn't ignore a key press handles it.
+   * What each key does, in the order they're tried. The first
+   * {@link KeyHandler} that acts on a key press handles it.
    */
   keyHandlers: readonly KeyHandler[];
-  /** The input's shorthands. */
+  /**
+   * The words that turn into math when they're typed, such as `sqrt` for a
+   * square root. See {@link defineShorthand}.
+   */
   shorthands: readonly Shorthand[];
   // ADR 0031.
   /**
-   * The grammar the contents are parsed with. Run
-   * readers use its names, so a name is read aloud and moved past as it
-   * parses. Left out, the contents are never parsed. The contents are parsed
-   * lazily, at most once for each version.
+   * The rules for turning what's typed into its meaning, made with
+   * {@link resolveGrammar}. Without one, the math has no meaning worked out,
+   * and names such as `sin` are read aloud and moved past letter by letter.
    */
   grammar?: Grammar;
   /**
-   * The run readers, in priority order.
+   * How sequences of items are spoken as one phrase, such as the digits of a
+   * number, in the order they're tried. See {@link RunReader}.
    */
   runReaders: readonly RunReader[];
   // ADR 0032.
   /**
-   * The overlays, in plugin order, so a later
-   * plugin's overlays are drawn on top. Defaults to none.
+   * What the plugins draw over the math, such as handles for resizing a matrix.
+   * Later plugins' are drawn on top. Defaults to none. See {@link Overlay}.
    */
   overlays?: readonly OverlaySource[];
   // ADR 0035.
   /**
-   * The stylers, in plugin order. When two set the
-   * same attribute on the same bead, the later one wins. Defaults to none.
+   * How the plugins style math by its meaning, such as drawing function names
+   * upright. When two set the same attribute on the same item, the later
+   * plugin's wins. Defaults to none. See {@link SemanticStyle}.
    */
   semanticStyles?: readonly SemanticStyleSource[];
   // ADR 0044.
   /**
-   * What the plugins set up on the page, in plugin order. Only an input on a
-   * page uses them. Defaults to none.
+   * What the plugins set up on the page around an input, such as a menu.
+   * They're used only by an actual input. Defaults to none. See
+   * {@link PluginMount}.
    */
   mounts?: readonly MountSource[];
   // Root ADR 0006.
   /**
-   * The formats copied and pasted beside the beads, by MIME type, without the
-   * plugins' pieces. Defaults to plain text and LaTeX.
+   * The text formats that math is copied as and pasted from, as you'd give them
+   * to {@link createInput}. Defaults to plain text and LaTeX.
    */
   clipboard?: ClipboardFormats;
   /**
-   * The plugins' format pieces, in plugin order, so a later plugin's win.
-   * Each is used by the format it was made for. Defaults to none.
+   * How to write and read the plugins' structures in text formats such as
+   * LaTeX. When two are for the same thing, the later plugin's is used.
+   * Defaults to none.
    */
   formatPieces?: readonly FormatPiece[];
   // ADR 0030.
   /**
-   * The key handlers and shorthands in the order the
-   * help screen lists them, which is plugin order rather than priority order.
+   * The same key handlers and shorthands, but in the order the help screen
+   * lists them, which follows the order of the plugins.
    */
   helpOrder: {
     keyHandlers: readonly KeyHandler[];

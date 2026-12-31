@@ -19,62 +19,76 @@ import { defaults } from "./presets/defaults.js";
 import { readAloud } from "./reading.js";
 
 /**
- * The options {@link readStrand} takes, all of
- * them optional. `plugins`, `grammar`, `overrides` and `structsContext` are
- * the options of the same names an input takes, with the same defaults, so
- * a strand is read as an input made with them reads it.
+ * Changes which words {@link readStrand} gives for math, such as how much
+ * detail they have. Every option can be left out. To get the same words as an
+ * input you've customized, give both the same `plugins`, `grammar`, `overrides`
+ * and `structsContext`.
  */
 export interface ReadStrandOptions<
   Plugins extends PluginList = readonly MathPlugin[],
 > {
   /**
-   * The plugins whose bead types and run readers
-   * read the strand. Defaults to `[defaults()]`.
+   * The features that know how to say each structure, such as fractions. Each
+   * is a plugin. Defaults to `[defaults()]`, which can say everything that can
+   * be typed in a standard input.
    */
   plugins?: Plugins;
   /**
-   * The grammar pieces the strand is parsed with,
-   * which decide which runs of letters are names. Defaults to
-   * `[defaultGrammar()]`. With `null`, the strand isn't parsed.
+   * The rules for working out what the math means, as for {@link createInput}.
+   * They decide which letters form a name, so that `sin` is said as "sine" and
+   * not as three letters. Defaults to `[defaultGrammar()]`. With `null`,
+   * letters are read one by one.
    */
   grammar?: readonly GrammarPiece[] | null;
   /**
-   * Replacements for how bead types are read
-   * aloud, keyed by bead type name, as an input's `overrides` are.
+   * Changes how a structure is spoken, by bead type (the name of its kind, such
+   * as `fraction`), as for {@link createInput}.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * What symbols mean when the strand is parsed,
-   * such as which names are functions. Defaults to an empty context.
+   * What the names in the math stand for, such as whether `f` is a function.
+   * Defaults to an empty context, in which only well-known functions such as
+   * `sin` are.
    */
   structsContext?: Context;
-  /** How much the reading says. Defaults to `"verbose"`. */
+  /**
+   * How much to say, from `"verbose"` to `"superbrief"` (see
+   * {@link Verbosity}). Defaults to `"verbose"`.
+   */
   verbosity?: Verbosity;
 }
 
 // #245: the reading an input gives its whole contents, with no input, so
 // math shown some other way is read the same.
 /**
- * Reads a strand aloud and returns the words, as an
- * input made with the same options reads its contents when it takes focus,
- * or when the user asks it to read all. It needs no DOM, so it runs on a
- * server too.
+ * Turns math into the words a screen reader would say for it, such as
+ * "StartFraction 1 Over x EndFraction". Use it to describe math that you show
+ * some other way, such as in a picture: put the words in the picture's `alt`
+ * text, or in an element's `aria-label`.
  *
- * Use it to name math that's shown without an input, such as an element's
- * `aria-label`, so screen reader users hear it as they would in an input.
- * An empty strand is read as "blank".
+ * You don't need it for math inputs or for {@link renderStatic}, which already
+ * speak for themselves. The words are the same ones an input says when the user
+ * moves to it. It works on a server as well as in a browser.
  *
- * @throws If a bead in the strand has a bead type none of the plugins
- * defines, or one whose reading doesn't name one of its slots.
+ * @param strand - The math to describe, as a strand: Bamboo's list of typed
+ *   characters and structures, such as an input's `value`. An empty one gives
+ *   "blank".
+ * @param options - Changes to how the math is read. The defaults match a
+ *   standard input.
+ * @returns The words, as one string.
+ * @throws If the math uses a bead type (a kind of structure) that none of the
+ *   plugins has, or one whose spoken form is missing the name of one of its
+ *   slots.
  *
  * @example
  * ```ts
  * import { readStrand } from "@bamboo-math/input";
- * import { bead, char } from "@bamboo-math/strands";
+ * import { chars } from "@bamboo-math/strands";
  *
- * const strand = [..."sinx"].map((value) => bead(char, { value }));
- * readStrand(strand); // → "sine x"
- * readStrand(strand, { grammar: null }); // → "s i n x"
+ * readStrand(chars("sinx")); // → "sine x"
+ *
+ * // Without a grammar, letters are read one by one.
+ * readStrand(chars("sinx"), { grammar: null }); // → "s i n x"
  * ```
  */
 export function readStrand<const Plugins extends PluginList>(

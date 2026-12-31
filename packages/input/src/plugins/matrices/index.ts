@@ -118,14 +118,20 @@ export const matrixShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * The plugin that brings the matrix bead type and
- * the `matrix` and `[]` shorthands that make one.
+ * Lets people type matrices. Typing `matrix` makes an empty 2 by 2 matrix, and
+ * `[]` makes a 1 by 1 matrix to grow from.
  *
- * A matrix is drawn as a grid between square brackets, and read as MathSpeak
- * does, naming every row and column: "Start 2 By 2 Matrix 1st Row 1st Column
- * a 2nd Column b …". Its styles are in
- * `@bamboo-math/input/dom/matrices.css`. To resize a matrix by dragging,
- * add {@link matrixResizing} too.
+ * To add a row, press Enter or `;` inside the matrix. To add a column, press
+ * `,`. Backspace in an empty row or column removes it. These keys come from the
+ * {@link editing} plugin. To let people resize a matrix by dragging its corner
+ * as well, add {@link matrixResizing}.
+ *
+ * Both this plugin and `editing` are included in `defaults()`. If you're
+ * building your own list of plugins, also import
+ * `@bamboo-math/input/dom/matrices.css`.
+ *
+ * Screen readers hear the size first and then every entry with its row and
+ * column: "Start 2 By 2 Matrix 1st Row 1st Column a 2nd Column b …".
  */
 export const matrices = definePlugin("matrices", () => ({
   beads: [matrixBead],

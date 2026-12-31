@@ -32,32 +32,38 @@ import { elementsBetween, solveSet } from "./solveSet.js";
 export type KeyPointKind = "zero" | "start" | "max" | "min";
 
 /**
- * A point on a curve that a graph marks, such as
- * a zero or a turning point, from {@link compileKeyPoints}.
+ * A `KeyPoint` is a point on a curve worth marking on its graph, such as an
+ * intercept or a local maximum. For `y` as a function of `x`, it's at `(t, v)`.
+ * You get them from {@link compileKeyPoints}.
  */
 export interface KeyPoint {
   /**
-   * Every reason the point is key. A point can
-   * have more than one: the origin on `x³ − x` is both a `zero` and the
+   * Every reason the point is worth marking:
+   *
+   * - `zero`: the curve's value is `0`. For `y` as a function of `x`, this is an
+   *   x-intercept.
+   * - `start`: the variable is `0`. For `y` as a function of `x`, this is the
+   *   y-intercept.
+   * - `max` and `min`: the curve is higher or lower here than anywhere nearby.
+   *
+   * There can be more than one. The origin on `x³ − x` is both a `zero` and the
    * `start`.
    */
   readonly kinds: readonly KeyPointKind[];
-  /** The value of the curve's variable, as a float. */
+  /** The value of the curve's variable, usually the x-coordinate. */
   readonly t: number;
-  /** The curve's value at `t`, as a float. */
+  /** The curve's value at `t`, usually the y-coordinate. */
   readonly v: number;
   /**
-   * The variable's exact value, written as
-   * {@link evaluateExact} writes one, such as `−π/2`. Set only when the point
-   * was found by solving and the solution has an exact value, and always set
-   * to `0` at the start. A solution that contains a symbol from the scope,
-   * such as `1/a`, is left out.
+   * The same value as `t`, as exact math such as `−π/2`, to show to a reader. It's
+   * missing when the point was only found by sampling, or when the solution depends on a
+   * symbol without an exact value. At the `start`, it's always `0`.
    */
   readonly exactT?: Node;
   /**
-   * The curve's exact value at the point, when it
-   * has one. It's `0` at a zero, and otherwise set only when `exactT` is: at
-   * `x = √3/3`, `x³ − x − 1` is `−1 − 2√3/9`.
+   * The same value as `v`, as exact math. It's always `0` at a zero. Anywhere else
+   * it's here only if `exactT` is and the curve has an exact value there: at
+   * `x = √3/3`, the value of `x³ − x − 1` is `−1 − 2√3/9`.
    */
   readonly exactV?: Node;
 }
@@ -66,31 +72,51 @@ export interface KeyPoint {
 const iterations = 100;
 
 /**
- * Prepares the key points of the curve
- * `y = node` in `variable`, and returns a function that lists them over a
- * range. Calling that function with `(ranges, step)`, as in
- * `({ x: [-5, 5] }, 0.1)`, gives the points in the variable's range, in order,
- * for a curve sampled every `step`.
+ * Finds the points on a curve that a graph usually marks: where it crosses the
+ * axes, and its local maximums and minimums. Use it to put dots on a graph that
+ * people can hover or click for coordinates.
  *
- * The key points are the curve's zeros, its start (where the variable is
- * `0`), and its local maxima and minima. Zeros and turning points are solved
- * for exactly with {@link solveSet} where they can be, once, here. Turning
- * points are the zeros of the derivative and the places it has no value, as
- * at a corner, and each is checked against the curve, so `x³` has none at
- * `0`. Solutions outside the curve's domain are left out, so `x²/x` has no
- * zero at its hole.
+ * Call `compileKeyPoints` once per expression. It returns a function that you
+ * call with the range that's in view, as in `keyPoints({ x: [-5, 5] }, 0.1)`.
+ * You get back a list of {@link KeyPoint}s in order along the curve, each with its
+ * coordinates and the reasons it's marked.
  *
- * Each case of a piecewise function has its own zeros and turning points
- * where it holds, and a place where the cases change is key when the curve's
- * value there is.
+ * Points are exact where they can be: Bamboo solves for the zeros and turning
+ * points, so `x² − 2` gives `√2` and not only `1.414…`. When it can't solve for
+ * them, as with the zeros of `x³ − x − 1`, it finds them by sampling the curve.
  *
- * When the equations can't be solved, as for `x³ − x − 1`, the curve is
- * sampled every `step` instead. A zero is found by bisection between samples
- * of opposite sign, and a maximum or minimum by searching around a sample
- * above or below both its neighbours. Sampling only finds zeros where the
- * curve crosses `0`, so one it only touches, as `(x − 1)²(x + 2)` does at
- * `1`, is reported as a minimum alone. Neither way finds a pole, an end of
- * the curve, or a point on a stretch where the curve is constant.
+ * What counts:
+ *
+ * - A turning point has to be higher or lower than the curve on both sides, so
+ *   `x³` has none at `0`. A sharp corner, as `|x|` has, counts.
+ * - A hole doesn't count, so `x²/x` has no zero at `0`. Neither do the ends of a
+ *   curve, asymptotes, or places where it's flat. {@link specialPoints} finds
+ *   holes, ends and asymptotes.
+ * - For a piecewise function, each case has its own points where it applies. A
+ *   place where the cases change counts if the curve's value there does.
+ *
+ * Sampling only sees a zero where the curve crosses the axis. Where it touches
+ * the axis and turns back, as `(x − 1)²(x + 2)` would at `1`, a sampled curve
+ * gives only a `min` or `max` there.
+ *
+ * For an equation that isn't solved for `y`, such as `x³ + y³ = 3xy`, use
+ * {@link compileEquationKeyPoints}.
+ *
+ * @param node - The expression that gives the curve's height, such as `x² − 4`
+ *   for the curve `y = x² − 4`. Build it with functions such as `power` from
+ *   `@bamboo-math/structs`, or parse math that someone typed.
+ * @param scope - The values of any other symbols and functions in the
+ *   expression, such as `{ a: 2 }` for `ax²`. Pass `{}` if there are none.
+ * @param variable - The name of the variable that runs along the curve, usually
+ *   `"x"`.
+ *
+ * @returns A function that takes two arguments:
+ *
+ * - `ranges`: the lowest and highest value of the variable, under its name, as
+ *   in `{ x: [-5, 5] }`. It throws a `TypeError` if the variable is missing.
+ * - `step`: the distance between samples, for points that can't be solved for.
+ *   It's also how far to each side a turning point is compared with the curve.
+ *   Use the same one that you draw the curve with.
  *
  * @example
  * ```ts
@@ -98,8 +124,10 @@ const iterations = 100;
  * import { power, subtract } from "@bamboo-math/structs";
  *
  * const keyPoints = compileKeyPoints(subtract(power("x", 2), 4), {}, "x");
- * keyPoints({ x: [-5, 5] }, 0.1).map((p) => [p.kinds, p.t]);
- * // → [[["zero"], -2], [["start", "min"], 0], [["zero"], 2]]
+ * keyPoints({ x: [-5, 5] }, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
+ * // → [{ kinds: ["zero"], t: -2, v: 0 },
+ * //    { kinds: ["start", "min"], t: 0, v: -4 },
+ * //    { kinds: ["zero"], t: 2, v: 0 }]
  * ```
  */
 export function compileKeyPoints(

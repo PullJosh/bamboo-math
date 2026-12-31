@@ -29,52 +29,50 @@ import { limitNear } from "./nearby.js";
 // beside it. What can't be solved is found by sampling, more roughly.
 
 /**
- * The value an expression approaches from one side of a point: a number,
- * ±Infinity, or undefined when it has no value on that side.
+ * A limit is a number, `±Infinity` where the curve runs off, or `undefined`
+ * where it has no values on that side.
  */
 export type Limit = number | undefined;
 
 /**
- * A place where a curve breaks, starts or stops,
- * from {@link specialPoints}. It lies on the boundary of one of the
- * expression's restrictions, or where the cases of a piecewise function change.
+ * A `SpecialPoint` is a place where a curve breaks, starts or stops, such as
+ * the endpoint of `√x` at `0`. You get them from {@link specialPoints}.
+ *
+ * To tell what happens there, check `kind` first. The other properties give the
+ * position, the curve's value, and what it approaches from each side.
  */
 export interface SpecialPoint {
   /**
-   * What happens to the curve at the point:
+   * What happens to the curve here:
    *
-   * - `hole`: no value at the point, but the same finite limit from both
-   *   sides, as for `x²/x` at `0`.
-   * - `pole`: the curve runs off to ±∞ from at least one side, as `1/x` does
-   *   at `0`.
-   * - `jump`: a different finite limit from each side, as for `|x|/x` at `0`,
-   *   or the same one from both and another value at the point.
-   * - `edge`: values on one side only, as for `√x` at `0`. The edge is closed
-   *   when `value` is set.
-   * - `isolated`: a value at the point and none on either side.
+   * - `hole`: a single missing point. The curve approaches the same finite value
+   *   from both sides, as `x²/x` does at `0`.
+   * - `pole`: the curve runs off to ±∞ on at least one side, as `1/x` does at
+   *   `0`.
+   * - `jump`: the curve approaches a different finite value from each side, as
+   *   `|x|/x` does at `0`. It's also a jump when both sides approach the same
+   *   value but the curve has another one at the point.
+   * - `edge`: the curve starts or stops, as `√x` does at `0`. The endpoint is
+   *   part of the curve when `value` is set.
+   * - `isolated`: a single point, with no curve on either side.
    */
   readonly kind: "hole" | "pole" | "jump" | "edge" | "isolated";
-  /** The point's position, as a float. */
+  /** The value of the curve's variable here, as an ordinary number. */
   readonly at: number;
-  /**
-   * The point's position, exactly, as solved, such
-   * as `π/2`.
-   */
+  /** The same position as exact math, such as `π/2`, to show to a reader. */
   readonly exact: Node;
   /**
-   * The curve's value at the point, or `undefined`
-   * when it has none there.
+   * The curve's value at the point, or `undefined` if it has none, as at a hole.
    */
   readonly value: number | undefined;
   /**
-   * The limit as the variable approaches the point
-   * from below: a number, `±Infinity`, or `undefined` when the curve has no
-   * values on that side.
+   * What the curve approaches from below, where the variable is a little less
+   * than `at`.
    */
   readonly left: Limit;
   /**
-   * The limit as the variable approaches the point
-   * from above, in the same form as `left`.
+   * What the curve approaches from above, where the variable is a little more
+   * than `at`.
    */
   readonly right: Limit;
 }
@@ -414,23 +412,37 @@ function asymptoteProver(
 }
 
 /**
- * Finds where the curve `y = node` breaks, starts
- * or stops for `variable` between `from` and `to`, such as the pole of `1/x`
- * at `0` or the edge of `√x` at `0`.
+ * Finds the places where a curve breaks, starts or stops, such as the
+ * asymptote of `1/x` at `0` or the endpoint of `√x` at `0`.
  *
- * The candidates are the solutions of the boundaries of the expression's
- * {@link restrictions}, found exactly with {@link solveSet}, so `tan x` has a
- * pole at every `π/2 + kπ` in the range. Each is then classified by the
- * curve's values beside it, and the ones where the curve is continuous are
- * dropped.
+ * Use it to describe a curve or to label those places. You don't need it to
+ * draw one: {@link compileCurve} already cuts the curve at these points.
  *
- * The places where a piecewise function's cases change are candidates too, so
- * `x` for `x < 1` and `3` for `x ≥ 1` has a jump at `1`.
+ * Each result has an exact position, a `kind` such as `"hole"` or `"pole"`, and
+ * what the curve approaches from each side. Places where the curve carries on
+ * unbroken are left out.
  *
- * @returns `points`, the special points in increasing order, and
- * `unsolved`, the restrictions whose boundaries couldn't be solved or have
- * too many solutions in the range to list. A graph has to find what happens
- * at those by sampling, as {@link compileCurve} does.
+ * The points come from solving for where the expression stops having a value
+ * (see {@link restrictions}), so `tan x` gives a pole at every `π/2 + kπ` in
+ * the range. They also come from where a piecewise function changes case: one
+ * that's `x` for `x < 1` and `3` for `x ≥ 1` has a jump at `1`.
+ *
+ * @param node - The expression that gives the curve's height, such as `1/x` for
+ *   the curve `y = 1/x`.
+ * @param scope - The values of any other symbols and functions in the
+ *   expression, such as `{ a: 2 }`. Pass `{}` if there are none.
+ * @param variable - The name of the variable that runs along the curve, usually
+ *   `"x"`.
+ * @param from - The lowest value of the variable to look at. A point exactly
+ *   here is included.
+ * @param to - The highest value of the variable to look at. A point exactly
+ *   here is included.
+ *
+ * @returns The `points`, in increasing order, and `unsolved`, which is usually
+ * empty. It holds the conditions for the expression to have a value, such as
+ * `cos(x³) ≠ 0`, that couldn't be solved or that have too many solutions in the
+ * range to list. The curve may have more special points where one of those stops
+ * holding, which you can only find by sampling, as {@link compileCurve} does.
  *
  * @example
  * ```ts
@@ -467,16 +479,16 @@ export function specialPoints(
 }
 
 /**
- * A point of a sampled curve, from
- * {@link compileCurve}.
+ * A `CurvePoint` is one point of a curve that's ready to draw. For `y` as a
+ * function of `x`, plot it at `(t, v)`. You get them from {@link compileCurve}.
  */
 export interface CurvePoint {
-  /** The value of the curve's variable. */
+  /** The value of the curve's variable, usually the x-coordinate. */
   readonly t: number;
   /**
-   * The curve's value at `t`. At the end of a piece
-   * next to a pole it is `Infinity` or `-Infinity`, in the direction the
-   * curve runs off.
+   * The curve's value at `t`, usually the y-coordinate. Where a piece ends at a
+   * vertical asymptote, this is `Infinity` or `-Infinity`, so cut it off at the
+   * edge of your graph before drawing.
    */
   readonly v: number;
 }
@@ -486,50 +498,51 @@ export type { BandPoint };
 /** Options for {@link compileCurve}. */
 export interface CurveOptions {
   /**
-   * Extra restrictions on the curve, such as
-   * `x < 0` to draw it only left of `0`. The curve has no value where any of
-   * them fails, and their boundaries are found exactly, like those of its
-   * own restrictions. To draw a {@link DenseBranch} only where it's dense,
-   * pass the `where` that {@link denseBranches} returns.
+   * Conditions that limit where the curve is drawn, such as `x < 0` for only the
+   * part left of `0`. The curve is cut off exactly where one stops holding. All of
+   * them have to hold. To draw a {@link DenseBranch}, pass the `where` that
+   * {@link denseBranches} returns with it.
    */
   readonly where?: readonly Condition[];
 }
 
 /**
- * A curve sampled over a range, ready to draw,
- * from the function {@link compileCurve} returns.
+ * A `CurveSample` holds everything you need to draw a curve over some range.
+ * You get one from the function that {@link compileCurve} returns.
+ *
+ * Draw a line through the points of each of the `pieces`. For most curves, such
+ * as `y = x²`, that's all there is. The other lists are for curves that break or
+ * wave very fast, and are empty otherwise.
  */
 export interface CurveSample {
   /**
-   * The unbroken stretches of the curve, in order,
-   * each to be drawn as one polyline.
+   * The unbroken parts of the curve, in order. Draw each as one line through its
+   * points, and don't join one piece to the next.
    */
   readonly pieces: readonly (readonly CurvePoint[])[];
   /**
-   * The stretches where the curve goes up and down
-   * more often than it's sampled, as `cos(2^x)` does past some `x`, in order.
-   * Drawn with a line that has any width, the curve covers everything there
-   * from its lowest value to its highest, so each is to be filled between
-   * them. The pieces, holes, dots and asymptotes leave these stretches out.
+   * The stretches where the curve goes up and down too fast for its points to
+   * show, in order, as `cos(2^x)` does once `x` is large enough. The waves there
+   * are closer together than the width of a line, so fill the space between each
+   * place's `low` and `high`. The other lists leave these stretches out.
    */
   readonly bands: readonly (readonly BandPoint[])[];
   /**
-   * Points missing from the curve, usually drawn
-   * as open circles, such as the hole in `x²/x` at `0`.
+   * Single points missing from the curve, such as the one in `x²/x` at `0`, and
+   * ends that the curve approaches but doesn't reach. Usually drawn as open
+   * circles.
    */
   readonly holes: readonly CurvePoint[];
   /**
-   * Points where the curve ends with a value, as
-   * `√x` ends at `(0, 0)`, and points that stand apart from the rest of it.
-   * These are usually drawn as filled dots.
+   * Points where the curve ends and has a value, such as `(0, 0)` on `√x`, and
+   * single points that stand apart from the rest. Usually drawn as filled dots.
    */
   readonly dots: readonly CurvePoint[];
   /**
-   * The positions of the curve's vertical
-   * asymptotes in the range: the poles whose position is solved exactly and
-   * whose run to ±∞ is proven by the rules of limits. A pole found only by
-   * sampling, or one whose limits are only estimated, still breaks the
-   * curve into pieces but isn't listed here.
+   * Where to draw vertical asymptotes, as values of the curve's variable. Only
+   * proven ones are listed: their position was solved exactly, and the curve's run
+   * to ±∞ was worked out by the rules of limits. Where the curve only seems to run
+   * off, it's still cut into pieces, but there's no asymptote here.
    */
   readonly asymptotes: readonly number[];
 }
@@ -538,37 +551,61 @@ export interface CurveSample {
 const poleGrowth = 1e6;
 
 /**
- * Prepares the curve `y = node` in `variable` for
- * drawing, and returns a function that samples it over a range. Calling
- * that function with `(ranges, step)`, as in `({ x: [-5, 5] }, 0.1)`, samples
- * the curve at every multiple of `step` in the variable's range, and at both
- * ends.
+ * Turns an expression such as `x²` or `1/x` into points you can draw as a
+ * curve. It cuts the curve where it breaks, so you never join the two halves
+ * of `1/x` with a line.
  *
- * The samples are cut into pieces at the curve's {@link specialPoints}, and
- * each piece ends exactly at a hole, edge, jump or pole, at the curve's limit
- * there. So `√x` starts at `(0, 0)` however it's sampled, `1/x` runs to ±∞
- * on each side of `0`, and `sin x / sin x` has a hole at every `kπ`. Holes,
- * ends of pieces and lone points are listed so they can be marked, and each
- * pole that's proven gives an asymptote. The restrictions' boundaries are solved once,
- * here, and their solutions in each range are listed when sampling.
+ * Call `compileCurve` once per expression. It returns a function that you call
+ * with the range that's in view and the distance between points, as in
+ * `sample({ x: [-5, 5] }, 0.01)`. Call that again whenever the view changes, as
+ * when someone pans or zooms: the slow part, solving for where the curve
+ * breaks, is mostly done already.
  *
- * Where a boundary can't be solved, or has too many solutions in the range to
- * list, the samples are searched instead. A curve that stops between two
- * samples is followed to where it stops by bisection, and two samples that
- * change sign or sit beside a peak are searched for a pole between them. This
- * finds the poles of `tan(x³)` and `1/sin²(x³)`, but it can miss a hole, or a
- * pole that grows as slowly as a logarithm's. Poles found this way break
- * the curve but give no asymptote, since their place is only estimated.
+ * You get back a {@link CurveSample}. Its `pieces` are lists of points, and
+ * drawing a line through each one draws the curve. It also lists what a graph
+ * usually marks: holes, endpoints and vertical asymptotes.
  *
- * A piecewise function's curve is cut where its cases change too, and the
- * places where they change are searched for between samples if they can't be
- * solved.
+ * Each piece ends exactly where the curve does, however far apart the points
+ * are. `√x` starts at `(0, 0)`, `1/x` runs to ±∞ on each side of `0`, and
+ * `sin x / sin x` has a hole at every multiple of π. A piecewise function is
+ * also cut where it jumps from one case to the next.
  *
- * Where the curve turns back more than about once every two steps,
- * samples of it would only show a pattern of their own. Those stretches are
- * given as `bands` instead, which don't depend on where the samples are. They're
- * found by bounding the curve's values between samples, and by looking closer
- * wherever the bounds leave room for more than the samples show.
+ * **Curves that wave too fast.** `cos(2^x)` soon goes up and down more often
+ * than there are points to show it, and joining the points would draw a false
+ * pattern. Where a curve turns more than about once every two steps, that
+ * stretch is left out of `pieces` and given in `bands`, as the lowest and
+ * highest values to fill between.
+ *
+ * **Breaks that can't be solved for.** Some breaks have no exact solution that
+ * Bamboo can find, or there are too many in the range to list. They're searched
+ * for between the points instead. This finds where a curve stops, and the poles
+ * (places it runs off to ±∞) of `tan(x³)` and `1/sin²(x³)`. It can miss a hole,
+ * or a pole that grows as slowly as a logarithm's. A pole found this way breaks
+ * the curve but isn't listed as an asymptote, since its place is an estimate.
+ *
+ * A power such as `(−2)^x` has points but no unbroken curve, so it needs
+ * {@link denseBranches} first. For an equation that isn't solved for `y`, such
+ * as `x³ + y³ = 3xy`, use {@link compileRegion}.
+ *
+ * @param node - The expression that gives the curve's height, such as `x²` for
+ *   the curve `y = x²`. Pass only the expression, not the equation.
+ *   Build it with functions such as `power` from `@bamboo-math/structs`, or
+ *   parse math that someone typed.
+ * @param scope - The values of any other symbols and functions in the
+ *   expression, such as `{ a: 2 }` for `ax²`. Pass `{}` if there are none. The
+ *   curve is empty where a symbol has no value.
+ * @param variable - The name of the variable that runs along the curve, usually
+ *   `"x"`.
+ * @param options - Extra settings, which most curves don't need.
+ *
+ * @returns A function that takes two arguments:
+ *
+ * - `ranges`: the lowest and highest value of the variable, under its name, as
+ *   in `{ x: [-5, 5] }`. It throws a `TypeError` if the variable is missing.
+ * - `step`: the distance between points, in the variable's units. A little less
+ *   than the width of a pixel gives a smooth line. There are points at every
+ *   multiple of `step`, at both ends of the range, and at a few more places
+ *   where the curve turns sharply.
  *
  * @example
  * ```ts
@@ -576,9 +613,11 @@ const poleGrowth = 1e6;
  * import { divide } from "@bamboo-math/structs";
  *
  * const sample = compileCurve(divide(1, "x"), {}, "x");
- * const { pieces, asymptotes } = sample({ x: [-2, 2] }, 1);
- * // pieces    → [[(-2, -0.5), (-1, -1), (0, -∞)], [(0, ∞), (1, 1), (2, 0.5)]]
- * // asymptotes → [0]
+ * const { pieces, asymptotes } = sample({ x: [-2, 2] }, 0.1);
+ * pieces.length; // → 2, one on each side of 0
+ * pieces[0]?.[0]; // → { t: -2, v: -0.5 }
+ * pieces[0]?.at(-1); // → { t: 0, v: -Infinity }
+ * asymptotes; // → [0]
  * ```
  */
 export function compileCurve(

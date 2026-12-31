@@ -86,11 +86,18 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * The plugin that brings the Greek letter
- * shorthands, so a user can type a Greek letter by its name, such as `theta`
- * for θ.
+ * Lets people type Greek letters by name. Typing `theta` gives θ, and capitals
+ * work too: `delta` gives δ, while `Delta` gives Δ.
  *
- * It needs the `typing` plugin.
+ * The name is replaced as soon as it's complete, and undo brings back the
+ * letters that were typed. Every lowercase letter has a name. Among the
+ * capitals, only those that look different from Latin letters do, so there's no
+ * `Alpha`, since it would look just like A.
+ *
+ * `defaults()` includes this plugin. Turn it off with
+ * `defaults({ greek: false })` if your users need to type something like `p`
+ * times `i` without getting π. In your own list of plugins, it needs
+ * {@link typing} beside it.
  */
 export const greek = definePlugin("greek", () => ({
   shorthands: greekShorthands,

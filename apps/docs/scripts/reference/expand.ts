@@ -3,7 +3,12 @@
 // expanded where it's used: an object's fields are listed, and any other type
 // is shown as what it stands for.
 
-import type { DeclarationReflection, ReferenceType, SomeType } from "typedoc";
+import type {
+  Comment,
+  DeclarationReflection,
+  ReferenceType,
+  SomeType,
+} from "typedoc";
 
 import type { Site } from "./model.ts";
 
@@ -60,6 +65,17 @@ export type Checked = string | undefined;
 
 const problems: string[] = [];
 
+/** A member's comment, which a method or getter keeps on its signature. */
+export function memberComment(
+  member: DeclarationReflection,
+): Comment | undefined {
+  return (
+    member.comment ??
+    member.getSignature?.comment ??
+    member.signatures?.[0]?.comment
+  );
+}
+
 /**
  * The fields to list under a parameter's or property's heading. An inline
  * object's are listed only if a comment says more than the type line, which
@@ -80,7 +96,7 @@ export function fieldsOf(
   const inline = inlineObject(type);
   if (inline) {
     const children = inline.declaration.children ?? [];
-    return parameter || children.some((child) => child.comment) ? children : [];
+    return parameter || children.some(memberComment) ? children : [];
   }
   return objectFields(site, type, checked, new Set(), parameter) ?? [];
 }

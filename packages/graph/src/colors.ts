@@ -1,6 +1,13 @@
 /**
- * The colors a graph's rows take in turn, by name,
- * each told apart from the others and dark enough to see on white.
+ * Lists the colors a graph uses: red, blue, green, purple, orange and black.
+ * {@link graphImage} gives the first row the first color, the second row the
+ * second, and so on, starting over when they run out.
+ *
+ * Use a color's name, such as `"blue"`, as a row's `color`. The list is also
+ * useful for a color picker, or for matching the graph in the rest of your
+ * page. Each entry has a `name` to show and a `value` for CSS, such as
+ * `"#2d70b3"`. The colors are easy to tell apart, and dark enough to see on
+ * white.
  */
 export const graphColors = [
   { name: "Red", value: "#c74440" },

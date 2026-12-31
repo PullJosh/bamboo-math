@@ -1,8 +1,14 @@
 /**
- * One token of LaTeX math, which LaTeX parselets read: either a command such
- * as `\frac` or `\{`, or a single character. Each token records where it is in
- * the text, as UTF-16 offsets. Spaces, comments, and commands that only change
- * how the math looks, such as `\,` and `\left`, make no tokens.
+ * A `LatexToken` is one item of LaTeX: either a command, such as `\frac` or
+ * `\{`, or a single character, such as `x`. LaTeX is split into these before
+ * it's parsed, so `\frac12` is three tokens. You see them only when you write a
+ * parsing rule for a command of your own (see {@link defineLatexPiece}).
+ *
+ * Spaces, comments, and commands that only change how the math looks, such as
+ * `\,` and `\left`, are left out. Your rules don't need to handle them.
+ *
+ * `start` and `end` say where the token is in the text, so
+ * `text.slice(token.start, token.end)` is what was written.
  */
 export type LatexToken =
   | {
@@ -13,22 +19,22 @@ export type LatexToken =
        * `frac` for `\frac`, and `{` for `\{`.
        */
       readonly name: string;
-      /** The offset of the backslash. */
+      /** The index of the backslash in the text. */
       readonly start: number;
-      /** The offset just after the command. */
+      /** The index just after the command. */
       readonly end: number;
     }
   | {
       /** Marks a single-character token. */
       readonly kind: "char";
       /**
-       * The character, such as `x`, `+` or `{`. A
-       * character outside the Basic Multilingual Plane is one token.
+       * The character, such as `x`, `+` or `{`. A character that JavaScript
+       * stores as two code units, such as `𝑥`, is still one token.
        */
       readonly value: string;
-      /** The offset of the character. */
+      /** The index of the character in the text. */
       readonly start: number;
-      /** The offset just after the character. */
+      /** The index just after the character. */
       readonly end: number;
     };
 

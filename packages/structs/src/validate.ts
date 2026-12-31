@@ -14,24 +14,66 @@ import { children, type PathStep } from "./traverse.js";
 // with problems, which `validate` reports.
 
 /**
- * Something wrong with a node, as
- * {@link validate} reports it.
+ * A `Problem` describes one mistake in some math, such as a matrix whose rows
+ * have different lengths. You get a list of them from {@link validate}.
  */
 export interface Problem {
-  /** What's wrong. */
+  /**
+   * What sort of mistake it is, such as `"raggedMatrix"`. {@link ProblemKind}
+   * explains each one.
+   */
   readonly kind: ProblemKind;
-  /** The path from the root to the node. */
+  /**
+   * Where the mistake is: the steps from the math you checked to the part with
+   * the mistake, such as `["args", 1]`. Pass it to {@link nodeAt} to get that
+   * part.
+   */
   readonly path: readonly PathStep[];
   /**
-   * A description for developers, in English.
-   * Its wording may change, so match on `kind` instead.
+   * A description for developers, in English. Its wording may change, so check
+   * `kind` in code instead.
    */
   readonly message: string;
 }
 
 /**
- * The kinds of {@link Problem} that
- * {@link validate} reports.
+ * A `ProblemKind` names a sort of mistake that {@link validate} can find in
+ * some math. It's the `kind` of a {@link Problem}.
+ *
+ * Some are about math that doesn't make sense:
+ *
+ * - `"arity"`: an operation or built-in function has too few or too many
+ *   arguments.
+ * - `"unknownOperator"`: an operation isn't built in, and the context you
+ *   passed doesn't define it.
+ * - `"raggedMatrix"`: the rows of a matrix have different lengths.
+ * - `"crossedInterval"`: the lower end of an interval is above its upper end.
+ * - `"relationChain"`: an equation or inequality has no sign, or is missing
+ *   something on one side of a sign.
+ * - `"derivativeVariables"`: a derivative has no variable.
+ * - `"derivativeOrder"`: a function is differentiated a number of times that
+ *   isn't a positive integer.
+ * - `"piecewiseCases"`: a piecewise value has no cases.
+ *
+ * Others are about math that isn't stored the way Bamboo expects. You only see
+ * these for math you've put together or changed by hand, or made with
+ * {@link apply}:
+ *
+ * - `"negatedLiteral"`: a minus sign is in front of a number that should just
+ *   be negative. {@link canonicalShape} fixes it.
+ * - `"nestedSum"`: a sum is directly inside another, without brackets. Fix the
+ *   outer one with {@link canonicalShape}.
+ * - `"unreducedRational"`: an exact number isn't in lowest terms, has a
+ *   denominator that isn't positive, or has parts that aren't integers.
+ *
+ * The rest are about `style`, which records how math was written:
+ *
+ * - `"misplacedStyle"`: a style is somewhere it means nothing, such as
+ *   `emptySymbol` on a set that isn't empty.
+ * - `"tooFewPlaces"`: a number is written with fewer decimal places than it
+ *   needs, such as 0.25 with 1.
+ * - `"nonTerminating"`: a number is written as a decimal, a percentage or in
+ *   scientific notation, but its digits would never end, as for ⅓.
  */
 export type ProblemKind =
   /**
@@ -124,20 +166,32 @@ type Rule<K extends NodeKind> = (
 type Rules = { readonly [K in NodeKind]?: readonly Rule<K>[] };
 
 /**
- * Every {@link Problem} in `root`, parents before
- * children, or an empty array if there are none. It never throws.
+ * Checks some math for mistakes, such as a matrix with uneven rows or a `sin`
+ * with two arguments. It gives you a list of what's wrong, which is empty if
+ * nothing is.
  *
- * The builders build whatever they're asked for, even a matrix with ragged
- * rows or a chain that ends on an operator, and this is how to find out.
- * Trees from the parser have no problems. Call it in tests and
- * development builds rather than on every tree in production.
+ * The functions that build math don't complain about these mistakes. They make
+ * what you ask for, and this is how you find out. Call it in tests or during
+ * development to check math that your own code builds. You can also use it on
+ * math that a person typed, since Bamboo's parser accepts `sin(x, y)` and the
+ * backwards interval `[5, 1]`.
+ *
+ * It only looks at how the math is put together. It doesn't tell you whether an
+ * equation is true, or notice a division by zero.
+ *
+ * @param root - The math to check, including everything inside it.
+ * @param context - Where to find operations you've defined yourself. Without
+ * it, they're reported as unknown.
+ *
+ * @returns The mistakes, with the ones in outer math before those inside it. It
+ * never throws.
  *
  * @example
  * ```ts
- * import { apply, validate } from "@bamboo-math/structs";
+ * import { matrix, validate } from "@bamboo-math/structs";
  *
- * validate(apply("negate", [2]));
- * // → [{ kind: "negatedLiteral", path: [], message: "…" }]
+ * validate(matrix([[1, 2], [3]]));
+ * // → [{ kind: "raggedMatrix", path: [], message: "…" }]
  * ```
  */
 export function validate(root: Node, context: Context = {}): Problem[] {

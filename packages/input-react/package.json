@@ -2,7 +2,7 @@
   "name": "@bamboo-math/input-react",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "A React component for math inputs from @bamboo-math/input.",
+  "description": "React components for typing math and for showing it.",
   "keywords": [
     "math",
     "experimental"

@@ -48,55 +48,106 @@ export interface OverlayDrag {
 }
 
 /**
- * One element of an {@link Overlay}, with its
- * children.
+ * Describes one HTML element inside an {@link Overlay}, which is something a
+ * plugin draws on top of the math. An overlay can contain several of these,
+ * such as a handle with a label beside it.
  *
- * A part with `click` or `drag` is a pointer target and takes pointer
- * presses. Every other part lets them through to the math beneath it.
+ * A part with `click` or `drag` responds to the pointer. Clicks on any other
+ * part go through to the math beneath it, as if the part weren't there.
  */
 export interface OverlayPart {
   /** The element's tag name. Defaults to `"span"`. */
   tag?: string;
-  /** The element's class. */
+  /** The element's CSS class. */
   class?: string;
-  /** The element's other attributes. */
+  /** Any other attributes for the element, such as `title`. */
   attributes?: Attributes;
-  /** The element's children: text or more parts. */
+  /** What's inside the element: text, or more parts like this one. */
   children?: readonly (string | OverlayPart)[];
   /**
-   * Whether to draw the part above the page, so the
-   * input's edges don't clip it, as for a size label shown while a matrix is
-   * resized. It's still positioned against its overlay's box by its CSS,
-   * even when that box is scrolled out of the input's view.
+   * Whether to draw the part above everything else on the page, so that it
+   * isn't cut off at the input's edges. Use it for something like a label or a
+   * tooltip that sticks out of the input. You still position it with CSS,
+   * relative to the overlay's box, and it stays visible even when that box is
+   * scrolled out of view.
    */
   float?: boolean;
   /**
-   * Called in a transaction when the part is
-   * clicked. With a `drag` too, a press released before it starts dragging is
-   * a click. A click that takes no action passes through to the math beneath
-   * and places the caret as usual.
+   * Called when the user clicks the part. Change the input's contents with the
+   * {@link Transaction} it receives, `tx`. The second argument describes the
+   * click: `count` is 2 for a double-click, `shift`, `ctrl`, `alt` and `meta`
+   * say which keys are held, and `box` is where the overlay is on the page.
+   *
+   * If your function does nothing with `tx`, the click goes through to the math
+   * and places the caret as usual. A part with both `click` and `drag` is
+   * clicked when the user lets go before moving far enough to start a drag.
    */
   click?: (tx: Transaction, click: PointerClick) => void;
-  /** Makes the part draggable. */
+  /**
+   * Makes the part draggable. Give it an object with a `move(tx, drag)`
+   * function, which is called each time the pointer moves. Change the contents
+   * with `tx`, based on how far the pointer has moved in total: `drag.dx`
+   * pixels right and `drag.dy` pixels down. `drag` also has the overlay's `box`
+   * from when the drag began, and which of `shift`, `ctrl`, `alt` and `meta`
+   * are held.
+   *
+   * Every call starts again from the contents as they were before the drag, so
+   * you never have to undo your last change. When the user lets go, the last
+   * change is kept as a single undo step. Escape cancels the drag.
+   */
   drag?: DragHandler;
 }
 
 /**
- * Something a plugin draws over the math, covering
- * the bead or beads it's `at`, such as a matrix's resize handle.
+ * An `Overlay` is something a plugin draws on top of the math in an input, such
+ * as a handle for resizing a matrix or a highlight over a number. Users can
+ * click it or drag it, if you want them to.
  *
- * The overlay is itself an {@link OverlayPart}: a box the size of what it
- * covers, holding its parts. A plugin returns its overlays from the
- * `overlays` function of its definition, worked out afresh from each
- * {@link PluginView}.
+ * Each overlay is a box that exactly covers part of the math, given by `at`.
+ * Style the box itself with `class`, or put other elements in it with
+ * `children`. To show overlays in an input, return them from the `overlays`
+ * function of a plugin made with {@link definePlugin}.
+ *
+ * To change the look of an overlay while the pointer is over it, match
+ * `[data-hovered]` in your CSS. During a drag, it has `data-dragging`.
+ *
+ * @example
+ * ```ts
+ * import { definePlugin, type Overlay } from "@bamboo-math/input";
+ * import { bead, char } from "@bamboo-math/strands";
+ *
+ * // Clicking a `<` turns it into `≤`. From the keyboard, typing `<=` does.
+ * const orEqual = definePlugin("acme/or-equal", () => ({
+ *   overlays: ({ state, readOnly }) => {
+ *     if (readOnly) return [];
+ *     return state.root.flatMap((item, index): Overlay[] => {
+ *       if (item.type !== "char" || item.properties.value !== "<") return [];
+ *       return [
+ *         {
+ *           at: { path: [], index },
+ *           class: "acme-or-equal",
+ *           click: (tx) =>
+ *             tx.replaceRange({ path: [], start: index, end: index + 1 }, [
+ *               bead(char, { value: "≤" }),
+ *             ]),
+ *         },
+ *       ];
+ *     });
+ *   },
+ * }));
+ * ```
  */
 export interface Overlay extends OverlayPart {
-  /** The beads the overlay covers. */
+  /**
+   * Which part of the math the overlay covers. See {@link BeadRun} for the ways
+   * to give it.
+   */
   at: BeadRun;
   /**
-   * A name for the overlay. It lets the input keep
-   * the overlay's elements from one draw to the next, and tells the plugin
-   * which overlay a drag is on, as the drag's `key`.
+   * A name for this overlay, different from the plugin's others. Give one if
+   * the plugin draws several overlays, or if they can be dragged. It lets the
+   * input recognize the same overlay each time it draws, and tells your plugin
+   * which one is being dragged, in {@link PluginView.drag}.
    */
   key?: string;
 }
@@ -113,16 +164,16 @@ export interface Overlay extends OverlayPart {
  */
 export interface DragHandler {
   /**
-   * How far the pointer must move, in CSS pixels,
-   * before a press becomes a drag. A press released sooner is a click.
-   * Defaults to 3. With 0, every press drags and the part never clicks.
+   * How many pixels the pointer must move before a press becomes a drag. If the
+   * user lets go sooner, it's a click. Defaults to 3. With 0, every press is a
+   * drag, and `click` is never called.
    */
   threshold?: number;
   /**
-   * Whether to hide and lock the pointer while
-   * dragging, so the drag isn't stopped by the edge of the screen and the
-   * pointer comes back where it started. Where the browser can't lock it,
-   * the pointer is only hidden and the drag behaves the same.
+   * Whether to hide the pointer and hold it in place during the drag. The user
+   * can then keep dragging past the edge of the screen, and the pointer comes
+   * back where it started. If the browser can't hold the pointer, it's only
+   * hidden. Defaults to `false`.
    */
   lockPointer?: boolean;
   /**

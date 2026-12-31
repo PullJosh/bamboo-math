@@ -32,21 +32,42 @@ import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
 
 /**
- * What the user has selected, as two positions.
+ * A `Selection` records what the user has selected in a math input. It stores
+ * two positions: where the user began selecting (the anchor) and where the
+ * selection currently reaches (the head).
  *
- * When the anchor and head are the same position, the selection is just a
- * caret. Otherwise, what it covers is its {@link Range}, from
- * {@link rangeOf}.
+ * When the two are the same, nothing is selected and there's just a caret at
+ * that position. If the user selects from right to left, the head comes before
+ * the anchor.
+ *
+ * You can read it from {@link Input.state}, and change it with
+ * {@link Transaction.select}. To find out which items it covers, use
+ * {@link Transaction.range}, which works that out for you.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@bamboo-math/input/dom";
+ *
+ * const input = createInput("#answer");
+ *
+ * // Select everything, from the start to the end of the main line of math.
+ * input.act((tx) => {
+ *   tx.select({
+ *     anchor: { path: [], gap: 0 },
+ *     head: { path: [], gap: tx.state.root.length },
+ *   });
+ * });
+ * ```
  */
 export interface Selection {
   /**
-   * Where the selection began. It stays put while
-   * the user extends the selection.
+   * Where the selection began. It stays put while the user extends the
+   * selection.
    */
   anchor: Position;
   /**
-   * The end of the selection the user moves, where
-   * the caret is drawn.
+   * Where the selection currently reaches. This is the end that moves as the
+   * user extends the selection.
    */
   head: Position;
 }
@@ -63,8 +84,9 @@ export type MovePreferences = Partial<
 type MoveConfig = NavigationConfig & MovePreferences;
 
 /**
- * The keys a transaction's `move` handles, named
- * as `KeyboardEvent.key` names them.
+ * Names a key that you can pass to {@link Transaction.move} to move the caret:
+ * an arrow key, Home or End. They're named as in the browser's
+ * `KeyboardEvent.key`.
  */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";

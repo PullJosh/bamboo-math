@@ -5,6 +5,7 @@ import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   Application,
+  type Comment,
   type Context,
   Converter,
   type DeclarationReflection,
@@ -28,6 +29,8 @@ export interface ExtractedPackage {
 }
 
 export interface ExtractedEntryPoint {
+  /** The entry file's own comment, marked `@packageDocumentation`. */
+  comment: Comment | undefined;
   entryPoint: EntryPoint;
   exports: Export[];
 }
@@ -71,6 +74,7 @@ export async function extractPackage(pkg: Package): Promise<ExtractedPackage> {
 
   return {
     entryPoints: pkg.entryPoints.map((entryPoint, i) => ({
+      comment: modules[i]!.comment,
       entryPoint,
       exports: (modules[i]!.children ?? []).flatMap((child) => {
         const reflection =

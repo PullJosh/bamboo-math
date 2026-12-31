@@ -96,11 +96,11 @@ function renderInlineTag(
     return escapeText(part.text);
   }
   const url =
-    part.target instanceof Reflection
+    (part.target instanceof Reflection
       ? site.urlFor(part.target)
       : part.target instanceof ReflectionSymbolId
         ? site.urlForSymbol(part.target)
-        : part.target;
+        : part.target) ?? site.urlForName(part.text);
   const asCode =
     part.tag === "@linkcode" ||
     (part.tag === "@link" && /^[\w$.]+(\(\))?$/.test(part.text));

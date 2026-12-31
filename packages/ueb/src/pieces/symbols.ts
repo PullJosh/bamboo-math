@@ -87,9 +87,19 @@ function written(value: string): UebText {
 }
 
 /**
- * Char beads: letters, numbers, and signs. The numeric indicator and the grade
- * 1 indicator that keeps a letter apart from a number before it are added
- * where they're needed. A character UEB has no cells for is written as itself.
+ * Converts single characters to and from Unified English Braille (UEB). Those
+ * are letters, digits, and signs such as + and =. It also lets characters be
+ * written one after another, so nothing can be read without it. It's part of
+ * {@link defaultUeb}, which {@link ueb} uses by default. If you choose the
+ * pieces yourself, always include this one, and list it first so that the
+ * others can handle their own notation.
+ *
+ * In UEB, the digits are the letters a to j after a sign that starts a number,
+ * so 12 is `⠼⠁⠃`, or `#ab` in Braille ASCII, which spells each braille cell as
+ * a keyboard character. When writing, it adds that sign, and the `;` that keeps
+ * a letter from being read as another digit, so 2a is `#b;a`.
+ *
+ * A character that UEB has no cells for stays as it is.
  */
 export const symbolsUeb = defineUebPiece("symbols", () => ({
   parselets: [

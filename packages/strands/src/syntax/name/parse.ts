@@ -30,15 +30,19 @@ import {
 } from "../shared.js";
 import { readPair } from "../pair/parse.js";
 
-/** Options for {@link defineNameParselet}. */
+/**
+ * Configures how the parser splits letters into names. Pass it to
+ * {@link namesGrammar}, or as the `names` option of {@link defaultGrammar}.
+ */
 export interface NameParseletOptions {
   /**
-   * Multi-letter names that are one symbol, such
-   * as `"speed"`, instead of a product of letters. They're found anywhere in
-   * a run of letters, longest first, as function names are. A symbol with
-   * the same name as a function wins, unless the function requires
-   * parentheses and is followed by them. By default every symbol is one
-   * letter.
+   * Variable names with more than one letter, such as `"speed"`. Without this,
+   * every variable is a single letter, and `speed` would be five letters
+   * multiplied together.
+   *
+   * The names are found anywhere in a run of letters, and the longest match
+   * wins. If a function has the same name, the variable is chosen, unless the
+   * function requires parentheses and is followed by them.
    */
   symbols?: readonly string[];
 }

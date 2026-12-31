@@ -1,18 +1,18 @@
 /**
- * What an operator means: how many arguments it
- * takes and whether it's commutative and associative. {@link Apply} nodes
- * name an operator by its `id`.
+ * Describes an operation such as addition: how many arguments it takes, and
+ * whether their order and grouping matter. An {@link Apply} names its operation
+ * by the `id` here.
  *
- * A definition doesn't say how the operator is written, since that depends
- * on the notation being parsed. The `debug` fields are only for
+ * A definition doesn't say how the operation is written, since that depends on
+ * what's being parsed or displayed. The `debug` fields are only for
  * {@link toDebugString}.
  */
 export interface OperatorDefinition {
-  /** The id that {@link Apply} nodes use. */
+  /** The operation's name, as in an {@link Apply}'s `operator`. */
   readonly id: string;
   /**
-   * The fewest and most arguments it takes. Leave
-   * out `max` for an operator that takes any number, such as `add`.
+   * The fewest and most arguments it takes. Leave out `max` for an operation
+   * that takes any number, such as `add`.
    */
   readonly arity: { readonly min: number; readonly max?: number };
   /** Whether its arguments can be reordered. */
@@ -43,8 +43,46 @@ export interface OperatorDefinition {
 }
 
 /**
- * {@link OperatorDefinition}s by operator id, as
- * in a context's `operators`.
+ * Lists definitions of operations, by name. You need one only if your math uses
+ * an operation that Bamboo doesn't have, such as `mod`. Put yours in the
+ * `operators` of a {@link Context}, which says what the names in some math
+ * stand for.
+ *
+ * Each definition has these fields:
+ *
+ * - `id` is the operation's name, the same as its key.
+ * - `arity` is how many arguments it takes, from `min` to `max`. Leave out
+ *   `max` if there's no limit.
+ * - `commutative` is `true` if the arguments can be reordered, as in `a + b`.
+ * - `associative` is `true` if they can be regrouped, as `(a + b) + c` can.
+ * - `debugNotation`, `debugSymbol` and `debugPrecedence` are optional, and only
+ *   affect how {@link toDebugString} prints it: where the symbol goes
+ *   (`"infix"`, `"prefix"`, `"postfix"` or `"function"`), what it is, and how
+ *   tightly it binds. `add` is 50 and `multiply` is 60, and higher is tighter.
+ *   Without a notation it prints as `mod(17, 5)`.
+ *
+ * A definition doesn't teach a math input how to type the operation, or
+ * `@bamboo-math/compute` how to work it out.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   apply,
+ *   validate,
+ *   type OperatorRegistry,
+ * } from "@bamboo-math/structs";
+ *
+ * const operators: OperatorRegistry = {
+ *   mod: {
+ *     id: "mod",
+ *     arity: { min: 2, max: 2 },
+ *     commutative: false,
+ *     associative: false,
+ *   },
+ * };
+ *
+ * validate(apply("mod", [17, 5]), { operators }); // → []
+ * ```
  */
 export type OperatorRegistry = Readonly<Record<string, OperatorDefinition>>;
 

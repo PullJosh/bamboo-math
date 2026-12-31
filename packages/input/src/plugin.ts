@@ -43,60 +43,84 @@ export interface PluginContents<
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
 > {
   /**
-   * The bead types the plugin adds, made with
-   * {@link defineBead}.
+   * New kinds of structure that can appear in the input, such as a fraction,
+   * each made with {@link defineBead}.
    */
   beads?: Beads;
-  /** The plugin's shorthands. */
+  /**
+   * Pieces of text that turn into something else as soon as they're typed, such
+   * as `sqrt` becoming a square root. Make each one with
+   * {@link defineShorthand}.
+   */
   shorthands?: readonly Shorthand[];
   /**
-   * The plugin's key handlers. Among them, the one
-   * listed first is tried first. Mark one with `fallback: true`, as in
-   * `{ ...keyHandler, fallback: true }`, to try it only after every plugin's
-   * other key handlers.
+   * What the plugin does when keys are pressed. Make each one with
+   * {@link defineKeyHandler}.
+   *
+   * If several respond to the same key, the first one listed that does
+   * something wins, and plugins later in the input's list go before earlier
+   * ones. For something that should only happen when nothing else wants the
+   * key, add `fallback: true`, as in `{ ...keyHandler, fallback: true }`. It's
+   * then tried after every other plugin's key handlers.
    */
   keyHandlers?: readonly WithFallback<KeyHandler>[];
   /**
-   * The plugin's run readers, in the same order as
-   * key handlers, `fallback: true` included.
+   * Functions that read several characters aloud as one thing, such as the
+   * digits of 312 as a single number. See {@link RunReader}. They're tried in
+   * the same order as key handlers, and can be marked `fallback: true` in the
+   * same way.
    */
   runReaders?: readonly WithFallback<RunReader>[];
   // ADR 0032.
   /**
-   * Works out what the plugin draws over the math.
-   * Called again whenever the input is drawn. A later plugin's overlays are
-   * drawn on top. Anything a pointer target does must also be possible from
-   * the keyboard.
+   * Draws things on top of the math, such as a handle to drag or a highlight.
+   * The function receives a {@link PluginView}, which describes the input's
+   * current contents, and returns a list of {@link Overlay}s. It's called again
+   * each time the input is drawn.
+   *
+   * Overlays from later plugins are drawn above those from earlier ones. If the
+   * user can click or drag an overlay to do something, make sure there's also a
+   * way to do it from the keyboard.
    */
   overlays?: (view: PluginView) => readonly Overlay[];
   // ADR 0035.
   /**
-   * The plugin's styler: works out which semantic
-   * styles go on which beads. Called again whenever the input is drawn. When
-   * two styles set the same attribute on a bead, a later plugin's wins, and
-   * within one plugin the later style wins. It should say what beads are, and
-   * leave how they look to CSS.
+   * Lets your CSS style parts of the math based on what they mean, such as
+   * every number or every use of one variable. The function receives a
+   * {@link PluginView}, which includes the parsed math, and returns a list of
+   * {@link SemanticStyle}s. Each one puts attributes on some of the drawn
+   * characters, for a stylesheet to match. It's called again each time the
+   * input is drawn.
+   *
+   * It's best to have the attributes say what something is, such as `number`,
+   * and to leave how it looks to CSS. If two styles set the same attribute in
+   * the same place, the later one wins, and later plugins go after earlier
+   * ones.
    */
   semanticStyles?: (view: PluginView) => readonly SemanticStyle[];
   // ADR 0044.
   /**
-   * Called with the input once it's on the page, for what a plugin can't say
-   * as data: listening to the input's element, or adding elements of its own
-   * to it, such as a menu. Return a function that takes it all away again.
+   * Runs your own code when the input is put on the page. Use it for what the
+   * other entries can't do, such as listening for events on the input's element
+   * or adding a menu to it. It receives the {@link Input}. Return a function
+   * that undoes everything it did.
    *
-   * That function is called when the input is destroyed, and when a change of
-   * the input's plugins or editing mode leaves this plugin out. A plugin made
-   * again with other options is a new plugin: the old one's is called, then
-   * the new one's `mount`. It isn't called where there's no page, as with
-   * {@link handleKeyPress} or on a server.
+   * The returned function is called when the input is destroyed, and when the
+   * input switches to other plugins, or to an editing mode, without this one.
+   * Making a plugin again with different options counts as switching: the old
+   * plugin's function is called, and then the new one's `mount`.
    *
-   * Everything the user can do through what a plugin adds must also be
-   * possible from the keyboard, and be announced.
+   * `mount` isn't called when there's no page, such as on a server or with
+   * {@link handleKeyPress}.
+   *
+   * If the plugin adds something the user can do, make sure it can also be done
+   * from the keyboard, and that screen readers announce it.
    *
    * @example
    * ```ts
    * import { definePlugin } from "@bamboo-math/input";
    *
+   * // Marks the input while something is dragged over it.
    * const dropHint = definePlugin("acme/drop-hint", () => ({
    *   mount(input) {
    *     const show = () => input.element.setAttribute("data-acme-drop", "");
@@ -109,31 +133,44 @@ export interface PluginContents<
   mount?: PluginMount;
   // Root ADR 0006.
   /**
-   * How the plugin's beads are written as text and read back, in each format,
-   * such as pieces made with `defineLatexPiece` and `definePlainTextPiece`.
-   * Each goes to the format it was made for, wherever the input uses that
-   * format, and is ignored if it doesn't. A later plugin's piece wins, and
-   * takes the place of an earlier one with the same name.
+   * How the plugin's structures are written as text, and read back from it, so
+   * they can be copied and pasted. Make one for each text format, such as with
+   * `defineLatexPiece` from `@bamboo-math/latex` and `definePlainTextPiece`
+   * from `@bamboo-math/plain-text`.
+   *
+   * You don't need to know which formats the input uses: a piece for a format
+   * it doesn't use is ignored. If two pieces for a format have the same name,
+   * the later plugin's replaces the earlier one. Otherwise both are used, and
+   * the later plugin's is preferred.
    */
   formatPieces?: readonly FormatPiece[];
   /**
-   * The names of plugins this one needs.
-   * {@link resolvePlugins} throws if one of them isn't in the list; it never
-   * adds them.
+   * The names of other plugins this one can't work without, such as
+   * `["typing"]`. If one is missing from the input's list, making the input
+   * throws an error that names it. It isn't added automatically.
    */
   requires?: readonly string[];
   /**
-   * Replacements for how bead types are drawn or
-   * read aloud, whether the plugin's own or another plugin's.
-   * Plugins' overrides apply in plugin order, then the input author's. Check
-   * the names and types with `satisfies Overrides<…>`.
+   * Changes how existing structures are drawn or read aloud, whether they come
+   * from this plugin or another one. For example, `{ fraction: { read: … } }`
+   * changes how fractions are read.
+   *
+   * Later plugins' overrides win over earlier ones, and those given to the
+   * input itself win over any plugin's. Write `satisfies Overrides<…>` after
+   * the object to have TypeScript check it, as {@link Overrides} shows.
    */
   overrides?: UntypedOverrides;
 }
 
 /**
- * A plugin's `mount`: sets up what the plugin adds to an input's page, and
- * returns what takes it away again, if there's anything to.
+ * Runs a plugin's own code when an input is put on the page. This is the type
+ * of the `mount` function in a plugin, which you'd use to listen for events on
+ * the input's element or to add elements of your own.
+ *
+ * It receives the {@link Input}. It can return a function that undoes what it
+ * did, which is called when the input is destroyed or stops using the plugin.
+ * You only need this type if you write `mount` separately from the plugin.
+ * {@link MathPlugin} describes `mount` in full, with an example.
  */
 export type PluginMount = (input: Input) => (() => void) | void;
 
@@ -145,26 +182,31 @@ export interface MountSource {
 }
 
 /**
- * A plugin, as made by calling the factory
- * {@link definePlugin} returns: its name and what it adds to an input.
+ * A plugin adds one feature to a math input, such as typing fractions. This is
+ * the object an input's `plugins` list is made of. Its properties are
+ * everything a plugin can add: new structures, typing shortcuts, key presses,
+ * things drawn over the math, and more.
  *
- * A preset adds nothing of its own, only its `plugins`. The type parameters
- * carry the bead types the plugin adds, so {@link Overrides} can check
- * overrides against them.
+ * You don't write a `MathPlugin` directly. Use {@link definePlugin}, whose
+ * function returns an object with any of the properties below except `name` and
+ * `plugins`. All of them are optional.
+ *
+ * @typeParam Name - The plugin's name, as a string literal type.
+ * @typeParam Beads - The types of the structures the plugin adds, which let
+ *   TypeScript check {@link Overrides} for them.
+ * @typeParam Plugins - For a preset, the types of the plugins it contains.
  */
 export interface MathPlugin<
   Name extends string = string,
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
   Plugins extends readonly AnyPlugin[] = readonly AnyPlugin[],
 > extends PluginContents<Beads> {
-  /**
-   * The plugin's name, which must be unique among
-   * the plugins in an input.
-   */
+  /** The plugin's name. No two plugins in an input can share one. */
   readonly name: Name;
   /**
-   * A preset's plugins, in order. Only presets have
-   * them.
+   * For a preset, the plugins it's made of, in order. A preset is a plugin that
+   * only groups others, such as {@link defaults}. Other plugins don't have
+   * this.
    */
   readonly plugins?: Plugins;
 }
@@ -244,19 +286,31 @@ export type BeadsIn<T> = T extends AnyBeadDefinition
         : never;
 
 /**
- * Overrides keyed by bead type name, such as
- * `{ fraction: { read: … } }`, checked against the bead types in `T`.
+ * Lets TypeScript check your changes to how math is drawn or read aloud.
+ * Overrides are for changing a structure that a plugin already provides, such
+ * as making screen readers say "ratio" instead of "fraction", without replacing
+ * the plugin.
  *
- * `T` can be a bead definition, a plugin, a plugin factory, or a list of
- * any of those, such as `Overrides<typeof defaults>`. A preset's plugins are
- * included. When TypeScript doesn't know `T`'s bead
- * types, as for a plugin typed as a plain `MathPlugin`, any name is
- * accepted.
+ * An overrides object has an entry for each structure you're changing, under
+ * the name of its bead type, such as `fraction` or `matrix`. Each entry can
+ * have a `render` function, a `read` object, or both, in the form
+ * {@link defineBead} takes. What you give replaces the original completely, so
+ * spread the original in if you only want to change part of it.
+ *
+ * Pass the object as the `overrides` of an input. TypeScript checks it for you
+ * there. You only need this type when you write the overrides somewhere else,
+ * such as in a plugin or a file of their own.
+ *
+ * @typeParam T - Where the structures come from: usually the plugin that
+ *   provides them, as in `Overrides<typeof defaults>`. It can also be a bead
+ *   definition, or a list of plugins or bead definitions. If TypeScript can't
+ *   tell which structures `T` has, it accepts any name.
  *
  * @example
  * ```ts
  * import { defaults, type Overrides } from "@bamboo-math/input";
  *
+ * // Read a fraction as "Start ratio, antecedent, 1, consequent, x, End ratio".
  * const overrides = {
  *   fraction: {
  *     read: {
@@ -277,9 +331,19 @@ export type Overrides<T = AnyBeadDefinition> = [string] extends [
   : { [Bead in BeadsIn<T> as Bead["name"]]?: BeadOverride<Bead> };
 
 /**
- * A function that makes a plugin from an optional
- * options object, as returned by {@link definePlugin} and
- * {@link definePreset}. Call it even with no options: `star()`.
+ * A `PluginFactory` is a function that makes a plugin, such as
+ * {@link fractions} or {@link defaults}. Call it to get the plugin to put in an
+ * input's `plugins`: write `fractions()`, not `fractions`. If the plugin has
+ * options, pass them as an object.
+ *
+ * {@link definePlugin} and {@link definePreset} return one of these, so you
+ * rarely need to write the type yourself.
+ *
+ * @typeParam Name - The name of the plugin it makes, as a string literal type.
+ * @typeParam Options - The type of the options object it takes, or `undefined`
+ *   if it takes none.
+ * @typeParam Beads - The types of the structures the plugin adds.
+ * @typeParam Plugins - For a preset, the types of the plugins it contains.
  */
 export interface PluginFactory<
   Name extends string = string,
@@ -288,39 +352,71 @@ export interface PluginFactory<
   Plugins extends readonly MathPlugin[] = readonly [],
 > {
   (options?: Options): MathPlugin<Name, Beads, Plugins>;
-  /** The name of the plugins it makes. */
+  /** The name of the plugin it makes. */
   readonly name: Name;
 }
 
 // ADR 0029.
 /**
- * Defines a plugin and returns a factory that makes
- * it.
+ * Creates a plugin, which adds a feature to a math input. A plugin can add
+ * typing shortcuts, respond to keys, define new kinds of notation, style the
+ * math, or draw on top of it. Bamboo's own features, such as fractions, are
+ * made with this same function.
  *
- * `makeFn` receives the options the factory is called with, if any, and
- * returns what the plugin adds. Options should configure behavior; changing
- * how a bead type is drawn or read is done with overrides instead.
+ * It returns a function that makes the plugin. Call that function in an input's
+ * list of plugins, as in `plugins: [defaults(), star()]`.
  *
- * Conventions for a plugin published for others: name its bead types
- * `scope/name`, such as `acme/star`. If its beads need styles, ship a
- * stylesheet next to the module for the input author to import; the module
- * shouldn't import it. Prefix its class names and CSS custom properties with
- * the same scope, as in `acme-star-…` and `var(--acme-star-size, 1em)`. The
- * `math-` prefix is reserved for built-ins.
+ * Use options for changing what your plugin does. You don't need options for
+ * how its structures are drawn or read aloud, since anyone using your plugin
+ * can already change that with {@link Overrides}.
+ *
+ * If you're publishing a plugin for others to use:
+ *
+ * - Start its name, and the names of any beads it defines, with a name of your
+ *   own, such as `acme/star`.
+ * - Do the same for CSS classes and custom properties, as in `acme-star-…` and
+ *   `var(--acme-star-size, 1em)`. The `bamboo-` prefix is for Bamboo's own.
+ * - If it needs styles, ship a stylesheet for people to import. Don't import it
+ *   from your code.
+ *
+ * @param name - A unique name for the plugin, such as `"acme/star"`.
+ * @param makeFn - A function that returns what the plugin adds: an object with
+ *   any of `beads`, `shorthands`, `keyHandlers` and the other properties of
+ *   {@link MathPlugin}. If your plugin takes options, they're passed to this
+ *   function. Give the parameter a default, since it's `undefined` when no
+ *   options are given.
+ *
+ * @returns A function that makes the plugin, taking the plugin's options if it
+ *   has any.
  *
  * @example
  * ```ts
- * import { defineKeyHandler, definePlugin } from "@bamboo-math/input";
+ * import {
+ *   defaults,
+ *   defineKeyHandler,
+ *   definePlugin,
+ * } from "@bamboo-math/input";
  * import { bead, char } from "@bamboo-math/strands";
  *
- * export const star = definePlugin("acme/star", () => ({
- *   keyHandlers: [
- *     defineKeyHandler({
- *       keys: "Alt+8",
- *       handle: (_, tx) => tx.insert([bead(char, { value: "⋆" })]),
- *     }),
- *   ],
- * }));
+ * interface StarOptions {
+ *   // The character to type.
+ *   symbol?: string;
+ * }
+ *
+ * // Alt+8 types a star.
+ * export const star = definePlugin(
+ *   "acme/star",
+ *   ({ symbol = "⋆" }: StarOptions = {}) => ({
+ *     keyHandlers: [
+ *       defineKeyHandler({
+ *         keys: "Alt+8",
+ *         handle: (_, tx) => tx.insert([bead(char, { value: symbol })]),
+ *       }),
+ *     ],
+ *   }),
+ * );
+ *
+ * const plugins = [defaults(), star({ symbol: "★" })];
  * ```
  */
 export function definePlugin<
@@ -341,8 +437,10 @@ export function definePlugin<
 }
 
 /**
- * A {@link PluginFactory} for any plugin, preset or
- * not.
+ * Accepts any function that makes a plugin, whatever its name and options, such
+ * as {@link fractions}, {@link defaults} or one of your own. Use it to type a
+ * variable or parameter that can hold different ones. To describe one in
+ * particular, use {@link PluginFactory}.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any options
 export type AnyPluginFactory = PluginFactory<string, any, any, any>;
@@ -356,25 +454,49 @@ export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
 };
 
 /**
- * Defines a preset, a plugin made only of other
- * plugins, and returns a factory that makes it.
+ * Groups several plugins into one, so they can be added to a math input
+ * together and configured in one place. The built-in {@link defaults} is a
+ * preset. Make your own if you use the same set of plugins in several inputs,
+ * or publish plugins that belong together.
  *
- * The preset's plugins are the ones `factories` make, in that order. Its
- * options have one entry per plugin name: `false` removes that plugin and
- * everything it adds, `true` keeps it with its default options, and an
- * object is passed to the plugin's factory as its options. A plugin the
- * options don't name takes its entry from `defaults`, and is kept as it is
- * if `defaults` doesn't name it either.
+ * It returns a function that makes the preset. That function's options have an
+ * entry for each plugin, under the plugin's name: `false` leaves it out, `true`
+ * includes it with its own default options, and an object is passed to it as
+ * its options.
+ *
+ * @param name - A unique name for the preset. It can't match the name of any
+ *   plugin in the same input, including those inside the preset.
+ * @param factories - The plugins to include, in order. Pass the functions
+ *   themselves, without calling them: `[fractions, scripts]`. When two plugins
+ *   respond to the same key, the later one goes first.
+ * @param defaults - What to use for a plugin that the options don't mention, in
+ *   the same form as the options. For example, `{ greek: false }` leaves
+ *   `greek` out unless someone asks for it. Plugins you don't list here are
+ *   included.
+ *
+ * @returns A function that makes the preset, taking the options described
+ *   above.
  *
  * @example
  * ```ts
- * import { definePlugin, definePreset } from "@bamboo-math/input";
+ * import {
+ *   definePreset,
+ *   editing,
+ *   fractions,
+ *   greek,
+ *   screenReader,
+ *   scripts,
+ *   typing,
+ * } from "@bamboo-math/input";
  *
- * const a = definePlugin("a", () => ({}));
- * const b = definePlugin("b", () => ({}));
+ * const algebra = definePreset(
+ *   "acme/algebra",
+ *   [typing, editing, screenReader, fractions, scripts, greek],
+ *   // Off unless it's turned on with `algebra({ greek: true })`.
+ *   { greek: false },
+ * );
  *
- * // `b` is off unless the input author turns it on with `both({ b: true })`.
- * const both = definePreset("both", [a, b], { b: false });
+ * const plugins = [algebra({ fractions: { slashKey: false } })];
  * ```
  */
 export function definePreset<
@@ -406,45 +528,61 @@ export function definePreset<
 }
 
 /**
- * The plugins an input is made of, in order.
+ * Lists the plugins that make up a math input. It's the type of an input's
+ * `plugins` option.
  *
- * `false`, `null` and `undefined` entries are skipped, so a plugin can be
- * switched on and off in the list itself:
- * `[defaults(), dragging && scrubbableDecimals()]`.
+ * The order matters when two plugins do the same thing, such as respond to the
+ * same key: the later one goes first.
+ *
+ * You can put `false`, `null` or `undefined` in the list, and they're skipped.
+ * That makes it easy to include a plugin only sometimes, as in
+ * `[defaults(), canDrag && scrubbableDecimals()]`.
  */
 export type PluginList = readonly (MathPlugin | false | null | undefined)[];
 
 // ADR 0030 (priority order) and ADR 0031 (the grammar is the input's).
 /**
- * Combines a plugin list into one
- * {@link InputConfig}, with the overrides applied.
+ * Combines a list of plugins into an {@link InputConfig}, one object with
+ * everything the input can do. `createInput` does this for you. You only need
+ * it to work with an input's contents without putting an input on the page,
+ * such as testing a plugin with {@link handleKeyPress}.
  *
- * Presets are expanded into their plugins. Nothing is added that isn't in
- * the list. To use your own plugin in place of a preset's, leave the preset's
- * out with `false` in its options and add yours:
- * `[defaults({ fractions: false }), myFractions()]`. The config has no
- * grammar; add one with {@link resolveGrammar}.
+ * The result has only what's in your list, so include {@link defaults} if you
+ * want the built-in features. It has no grammar, the rules for understanding
+ * what typed math means. If you need one, add it as in the example.
  *
- * Key handlers, run readers and shorthands are put in priority order: a
- * later plugin's come before an earlier plugin's, and within one plugin they
- * keep the order they're listed in. Those marked `fallback: true` come after
- * all the rest, in the same order among themselves. The help screen lists
- * them in plugin order instead.
+ * When plugins compete for something, such as a key or a shorthand, later
+ * plugins go first, and within a plugin, whatever is listed first. Anything
+ * marked `fallback: true` goes after all the rest. The help screen lists things
+ * in the order of the plugins instead.
  *
- * Plugins' own overrides apply first, in plugin order, then `overrides`,
- * whose keys TypeScript checks against the bead types in the list.
+ * To replace a built-in plugin with your own, leave the original out:
+ * `[defaults({ fractions: false }), myFractions()]`.
  *
- * @throws If two plugins (presets included) or two bead types share a name,
- *   if a plugin requires one that isn't in the list, if an override names a
- *   bead type no plugin defines, or if the combined config is invalid, for
- *   example because a reading leaves out a slot's name or one shorthand is a
- *   prefix of another.
+ * @param list - The plugins to combine. Presets, such as `defaults()`, are
+ *   replaced by the plugins they contain.
+ * @param overrides - Changes to how structures are drawn or read aloud, under
+ *   their bead type names, as {@link Overrides} describes. They're applied
+ *   after any overrides that the plugins have.
+ *
+ * @returns The combined config.
+ *
+ * @throws If two plugins (presets included) or two bead types share a name, if
+ *   a plugin requires one that isn't in the list, if an override names a bead
+ *   type no plugin defines, or if the combined config is invalid. For example,
+ *   it's invalid if a bead has a slot with no spoken name, or if one shorthand
+ *   is the beginning of another, as `in` is of `int`, since the shorter one
+ *   could then never be used.
  *
  * @example
  * ```ts
  * import { defaults, resolvePlugins } from "@bamboo-math/input";
+ * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
  *
- * const config = resolvePlugins([defaults({ greek: false })]);
+ * const config = {
+ *   ...resolvePlugins([defaults({ greek: false })]),
+ *   grammar: resolveGrammar([defaultGrammar()]),
+ * };
  * ```
  */
 export function resolvePlugins<Plugins extends PluginList>(

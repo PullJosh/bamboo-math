@@ -11,13 +11,14 @@ import type { Transaction } from "../../transaction.js";
 // What `/` takes into the numerator (input ADR 0042).
 
 /**
- * A function that decides how much of what's before
- * the caret `/` takes into a new fraction's numerator.
+ * The function is called with three arguments: `strand`, a list of the
+ * characters and structures around the caret; `gap`, the caret's position in
+ * that list; and `defaultStart`, the position where the numerator would start
+ * by default. A position counts how many items come before it.
  *
- * It's given the strand the caret is in, the caret's gap, and the gap where
- * the numerator would start by default. It returns the gap where the
- * numerator starts. The numerator is the beads from there up to the caret, so
- * returning `gap` itself leaves the numerator empty.
+ * Return the position where the numerator should start. Everything from there
+ * to the caret goes into the numerator. Return `defaultStart` to keep the
+ * default, or `gap` to leave the numerator empty.
  */
 export type NumeratorRule = (
   strand: Strand,

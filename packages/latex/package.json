@@ -2,7 +2,7 @@
   "name": "@bamboo-math/latex",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "Reads LaTeX math into beads, and writes beads as LaTeX.",
+  "description": "Converts LaTeX into Bamboo math that you can edit, compute with or display, and converts Bamboo math back into LaTeX.",
   "keywords": [
     "math",
     "experimental"

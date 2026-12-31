@@ -2,7 +2,7 @@
   "name": "@bamboo-math/strands",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "An input's contents as plain data: strands, beads and bead types.",
+  "description": "Represents math as it was typed, such as the contents of a math input, and converts it to and from its meaning. Also includes the tools for adding your own notation and text formats.",
   "keywords": [
     "math",
     "experimental"

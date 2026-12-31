@@ -31,87 +31,117 @@ import { findWaves, through, type Waves } from "./waves.js";
 // 0, and is found where that changes sign, by bisection. It's never solved
 // for, so any boundary will do.
 
-/** A place on a surface, from {@link compileSurface}. */
+/**
+ * A `SurfacePoint` is one place on a surface: the values of its two variables,
+ * and the height there. For `z = x + y`, it's at `(at[0], at[1], v)`. You get
+ * them in the lines and points of a {@link SurfaceSample}.
+ */
 export interface SurfacePoint {
-  /** The values of the surface's two variables, in order. */
+  /**
+   * The values of the surface's two variables, in the order you gave their names.
+   */
   readonly at: readonly [number, number];
-  /** The surface's value there. */
+  /** The surface's height here. */
   readonly v: number;
 }
 
 /**
- * A surface sampled over a rectangle, ready to
- * draw, from the function {@link compileSurface} returns.
+ * A `SurfaceSample` holds everything you need to draw a surface such as
+ * `z = x² + y²`. You get one from the function that {@link compileSurface}
+ * returns.
+ *
+ * Draw the surface from `positions`, `normals` and `triangles`. They're laid out
+ * as graphics libraries expect: a list of vertices, and a list of which three
+ * vertices make each triangle. The other properties are for surfaces that end,
+ * break or wave very fast.
  */
 export interface SurfaceSample {
   /**
-   * Three numbers for each vertex: the values of
-   * the two variables, then the surface's value. Where the surface is torn,
-   * as at a jump, each side has vertices of its own.
+   * The vertices, as three numbers each: the two variables, then the height.
+   * Vertex `n` starts at index `3 * n`. Where the surface jumps, each side has
+   * vertices of its own.
    */
   readonly positions: Float64Array;
   /**
-   * Three numbers for each vertex, in the same order
-   * as its position: the unit vector at right angles to the surface, on the
-   * side its value increases toward.
+   * The direction the surface faces at each vertex, for lighting it. There are
+   * three numbers for each, in the same order as `positions`. Each is a unit
+   * vector at right angles to the surface, on its upper side.
    */
   readonly normals: Float32Array;
   /**
-   * Three vertices for each triangle, by number,
-   * counterclockwise seen from where the surface's value is larger.
+   * The triangles, as three vertex numbers each. Seen from above, where the
+   * height is greater, they go counterclockwise.
    */
   readonly triangles: Uint32Array;
   /**
-   * The lines along which the surface stops at a
-   * finite value, as `√(1 − x² − y²)` does around the unit circle, and each
-   * side of a jump. A closed line ends at the point it starts from. The
-   * edges of the rectangle and of the range of heights aren't listed.
+   * The edges where the surface stops, as `√(1 − x² − y²)` does around the unit
+   * circle, and both sides of a jump. Draw them as lines to outline the surface. A
+   * line that closes on itself ends at the point it starts from. The edges where
+   * your ranges or heights cut the surface off aren't listed.
    */
   readonly rims: readonly (readonly SurfacePoint[])[];
   /**
-   * The lines in the plane of the two variables along
-   * which the surface runs off to ±∞ or jumps, as `1/(x − y)` does along
-   * `x = y`. A closed line ends at the point it starts from.
+   * The lines where the surface runs off to ±∞ or jumps, as `1/(x − y)` does along
+   * `x = y`. They have no height: each place is only the values of the two
+   * variables. A line that closes on itself ends at the point it starts from.
    */
   readonly breaks: readonly (readonly (readonly [number, number])[])[];
   /**
-   * The points of the surface that stand apart from the
-   * rest of it, as all there is of `√(−x² − y²)` does at the origin.
+   * Single points that stand apart from the rest of the surface. The whole graph
+   * of `√(−x² − y²)` is one, at the origin.
    */
   readonly points: readonly SurfacePoint[];
   /**
-   * The lines of the surface with none of it on either
-   * side, as all there is of `√(−(x − y)²)` is along `x = y`. A closed line
-   * ends at the point it starts from.
+   * Lines that stand apart from the rest of the surface. The whole graph of
+   * `√(−(x − y)²)` is one, along `x = y`. A line that closes on itself ends at
+   * the point it starts from.
    */
   readonly lines: readonly (readonly SurfacePoint[])[];
   /**
-   * The space the surface goes all through where it goes up and down too fast
-   * for the grid to follow, as `sin(1000xy)` does, if it does anywhere. The
-   * triangles leave it out. It's cut off at the edges of the rectangle and at
-   * the heights.
+   * The space to fill where the surface goes up and down too fast for the samples
+   * to show, as `sin(1000xy)` does. `triangles` leaves those places out. It stops
+   * at the edges of your ranges and heights. It's missing when the surface has no
+   * such places.
    */
   readonly filled?: FilledSpace;
 }
 
 /**
- * Where to sample a surface along each of its variables, by name: every
- * multiple of a number, or the places listed.
+ * A `SurfaceStep` says how closely to sample a graph. You pass one to the
+ * functions that {@link compileSurface}, {@link compileRegion},
+ * {@link compileSolid} and {@link compileEquationKeyPoints} return.
+ *
+ * It's usually a number, the distance between samples: `0.1` samples each
+ * variable at every multiple of `0.1`. For a grid that's finer in some places
+ * than others, list the places to sample at under each variable's name, as in
+ * `{ x: [0, 0.1, 0.2, 1, 2], y: [0, 1, 2] }`. The ends of the ranges are always
+ * included.
  */
 export type SurfaceStep = number | Readonly<Record<string, readonly number[]>>;
 
 /**
- * The space that a surface with waves too fast to sample goes all through, by
- * triangles that enclose it.
+ * A `FilledSpace` is a closed 3D shape that stands in for a surface with waves
+ * too fast to draw, such as `z = sin(1000xy)`. The surface passes through
+ * everywhere inside it, so draw it as a solid object.
+ *
+ * You get one as `filled` from {@link compileSurface} or {@link compileSolid}.
+ * It's laid out like the rest of the sample: a list of vertices, and a list of
+ * which three make each triangle.
  */
 export interface FilledSpace {
-  /** Three numbers for each vertex, as the surface's own are. */
+  /**
+   * The vertices, as three numbers each, in the same order as the sample's own
+   * `positions`.
+   */
   readonly positions: Float64Array;
-  /** Three numbers for each vertex: the unit vector pointing out of it. */
+  /**
+   * The direction the shape faces at each vertex, for lighting it. There are three
+   * numbers for each: a unit vector pointing outward.
+   */
   readonly normals: Float32Array;
   /**
-   * Three vertices for each triangle, by number, counterclockwise seen from
-   * outside.
+   * The triangles, as three vertex numbers each. Seen from outside, they go
+   * counterclockwise.
    */
   readonly triangles: Uint32Array;
 }
@@ -119,10 +149,9 @@ export interface FilledSpace {
 /** Options for {@link compileSurface}. */
 export interface SurfaceOptions {
   /**
-   * Extra restrictions on the surface, such as `x² + y² ≤ 1` to draw it only
-   * over the unit disc. The surface isn't there where any of them fails, and
-   * is cut along their boundaries exactly, like those of its own
-   * restrictions.
+   * Conditions that limit where the surface is drawn, such as `x² + y² ≤ 1` for
+   * only the part over the unit disc. The surface is cut off exactly where one
+   * stops holding. All of them have to hold.
    */
   readonly where?: readonly Condition[];
 }
@@ -398,45 +427,67 @@ export function signChange(
 }
 
 /**
- * Prepares the surface that `node` gives over two
- * `variables` for drawing, as `z = node` over `["x", "y"]`, and returns a
- * function that samples it over a rectangle. Calling that function with
- * `(ranges, step, heights)` gives the surface as triangles, with a vertex at
- * every multiple of `step` in each variable's range, and at both ends.
+ * Turns an expression in two variables, such as `x² + y²`, into triangles for
+ * drawing the 3D graph `z = x² + y²`. The triangles are in typed arrays that
+ * suit WebGL, WebGPU or a library such as Three.js.
  *
- * Triangles are cut along the boundaries of the expression's
- * {@link restrictions}, where a `sign` jumps or an absolute value has a crease,
- * and where the case of a piecewise function changes, so the surface ends and
- * breaks where it really does however it's sampled. `√(1 − x² − y²)` ends in
- * a rim at height 0 around the unit circle, and `1/(x − y)` breaks along
- * `x = y`. The surface is closed over where it has only a hole, as `x²/x` has
- * along `x = 0`. Where the value neared at a point depends on the direction, as
- * for `x/y` at the origin, the surface is straight up and down there, from the
- * lowest value to the highest.
+ * Call `compileSurface` once per expression. It returns a function that you call
+ * with the ranges that are in view and the distance between samples, as in
+ * `sample({ x: [-5, 5], y: [-5, 5] }, 0.1, [-5, 5])`. Call that again whenever
+ * the view changes.
  *
- * `heights` is the lowest and highest value to include. The surface is cut
- * off exactly there, so every vertex is finite. Without it, a vertex on a
- * pole has a value of ±∞, in the direction the surface runs off.
+ * You get back a {@link SurfaceSample}. Its `positions`, `normals` and
+ * `triangles` draw the surface. It also lists lines you may want to draw on top,
+ * such as the surface's edges.
  *
- * Where a surface is only dense with points, as `z = x^x` is where `x < 0`, it
- * isn't given: {@link compileDenseSurface} samples that.
+ * The surface ends and breaks where it really does, not at the nearest sample.
+ * `√(1 − x² − y²)` stops exactly at the unit circle, and `1/(x − y)` splits in
+ * two along `x = y`. Creases from absolute values are kept sharp, and a piecewise
+ * function is cut where its cases change. There are two special cases:
  *
- * To draw only the part of a surface over some region, give the region's
- * conditions as `where`.
+ * - A surface that's only missing a line or a point, as `x²/x` is along `x = 0`,
+ *   is drawn without a gap.
+ * - Where the height depends on which way you approach a point, as for `x/y` at
+ *   the origin, the surface goes straight up and down there, from the lowest of
+ *   those heights to the highest.
  *
- * For a grid that's finer in some places than others, `step` can instead
- * list the places to sample at along each variable, as `{ x: […], y: […] }`.
+ * **What the samples can miss.** Edges and breaks are found between neighboring
+ * samples, so anything narrower than `step` can be missed. So can a place the
+ * surface runs off to ±∞ where the denominator touches 0 without crossing it and
+ * doesn't factor, as in `1/(1 − cos x)`.
  *
- * A boundary is found where it passes between two neighboring samples, so
- * anything narrower than the grid can be missed, as can a pole where the
- * denominator only touches 0 and doesn't factor, such as `1/(1 − cos x)`.
+ * **Surfaces that wave too fast.** `sin(1000xy)` goes up and down many times
+ * between one sample and the next. There, you get the whole space the waves pass
+ * through as `filled`, from their lowest height to their highest.
  *
- * Where the surface goes up and down too fast for the grid to follow, as
- * `sin(1000xy)` does, the space it goes all through is given as `filled`: from
- * the lowest to the highest it goes.
+ * **Surfaces that aren't solid.** Where a negative number is raised to a power
+ * that varies, as in `z = x^x` where `x < 0`, the graph is only separate curves.
+ * Those parts are left out, and {@link compileDenseSurface} draws them.
  *
- * What's left of a surface where it has no area is given as `points` and
- * `lines`, as for `√(−x² − y²)`, which is only a point.
+ * For an equation that isn't solved for one variable, such as
+ * `x² + y² + z² = 9`, use {@link compileSolid}.
+ *
+ * @param node - The expression that gives the surface's height, such as `xy` for
+ *   the surface `z = xy`. Pass only the expression, not the equation.
+ *   Build it with functions such as `multiply` from `@bamboo-math/structs`, or
+ *   parse math that someone typed.
+ * @param scope - The values of any other symbols and functions in the
+ *   expression, such as `{ a: 2 }` for `axy`. Pass `{}` if there are none.
+ * @param variables - The names of the two variables the height depends on, such
+ *   as `["x", "y"]`. Their order is the order of the coordinates you get back.
+ * @param options - Extra settings, which most surfaces don't need.
+ *
+ * @returns A function that takes three arguments:
+ *
+ * - `ranges`: the lowest and highest value of each variable, as in
+ *   `{ x: [-5, 5], y: [-5, 5] }`. It throws a `TypeError` if one is missing.
+ * - `step`: the distance between samples. A smaller one gives a smoother surface
+ *   and more triangles: `0.1` over a range of 10 is a grid of 100 by 100. For a
+ *   grid that's finer in some places, list the places to sample at for each
+ *   variable instead, as in `{ x: [0, 1, 4], y: [0, 2, 4] }`.
+ * - `heights`: the lowest and highest values to include, as in `[-5, 5]`. The
+ *   surface is cut off exactly there. It's optional, but without it, a surface
+ *   that runs off to ±∞ has infinite positions, which can't be drawn.
  *
  * @example
  * ```ts
@@ -444,12 +495,18 @@ export function signChange(
  * import { divide, subtract } from "@bamboo-math/structs";
  *
  * const sample = compileSurface(divide(1, subtract("x", "y")), {}, ["x", "y"]);
- * const { positions, triangles, breaks } = sample(
+ * const { positions, normals, triangles, breaks } = sample(
  *   { x: [-5, 5], y: [-5, 5] },
  *   0.1,
  *   [-5, 5],
  * );
- * // breaks → one line, from (-5, -5) to (5, 5)
+ * breaks.length; // → 1, the line from (-5, -5) to (5, 5)
+ *
+ * // The corners of the first triangle, each as x, y, z:
+ * [0, 1, 2].map((k) => {
+ *   const vertex = triangles[k]!;
+ *   return positions.slice(3 * vertex, 3 * vertex + 3);
+ * });
  * ```
  */
 export function compileSurface(

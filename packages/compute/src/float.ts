@@ -85,46 +85,59 @@ const literal = (node: Node): number | undefined =>
     : undefined;
 
 /**
- * Turns an expression into a JavaScript function of
- * one or more variables that evaluates it in floating point. Compile once and
- * call the function many times, as when sampling a graph.
+ * Turns an expression into a fast JavaScript function. Compile `x²` once, and
+ * you get a function you can call with `3` to get `9`.
  *
- * Every other symbol is valued by `scope`. The variables are always the
- * function's arguments, even where `scope` gives them a value, including
- * inside the definitions in `scope`.
+ * Use it when you need the value at many points, such as to draw a graph or
+ * fill in a table. For a single value, {@link evaluateFloat} is simpler. If
+ * you're drawing a curve, {@link compileCurve} does the sampling for you.
  *
- * The function returns `NaN` wherever the expression has no single real
- * value: a symbol or function `scope` doesn't give, division by zero, a
- * logarithm of a negative number, `i`, `±`, a definition in `scope` that
- * refers back to itself, or something that isn't a number, such as an
- * equation or a set. {@link evaluationProblems} tells these apart. Angles are
- * in radians. A negative base to an exact power with an odd denominator is
- * real, as on paper: `(−8)^(1/3)` is `−2`, and `x^(2/3)` has a value for
- * every real `x`.
+ * The function returns `NaN` when the expression has no real value for the
+ * input. That includes the square root or logarithm of a negative number, and
+ * anything that isn't a number, such as an equation, a set, `i` or `±`. It also
+ * returns `NaN` if a letter has no value, or a definition in `scope` refers
+ * back to itself. To check for those mistakes in advance, use
+ * {@link evaluationProblems}.
  *
- * A sum or a product over an index is worked out term by term, so it has a
- * value only between whole bounds, and only with up to 10,000 terms. With no
- * terms, as in `∑_{n=1}^0 n`, a sum is `0` and a product is `1`. A sum to
- * `∞` has a value where its terms are geometric, as in `∑_{n=0}^∞ xⁿ`, and
- * get smaller. Any other sum to `∞` is `NaN`, even one that converges.
+ * It calculates with ordinary JavaScript numbers, so small rounding errors are
+ * normal, and `1/x` at `0` gives `Infinity`, as in JavaScript. Angles are in
+ * radians.
  *
- * A piecewise function has the value of its first case whose condition
- * holds, or else its `otherwise`. A condition with an undefined side doesn't
- * hold, as `1/x > 0` doesn't at `0`. The function is `NaN` where no case
- * holds and there's no `otherwise`, and where a condition that comes first
- * can't be told for another reason, such as a symbol with no value.
+ * - **Roots of negative numbers:** a negative number to a power such as `1/3`
+ *   or `2/3` has a value, as it does on paper, so `(−8)^(1/3)` is `−2`. The
+ *   power must be a single number with an odd denominator, made with
+ *   `fraction(1, 3)` and not `divide(1, 3)`.
+ * - **Sums and products over a range**, such as `∑_{n=1}^10 n`, are added up
+ *   term by term. The bounds must be whole numbers, with at most 10,000 terms.
+ *   With no terms, a sum is `0` and a product is `1`.
+ * - **Endless sums** have a value only if they're geometric, as `∑_{n=0}^∞ xⁿ`
+ *   is, and their terms shrink. Any other gives `NaN`, even if it approaches a
+ *   number.
+ * - **Piecewise functions** have the value of the first case whose condition is
+ *   true, or else of `otherwise`. A condition that has no value at that point,
+ *   such as `1/x > 0` at `0`, counts as not true. If no case applies, or a
+ *   condition can't be tested because a letter has no value, you get `NaN`.
  *
- * @param variable - The name of the variable the function takes.
- *   Defaults to `"x"`.
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param scope - The values of any other letters, such as `{ a: 2 }`. They're
+ *   fixed when you compile. A value given here for the variable itself is
+ *   ignored.
+ * @param variable - The name of the variable the function takes. Defaults to
+ *   `"x"`.
+ * @returns A function that takes the variable's value and returns the
+ *   expression's.
  *
  * @example
  * ```ts
  * import { compileFloat } from "@bamboo-math/compute";
  * import { add, multiply, power } from "@bamboo-math/structs";
  *
+ * // x²
  * const f = compileFloat(power("x", 2));
  * f(3); // → 9
  *
+ * // x + 2y
  * const g = compileFloat(add("x", multiply(2, "y")), {}, ["x", "y"]);
  * g(1, 2); // → 5
  * ```
@@ -135,8 +148,15 @@ export function compileFloat(
   variable?: string,
 ): (value: number) => number;
 /**
- * Compiles a function of several variables, which
- * takes their values in the order `variables` lists them.
+ * Makes a function of several variables. Pass their names in a list, and the
+ * function takes their values in the same order.
+ *
+ * @param node - The expression, as a struct.
+ * @param scope - The values of any other letters. Pass `{}` if there are none.
+ * @param variables - The names of the variables, such as `["x", "y"]`, in the
+ *   order the function should take them.
+ * @returns A function that takes each variable's value and returns the
+ *   expression's.
  */
 export function compileFloat(
   node: Node,
@@ -509,21 +529,33 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
 }
 
 /**
- * Works out the value of an expression in floating
- * point, with every symbol valued by `scope`.
+ * Calculates the value of an expression as an ordinary JavaScript number. For
+ * example, `x + 1` with `x = 2` gives `3`.
  *
- * Returns `NaN` where there's no single real value, for the same reasons as
- * {@link compileFloat}. To evaluate the same expression at many points,
- * compile it once with {@link compileFloat} instead. For an exact answer,
- * such as `√2/2` rather than `0.7071…`, use {@link evaluateExact}.
+ * - To evaluate the same expression at many points, use {@link compileFloat},
+ *   which is much faster than calling this each time.
+ * - To get an exact answer, such as `√2/2` instead of `0.7071…`, use
+ *   {@link evaluateExact}.
+ *
+ * It returns `NaN` when there's no real value, such as for `√(−1)`, and when
+ * `scope` is missing a letter. Dividing by zero works as it does in JavaScript,
+ * so `1/0` gives `Infinity`. Angles are in radians. {@link compileFloat}
+ * describes the finer points, which are the same for both, and
+ * {@link evaluationProblems} can tell you what's missing.
+ *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param scope - The values of the letters in the expression, such as
+ *   `{ x: 2 }`.
  *
  * @example
  * ```ts
  * import { evaluateFloat } from "@bamboo-math/compute";
- * import { add, divide } from "@bamboo-math/structs";
+ * import { add, sqrt } from "@bamboo-math/structs";
  *
  * evaluateFloat(add("x", 1), { x: 2 }); // → 3
- * evaluateFloat(divide(1, 0)); // → NaN
+ * evaluateFloat(sqrt(2)); // → 1.4142135623730951
+ * evaluateFloat(sqrt(-1)); // → NaN
  * ```
  */
 export function evaluateFloat(node: Node, scope: Scope = {}): number {

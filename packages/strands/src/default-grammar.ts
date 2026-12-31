@@ -82,12 +82,18 @@ import { plusMinusWriter } from "./syntax/unary-plus-minus/write.js";
 // writing it gives a meaning to; within a piece, the parselet listed first
 // wins, and only catch-alls are marked `fallback`.
 
-/** Options for {@link numbersGrammar}. */
+/**
+ * Configures how the parser understands numbers. Pass it to
+ * {@link numbersGrammar}, or as the `numbers` option of {@link defaultGrammar}.
+ */
 export interface NumbersGrammarOptions {
   /**
-   * Whether digits followed by a fraction of digits, such as 3½, are a mixed
-   * number, 3 + ½. With `false` they're a product, 3 · ½, like any other
-   * operands side by side.
+   * What a whole number followed by a fraction, such as 3½, means. With `true`
+   * it's a mixed number, 3 + ½. With `false` it's a product, 3 · ½, just as
+   * `2x` is 2 times `x`.
+   *
+   * Only a fraction of whole numbers can be part of a mixed number. Something
+   * like 3 followed by x/2 is always a product.
    *
    * @defaultValue `true`
    */
@@ -95,18 +101,21 @@ export interface NumbersGrammarOptions {
 }
 
 /**
- * The grammar piece for numbers written in
- * digits: integers, decimals and mixed numbers.
+ * Teaches the parser to understand numbers written in digits: whole numbers
+ * such as 12, decimals such as 1.5, and mixed numbers such as 3½.
+ * {@link defaultGrammar} already includes it, so most people only use its
+ * `mixedNumbers` setting, as in the example.
  *
- * With `mixedNumbers: false`, 3½ is the product of 3 and ½, and
- * {@link writeStrand} writes a mixed number as an improper fraction, 7/2, so
- * that it reads back as the same value.
+ * By default, 3½ means 3 + ½. With `mixedNumbers: false`, it means 3 times ½.
+ * That setting also affects {@link writeStrand}, which turns math back into
+ * what a person would type. It then writes the number 3½ as 7/2, because "3½"
+ * would no longer mean the same value.
  *
  * @example
  * ```ts
  * import { defaultGrammar } from "@bamboo-math/strands";
  *
- * // Read 3½ as 3 times ½ rather than as a mixed number.
+ * // Treat 3½ as 3 times ½ instead of as a mixed number.
  * defaultGrammar({ numbers: { mixedNumbers: false } });
  * ```
  */
@@ -128,27 +137,47 @@ export const numbersGrammar = defineGrammarPiece(
 );
 
 /**
- * The grammar piece for letters, `π` and `∞`:
- * symbols, constants and function calls. Each letter is a symbol of its
- * own, and letters side by side multiply. `π` is pi and `∞` is infinity.
- * `e` and `i` are constants unless the structs `Context` says otherwise.
+ * Teaches the parser what letters mean: variables such as `x`, function calls
+ * such as `sin x`, and the constants `π`, `∞`, `e` and `i`. It's part of
+ * {@link defaultGrammar}. Use its `symbols` option when your math has variables
+ * with names longer than one letter.
  *
- * Function names come from the context's `functions`, found anywhere in a
- * run of letters, longest first, so `xsinx` is x·sin(x). A function whose
- * parentheses are optional takes its argument with or without them
- * (`sin 2x + 1` is sin(2x) + 1); one whose parentheses are required, such
- * as a user's `f`, is called only when they follow it.
+ * Normally each letter is a variable of its own, and letters side by side
+ * multiply, so `xy` is `x` times `y`. With `symbols: ["cost"]`, the letters
+ * `cost` are one variable instead.
  *
- * The `symbols` option lists multi-letter names that are one symbol, such
- * as `"speed"`. It's also added to the grammar's `names`, so that other
- * readers of runs of letters find the same symbols.
+ * Function names are found anywhere in a run of letters, and the longest match
+ * wins, so `xsinx` is x·sin(x). Which names are functions depends on the
+ * `context` you pass to {@link parseStructs}. If you don't list any there,
+ * common functions such as `sin` and `log` are recognized. A list of your own
+ * replaces those.
+ *
+ * - Functions such as `sin` can be used with or without parentheses.
+ *   `sin 2x + 1` means sin(2x) + 1.
+ * - A function declared with `parenthesesRequired`, as you'd do for your own
+ *   `f`, is only called when parentheses follow it. `f(x)` is a call, and `f x`
+ *   is a product.
+ * - `sin²x` means (sin x)², and `log₂ x` is the logarithm to base 2.
+ *
+ * `e` and `i` are Euler's number and the imaginary unit unless the context says
+ * otherwise. Inside a sum, product or integral that uses one as its variable,
+ * as in `∑_{i=1}^n i²`, it's an ordinary variable.
  *
  * @example
  * ```ts
- * import { namesGrammar, resolveGrammar } from "@bamboo-math/strands";
+ * import {
+ *   chars,
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
  *
- * const grammar = resolveGrammar([namesGrammar({ symbols: ["cost"] })]);
- * grammar.names.symbols; // → ["cost"]
+ * const { parselets } = resolveGrammar([
+ *   defaultGrammar({ names: { symbols: ["cost"] } }),
+ * ]);
+ *
+ * parseStructs(chars("2cost"), parselets, {}).result;
+ * // → 2 times the variable "cost"
  * ```
  */
 export const namesGrammar = defineGrammarPiece(
@@ -161,11 +190,22 @@ export const namesGrammar = defineGrammarPiece(
 );
 
 /**
- * The grammar piece for operators: a leading `−`
- * or `±`; `+`, `−`, `±`, `×`, `·`, `÷`, relations and commas between
- * operands; `!` after an operand; and operands side by side as an implicit
- * product. The implicit product is a fallback, tried after every other
- * parselet in the grammar.
+ * Teaches the parser to understand arithmetic and comparisons: `+`, `−`, `±`,
+ * `×`, `·`, `÷`, `!`, and relations such as `=` and `≤`. It also handles
+ * commas, and multiplication without a sign, as in `2x`. {@link defaultGrammar}
+ * includes it, and a grammar without it can't understand even `x+1`.
+ *
+ * A few details:
+ *
+ * - `-` works the same as `−`, and `*` the same as `×`.
+ * - A comma between values makes a list, as in `1, 2`. Brackets around the
+ *   list decide what it is, such as a point or a set.
+ * - Two things side by side are multiplied only when no other rule in the
+ *   grammar has a meaning for them. That's how 3½ can be a mixed number.
+ *
+ * The piece also lets {@link writeStrand} write unions, intersections and
+ * differences of sets, `and`, `or` and `not`, and functions such as
+ * `x ↦ x + 1`. The parser can't understand those yet.
  */
 export const operatorsGrammar = defineGrammarPiece("operators", () => ({
   parselets: [
@@ -194,17 +234,26 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
 }));
 
 /**
- * The grammar piece for brackets and bars:
- * grouping, tuples, intervals, finite sets and absolute values, plus the
- * issues for brackets without a partner. Braces are finite sets. The
- * `roundPair` option says what two values in parentheses, as in `(a, b)`,
- * mean: a point (`"tuple"`, the default) or an open `"interval"`.
+ * Teaches the parser what brackets and absolute value bars mean. For example,
+ * `(x+1)` groups a sum, `(1, 2)` is a point, `[0, 1)` is an interval, `{1, 2}`
+ * is a set, and `|x|` is an absolute value. It's included in
+ * {@link defaultGrammar}.
+ *
+ * People write `(a, b)` both for a point and for the interval between `a` and
+ * `b` without its ends. It's a point by default. Set `roundPair` to
+ * `"interval"` if that's what your users mean.
+ *
+ * A bracket or bar with no partner, as in `(1`, is reported as an
+ * `unmatchedBracket` issue.
+ *
+ * The piece also lets {@link writeStrand} write sets such as `{k | k ∈ ℤ}`,
+ * which the parser can't understand yet.
  *
  * @example
  * ```ts
  * import { defaultGrammar } from "@bamboo-math/strands";
  *
- * // Read `(a, b)` as an open interval rather than a point.
+ * // Treat `(a, b)` as an open interval instead of a point.
  * defaultGrammar({ brackets: { roundPair: "interval" } });
  * ```
  */
@@ -231,8 +280,28 @@ export const bracketsGrammar = defineGrammarPiece(
 );
 
 /**
- * The grammar piece for {@link fraction} beads,
- * read as rationals or divisions. It claims the `fraction` bead type.
+ * Teaches the parser to understand fractions. It's one of the pieces that make
+ * up {@link defaultGrammar}, so you only need it when you're assembling a
+ * grammar yourself.
+ *
+ * A fraction of two whole numbers, such as ½, becomes a single exact number.
+ * Any other fraction, such as x/2, becomes a division. So does a fraction with
+ * a denominator of 0.
+ *
+ * If a grammar has no piece that handles fractions, any fraction in the math is
+ * reported as an `unsupported` issue.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   fractionsGrammar,
+ *   numbersGrammar,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
+ *
+ * // A small grammar that understands numbers and fractions, and nothing else.
+ * const grammar = resolveGrammar([numbersGrammar(), fractionsGrammar()]);
+ * ```
  */
 export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
   beadTypes: ["fraction"],
@@ -241,9 +310,17 @@ export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
 }));
 
 /**
- * The grammar piece for {@link subsup} beads:
- * superscripts as powers, and subscripts as part of a symbol. It claims the
- * `subsup` bead type.
+ * Teaches the parser to understand superscripts and subscripts. A superscript
+ * is a power, as in x². A subscript is part of a variable's name, so x₁ and x₂
+ * are two different variables. {@link defaultGrammar} includes this piece, so
+ * you only add it yourself when building a smaller grammar.
+ *
+ * The two can be combined: x₁² is the variable x₁, squared.
+ *
+ * A subscript is only understood on a variable that doesn't already have one.
+ * Anywhere else, as in 2₁, it's reported as an `unsupported` issue. Scripts on
+ * function names, as in sin²x and log₂x, are handled by {@link namesGrammar}
+ * instead.
  */
 export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
   beadTypes: ["subsup"],
@@ -252,8 +329,9 @@ export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
 }));
 
 /**
- * The grammar piece for {@link radical} beads,
- * read as square roots and nth roots. It claims the `radical` bead type.
+ * Teaches the parser to understand roots. √x is a square root. An index in the
+ * crook of the sign makes it another root, as the 3 does in the cube root ∛x.
+ * You already have this piece if you use {@link defaultGrammar}.
  */
 export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
   beadTypes: ["radical"],
@@ -262,9 +340,14 @@ export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
 }));
 
 /**
- * The grammar piece for {@link matrix} beads. It
- * claims the `matrix` bead type. It also writes vectors, as matrices with
- * one row or one column, which is how they read back.
+ * Lets the parser understand matrices. The math in each cell is parsed on its
+ * own, and if any cell is incomplete, the matrix doesn't parse and the issues
+ * point to that cell. {@link defaultGrammar} includes this piece. Pass it
+ * `matrices: false` if your users shouldn't enter matrices.
+ *
+ * The piece also lets {@link writeStrand} write vectors. It writes a vector as
+ * a matrix with one row or one column, so parsing the result gives you a matrix
+ * rather than a vector.
  */
 export const matricesGrammar = defineGrammarPiece("matrices", () => ({
   beadTypes: ["matrix"],
@@ -273,8 +356,13 @@ export const matricesGrammar = defineGrammarPiece("matrices", () => ({
 }));
 
 /**
- * The grammar piece for {@link system} beads,
- * read as systems of equations. It claims the `system` bead type.
+ * Teaches the parser to understand systems of equations, where several
+ * equations are stacked in one group and must all be true. It comes with
+ * {@link defaultGrammar}.
+ *
+ * Each line must be a relation: an equation such as `x + y = 3` or an
+ * inequality such as `x < 2`. If a line is anything else, such as `2`, the
+ * system is reported as a `notARelation` issue.
  */
 export const systemsGrammar = defineGrammarPiece("systems", () => ({
   beadTypes: ["system"],
@@ -283,12 +371,13 @@ export const systemsGrammar = defineGrammarPiece("systems", () => ({
 }));
 
 /**
- * The grammar piece for {@link piecewise} beads,
- * read as a value given by cases. It claims the `piecewise` bead type.
+ * Teaches the parser to understand piecewise functions, whose value depends on
+ * which condition is true, such as "`x` if `x > 0`, and 0 otherwise". It's one
+ * of the pieces in {@link defaultGrammar}.
  *
- * Each case's condition must be one, such as `x < 0` or `0 < x < 2`, and
- * anything else there is a `notACondition` issue. The `otherwise` slot, when
- * the bead has one, is the value where no case applies.
+ * Each case needs a condition, such as `x < 0` or `0 < x < 2`. If something
+ * else is written there, such as `2`, the whole piecewise function is reported
+ * as a `notACondition` issue. The final "otherwise" value is optional.
  */
 export const piecewiseGrammar = defineGrammarPiece("piecewise", () => ({
   beadTypes: ["piecewise"],
@@ -297,34 +386,37 @@ export const piecewiseGrammar = defineGrammarPiece("piecewise", () => ({
 }));
 
 /**
- * The grammar piece for {@link integral} beads,
- * read with the integrand and differential after them as integrals:
- * indefinite without bounds, and definite with both. It claims the
- * `integral` bead type.
+ * Teaches the parser to understand integrals, such as `∫ x² dx`. An integral
+ * can have no bounds, or both a lower and an upper one. {@link defaultGrammar}
+ * includes this piece. The rest of this page explains how it decides which part
+ * of the math is inside the integral.
  *
- * The differential is a `d` and a letter, and the integrand is what's
- * written before it, across `+` and `−`, so `∫ x² + 1 dx + 3` is
- * `(∫ (x² + 1) dx) + 3`, and `∫ sin x dx` is the integral of `sin x`.
- * Anything after the differential multiplies the integral: `∫ x dx y` is
- * `(∫ x dx)·y`. The differential may also end a fraction's numerator, as in
- * `∫ dx/x` written as a fraction, and the integral ends with that fraction.
- * Written first, as in `∫ dx e^(−x²)`, its integrand is the product after
- * it, up to a `+`, `−` or another `∫`.
+ * The `dx` marks where the integral ends. Everything between `∫` and `dx` is
+ * integrated, including sums:
  *
- * Of several differentials in one product, the rightmost wins, so `∫ d dt`
- * is the integral of the symbol `d`. Integrals nest from the inside out:
- * `∫∫ xy dx dy` is `∫ (∫ xy dx) dy`.
+ * - `∫ x² + 1 dx + 3` means (∫ (x² + 1) dx) + 3.
+ * - `∫ x dx y` means (∫ x dx) · y.
+ * - `∫∫ xy dx dy` means ∫ (∫ xy dx) dy. The inner integral takes the first
+ *   differential.
+ * - `∫ d dt` integrates the variable `d`. When one integral could end at
+ *   several places, the last one wins.
  *
- * The variable is a symbol in the integrand whatever its letter means outside
- * the integral, so `∫ e de` is the integral of the symbol `e`.
+ * The `dx` can also be somewhere else:
  *
- * An integral with no differential is a `missingDifferential` issue. One
- * with only one bound, or written in a way not read yet, such as
- * `∫∫ dx dy f`, is `unsupported`.
+ * - At the end of a fraction's numerator, as in `dx/x` written as a fraction.
+ *   The integral then ends with that fraction.
+ * - Right after the `∫`, as in `∫ dx e^(−x²)`. The integral then covers the
+ *   product after it, and stops at a `+`, a `−` or another `∫`.
  *
- * Its writer writes an integral the same way: the sign with its bounds, the
- * integrand, bracketed only where it binds looser than a sum, and the
- * differential, so what it writes reads back as the same integral.
+ * The letter after the `d` is always a variable inside the integral, even if it
+ * normally means something else. In `∫ e de`, `e` isn't Euler's number.
+ *
+ * An integral with no `dx` is reported as a `missingDifferential` issue. One
+ * with only a single bound is `unsupported`, and so are some other ways of
+ * writing integrals, such as `∫∫ dx dy f`.
+ *
+ * {@link writeStrand} writes integrals in the first form, with the `dx` at the
+ * end, so parsing what it writes gives the same integral.
  */
 export const integralsGrammar = defineGrammarPiece("integrals", () => ({
   beadTypes: ["integral"],
@@ -333,19 +425,20 @@ export const integralsGrammar = defineGrammarPiece("integrals", () => ({
 }));
 
 /**
- * The grammar piece for {@link sum} beads, read
- * with the product after them as sums in sigma notation. It claims the `sum`
- * bead type.
+ * Teaches the parser to understand sums written with `∑`. For example, `∑` with
+ * `n=1` below it and `5` above it, followed by `n²`, adds up the first five
+ * squares. The piece is part of {@link defaultGrammar}.
  *
- * Below the sign is the index and its first value, as in `n=1`, and above
- * it the last value. The summand ends before a `+`, `−`, relation or comma,
- * so `∑ n² + n` is `(∑ n²) + n`, whose last `n` isn't the index. Brackets
- * take in more: `∑ (n² + n)`.
+ * Both limits are required, and the lower one must give a variable its first
+ * value, as `n=1` does. Anything else is reported as an `unsupported` issue.
  *
- * The index is a symbol in the summand whatever its letter means outside the
- * sum, so `i` is the index in `∑_{i=1}^n i²`, not the imaginary unit.
+ * The sum covers the product right after the sign. It stops at a `+`, `−`,
+ * relation or comma, so `∑ n² + n` means (∑ n²) + n. Use brackets to include
+ * more: `∑ (n² + n)`.
  *
- * Anything else below the sign, or a limit left out, is `unsupported`.
+ * The variable below the sign is always an ordinary variable inside the sum,
+ * even if its letter usually means something else. In `∑_{i=1}^n i²`, `i` isn't
+ * the imaginary unit.
  */
 export const sumsGrammar = defineGrammarPiece("sums", () => ({
   beadTypes: ["sum"],
@@ -354,13 +447,15 @@ export const sumsGrammar = defineGrammarPiece("sums", () => ({
 }));
 
 /**
- * The grammar piece for {@link product} beads, read
- * with the product after them as products over an index. It claims the
- * `product` bead type.
+ * Teaches the parser to understand repeated products written with `∏`. For
+ * example, `∏` with `n=1` below it and `5` above it, followed by `n`, is 1 · 2
+ * · 3 · 4 · 5. It's one of the pieces in {@link defaultGrammar}. For ordinary
+ * multiplication, such as `2 × 3`, see {@link operatorsGrammar}.
  *
- * It reads `∏` as {@link sumsGrammar} reads `∑`: the index and its first
- * value below the sign, its last above, and factors that end before a `+`,
- * `−`, relation or comma, so `∏ n + 1` is `(∏ n) + 1`.
+ * The rules are the same as for `∑`. Both limits are required, and the lower
+ * one must give a variable its first value. The product stops at a `+`, `−`,
+ * relation or comma, so `∏ n + 1` means (∏ n) + 1. Use brackets to include
+ * more.
  */
 export const productsGrammar = defineGrammarPiece("products", () => ({
   beadTypes: ["product"],
@@ -369,40 +464,86 @@ export const productsGrammar = defineGrammarPiece("products", () => ({
 }));
 
 /**
- * The grammar piece that writes limits as
- * {@link limit} beads, `lim_{x→0} sin x/x`. It has no parselet yet, so a
- * limit bead still reads back as `unsupported`, and it claims no bead type.
+ * Lets {@link writeStrand} turn a limit into something a person could type,
+ * such as "lim x→0" followed by `sin x/x`. {@link defaultGrammar} includes it.
+ *
+ * It only works in that direction. The parser can't understand limits yet, so a
+ * limit that someone types is reported as an `unsupported` issue, with or
+ * without this piece.
  */
 export const limitsGrammar = defineGrammarPiece("limits", () => ({
   writers: [limitWriter],
 }));
 
 /**
- * The grammar piece that writes derivatives:
- * `d/dx x³` and `d²/dx² y` as an operator, `dy/dx` as one fraction, `y′`
- * with primes, as each one's style records, and the derivative of a
- * function as `f′`, so that `f′(x)` is its call. It has no parselet yet:
- * the fractions read back as quotients, and primes aren't read.
+ * Lets {@link writeStrand} turn a derivative into something a person could
+ * type. {@link defaultGrammar} includes it.
+ *
+ * It only works in that direction, because the parser can't understand
+ * derivatives yet. A typed `dy/dx` is treated as an ordinary fraction, `d`
+ * times `y` over `d` times `x`, and a prime, as in `y′`, is reported as an
+ * issue.
+ *
+ * A derivative can be written in several ways, and its `style` decides which:
+ *
+ * - `d/dx x³` or `d²/dx² y`, in front of what's differentiated. This is the
+ *   default.
+ * - `dy/dx`, as one fraction.
+ * - `y′`, with primes. The derivative of a function is written this way too,
+ *   as `f′`, so calling it gives `f′(x)`.
+ *
+ * The last two only work for the derivative of a single variable or function.
+ * Anything else is written the first way, whatever its `style` says.
  */
 export const derivativesGrammar = defineGrammarPiece("derivatives", () => ({
   writers: [derivativeWriter, functionDerivativeWriter],
 }));
 
 /**
- * The grammar preset with every built-in grammar
- * piece, which an input parses with when it isn't given a grammar. Pass
- * `false` for a piece to leave it out, or an object to configure it.
+ * Gives you Bamboo's standard rules for understanding math: numbers, variables,
+ * operators, brackets, fractions, powers, integrals and more. Math inputs use
+ * these rules unless you give them others, so you only need to call this when
+ * you parse math yourself or want to change the rules.
  *
- * Limit beads aren't read by any built-in piece yet, so they are reported
- * as `unsupported`. The limits piece only writes them.
+ * To parse with it, pass it to {@link resolveGrammar}, then give the resulting
+ * `parselets` to {@link parseStructs}. To use it in a math input, include it in
+ * the list you pass as the input's `grammar`.
+ *
+ * The grammar is made of pieces, one for each kind of notation, and each has an
+ * option: `numbers`, `names`, `operators`, `brackets`, `fractions`, `scripts`,
+ * `radicals`, `matrices`, `systems`, `piecewise`, `integrals`, `sums`,
+ * `products`, `limits` and `derivatives`.
+ *
+ * - `false` leaves the piece out, so that notation isn't understood.
+ * - An object changes the piece's settings. Three pieces have settings:
+ *   `numbers` ({@link NumbersGrammarOptions}), `names`
+ *   ({@link NameParseletOptions}) and `brackets`
+ *   ({@link BracketParseletOptions}).
+ *
+ * Limits and derivatives can't be parsed yet. Their pieces only help
+ * {@link writeStrand}, which works in the other direction and turns math into
+ * what a person would type.
  *
  * @example
  * ```ts
- * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
+ * import {
+ *   chars,
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([
- *   defaultGrammar({ matrices: false, names: { symbols: ["cost"] } }),
+ *   defaultGrammar({
+ *     // Don't accept matrices.
+ *     matrices: false,
+ *     // Treat "cost" as one variable. Otherwise it means cos(t).
+ *     names: { symbols: ["cost"] },
+ *   }),
  * ]);
+ *
+ * parseStructs(chars("2cost+1"), grammar.parselets, {}).result;
+ * // → 2 times "cost", plus 1
  * ```
  */
 export const defaultGrammar = defineGrammarPreset("defaultGrammar", [

@@ -10,33 +10,69 @@ import type { Area } from "./crowded.js";
 // coarse grid. Then every point gets a phase, which goes up by 1 from one
 // wave drawn to the next and stays the same along the lines.
 
-/** How to draw waves that are too close together to see. */
+/**
+ * `GrainOptions` asks {@link compileRegion} to say which way lines run where
+ * they're too close together to see, and sets how large to draw them.
+ *
+ * You only need this for equations and inequalities such as
+ * `sin(x² + y²) = cos(xy)`, whose lines get closer and closer together. Without
+ * it, you'd fill those places with a flat color. With it, you can draw stripes
+ * that follow the real lines but are wide enough to see. Pass it as the last
+ * argument to the function that `compileRegion` returns, and get a
+ * {@link RegionGrain} back.
+ */
 export interface GrainOptions {
-  /** How long to draw each wave, from one to the next. */
+  /**
+   * How far apart to draw the stripes, from the start of one to the start of the
+   * next, in the units of the graph's variables. A few pixels' worth works well.
+   */
   readonly long: number;
-  /** How far past the areas to go, such as half a line's width. */
+  /**
+   * How far to go past the edges of the filled places, in the same units. Half the
+   * width of your lines makes them match the lines drawn beside them. Pass `0` to
+   * stop exactly at the edges.
+   */
   readonly past: number;
 }
 
 /**
- * The areas a region's boundary goes all through, as triangles that say how its
- * waves go there, from {@link compileRegion}.
+ * A `RegionGrain` tells you how to draw stripes where the lines of an equation
+ * such as `sin(x² + y²) = cos(xy)` are too close together to see. You get one
+ * from {@link compileRegion} when you pass {@link GrainOptions}.
+ *
+ * It's a list of triangles, with two values at each vertex for a shader to blend
+ * between:
+ *
+ * - The **phase** counts stripes. It goes up by 1 from each stripe to the next
+ *   and stays the same along a stripe, so its fractional part says where you are
+ *   within one.
+ * - The **share** says where gaps go. The real lines often come in pairs with a
+ *   wider gap between one pair and the next, and this keeps those gaps in the
+ *   picture.
+ *
+ * Where the lines don't run in any one direction, as where they cross each
+ * other, the phase is `0` and the share is `0.5` all over. Fill those places
+ * evenly.
  */
 export interface RegionGrain {
-  /** Two numbers for each vertex: the values of the variables, in order. */
+  /**
+   * The vertices, as two numbers each: the values of the two variables, in the
+   * order you gave their names.
+   */
   readonly positions: Float64Array;
   /**
-   * How many waves it is to each vertex, from some place. It's the same all along
-   * a line of the boundary, so it goes up across them.
+   * How many stripes there are up to each vertex, counted from some fixed place.
+   * Only the differences matter.
    */
   readonly phases: Float64Array;
   /**
-   * How much of each wave is on one side of the boundary, from 0 to 1. A wave's
-   * lines are evenly spaced where it's a half. Over that, the wide gaps are
-   * around whole phases, and under it, around those halfway between.
+   * How much of each stripe lies on one side of the real line, from 0 to 1, for
+   * each vertex. At `0.5` the lines are evenly spaced. Above that, leave the wide
+   * gaps around whole-number phases. Below it, leave them halfway between whole
+   * numbers.
    */
   readonly shares: Float64Array;
-  /** Three vertices for each triangle, by number. They can overlap. */
+  /** The triangles, as three vertex numbers each. They can overlap. */
   readonly triangles: Uint32Array;
 }
 

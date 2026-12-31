@@ -1,7 +1,43 @@
 import { toUnicodeBraille } from "@bamboo-math/braille";
 import { numberCells, spacedSigns } from "./table.js";
 
-/** What a UEB writer can give besides cells that are written as they are. */
+/**
+ * A `UebMark` stands for a piece of Unified English Braille (UEB) whose exact
+ * cells depend on what's around it. For example, a superscript of more than one
+ * symbol needs extra cells to show where it ends. You only need marks if you're
+ * writing notation of your own with {@link defineUebPiece}, and even then,
+ * plain cells are often enough.
+ *
+ * Say what you want with `kind`, and the format works out the cells. Where a
+ * mark has cells of its own, they're in Braille ASCII, which spells each
+ * braille cell as a keyboard character. Numerators, limits and other math
+ * inside a mark are what `write` returned for them.
+ *
+ * - `symbol`: the cells of one symbol. Use this instead of a plain string for
+ *   something that counts as one symbol, so that a superscript made of only
+ *   that gets no grouping cells.
+ * - `number`: digits and decimal points, such as `"12.5"`, as ordinary digits.
+ *   The format turns them into cells.
+ * - `comma`: a comma, and a space if something follows it. In a superscript or
+ *   other script that has grouping cells, there's no space.
+ * - `name`: the letters of a name such as `sin`, with a space where a letter is
+ *   right beside them.
+ * - `script`: something written after an `indicator`, such as `"9"` for a
+ *   superscript or `"5"` for a subscript. If `contents` is more than one symbol
+ *   or number, grouping cells go around it.
+ * - `fraction`: a numerator and a denominator. If both are numbers, they're
+ *   written in UEB's shorter form.
+ * - `radical`: a root, with its index if it has one.
+ * - `separator`: cells between two parts of a row, such as a value and its
+ *   condition.
+ * - `rows`: the rows of a matrix or something like it, each between the cells
+ *   `open` and `close`. `closed` says which rows get their closing cells:
+ *   `"each"`, only the `"last"`, or `"none"`. With `"none"`, the last row still
+ *   gets them if more math follows.
+ * - `break`: keeps what's before it and after it from being read as one symbol.
+ * - `raw`: text to keep exactly as it is.
+ * - `empty`: the sign for a place with nothing in it.
+ */
 export type UebMark =
   /** One symbol, which is an item by itself, so no brackets go around it. */
   | { kind: "symbol"; cells: string }
@@ -35,12 +71,26 @@ export type UebMark =
   | { kind: "empty" };
 
 /**
- * A piece of UEB: Braille ASCII cells, written as they are, or a mark whose
- * cells depend on what's around it.
+ * A `UebPart` is one item in the list you return when you write your own
+ * notation as Unified English Braille (UEB), with {@link defineUebPiece}.
+ *
+ * Most are plain strings of braille cells, in Braille ASCII, which spells each
+ * cell as a keyboard character, such as `"#"` for ⠼. The rest are
+ * {@link UebMark}s, for things whose cells depend on what's around them, such
+ * as numbers and fractions.
  */
 export type UebPart = string | UebMark;
 
-/** UEB as a list of parts, which the format turns into cells at the end. */
+/**
+ * A `UebText` is a stretch of Unified English Braille (UEB) that isn't finished
+ * yet, as a list of {@link UebPart}s. When you write your own notation with
+ * {@link defineUebPiece}, it's what your writer returns, and what `write` gives
+ * you for the math inside. Since it's a list, spread it into yours:
+ * `["$#d[<", ...write("body"), ">"]`.
+ *
+ * It stays a list until the whole expression is written, because in UEB the
+ * cells for one thing can depend on what's around it.
+ */
 export type UebText = readonly UebPart[];
 
 const openers = ['"<', ".<", "_<"];

@@ -5,9 +5,13 @@ import type { Range } from "./range.js";
 // it's found as the band the curve fills instead: from its lowest value to its
 // highest, at each place.
 
-/** The lowest and highest values of a curve near a place. */
+/**
+ * A `BandPoint` says how far up and down a curve reaches near one place, where
+ * it waves too fast to draw as a line. A list of them outlines an area to fill.
+ * You get them in the `bands` of a {@link CurveSample}.
+ */
 export interface BandPoint {
-  /** The value of the curve's variable. */
+  /** The value of the curve's variable, usually the x-coordinate. */
   readonly t: number;
   /** The curve's lowest value there, or `-Infinity`. */
   readonly low: number;

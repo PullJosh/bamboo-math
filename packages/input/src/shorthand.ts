@@ -15,15 +15,16 @@ import type { Snapshot } from "./state.js";
 type NoMatch = false | 0 | "" | null | undefined;
 
 /**
- * What a shorthand looks for in the beads just
- * before the caret. It's one of:
+ * It's one of:
  *
- * - A string, matching a run of char beads with exactly those characters.
- *   The match is case-sensitive.
- * - A list of beads, compared deeply, including what their slots hold.
- * - `{ length, test }`, where `test` gets the `length` beads before the caret
- *   and returns a falsy value for no match. For a match it returns `true`, or
- *   details that are passed on to the shorthand's `replace`.
+ * - A string, such as `"sqrt"`. The characters must match exactly, including
+ *   their case.
+ * - A list of beads, for matching structures such as a fraction. A bead is one
+ *   character or structure. Everything inside each bead must match too.
+ * - An object, `{ length, test }`, for matching a pattern. `test` is a function
+ *   that receives the last `length` beads before the caret. It returns `false`,
+ *   or anything falsy, if they don't match. If they do, it returns `true`, or a
+ *   value to pass on to `replace`.
  */
 export type ShorthandMatch<Details = true> =
   | string
@@ -35,48 +36,47 @@ export type ShorthandMatch<Details = true> =
 
 // ADR 0029: shorthands are removed by turning off their plugin.
 /**
- * A run of beads that's replaced with something
- * else as soon as the user finishes typing it, such as "sqrt" becoming a
- * square root. Make one with {@link defineShorthand}.
+ * A `Shorthand` is text that turns into something else as soon as the user
+ * finishes typing it, such as `sqrt` becoming a square root. Undo brings back
+ * what was typed.
  *
- * Undoing the replacement brings back what the user typed. Shorthands have
- * no names, so to remove a built-in one, turn off the plugin that adds it,
- * as in `defaults({ greek: false })`.
+ * Make one with {@link defineShorthand}, and give it to an input in the
+ * `shorthands` of a plugin. To remove a built-in one, turn off the plugin it
+ * comes from, as in `defaults({ greek: false })`.
  */
 export interface Shorthand {
-  /** What the shorthand matches. */
+  /** What the user types to set it off. */
   match: ShorthandMatch<unknown>;
   /**
-   * Returns the beads that replace a match, given
-   * the details its `test` returned, or `true`.
+   * Returns the beads to put in place of what was typed.
+   *
+   * @param details - What the `test` function of `match` returned, or `true` if
+   *   `match` is a string or a list of beads.
    */
   replace(details: unknown): readonly Bead[];
   /**
-   * Where the caret goes, relative to the
-   * replacement: the first step of the path counts beads from the start of
-   * the replacement. Left out, the caret goes after the replacement.
+   * Where the caret goes afterward, such as inside a new square root. By
+   * default it goes after the replacement. The position is relative to the
+   * replacement: in `{ path: [{ bead: 0, slot: "radicand" }], gap: 0 }`,
+   * `bead: 0` is the first bead of the replacement, and `gap: 0` is the start
+   * of its `radicand` slot.
    */
   caret?: Position;
   // ADR 0022.
   /**
-   * How the shorthand is listed on the help screen.
-   * Left out, it isn't listed.
+   * How to list the shorthand on the input's help screen. Without this, it
+   * isn't listed.
    */
   help?: ShorthandHelp;
 }
 
-/**
- * How a shorthand is listed on the help screen.
- */
+/** Says how a shorthand is listed on the help screen, next to what to type. */
 export interface ShorthandHelp {
-  /**
-   * What the shorthand makes, as the help screen
-   * shows it, such as "Square root".
-   */
+  /** What the shorthand makes, such as "Square root". */
   name: string;
   /**
-   * The help screen section to list it in, such as
-   * the built-in `"Structures"`, or a name of your own.
+   * The heading to list it under, such as the built-in `"Structures"`, or one
+   * of your own.
    */
   section?:
     | "Editing"
@@ -88,33 +88,77 @@ export interface ShorthandHelp {
 }
 
 /**
- * Defines a shorthand, to add to a plugin's
- * `shorthands`.
+ * Creates a typing shortcut for a math input: text that turns into something
+ * else as soon as the user finishes typing it. The built-in ones include `pi`
+ * for π and `sqrt` for a square root.
  *
- * `match` is described under the `definition.match` parameter. `replace`
- * is a string, which becomes one char bead per character, a list of beads,
- * or a function that takes the match's details and returns beads. A list of
- * beads is copied each time it's used. `caret` is described under
- * {@link Shorthand.caret}.
+ * To use it in an input, add it to the `shorthands` of a plugin, as in the
+ * example. If the user undoes the change, they get back exactly what they
+ * typed.
+ *
+ * A shorthand can't be the beginning of another one in the same input, or the
+ * input throws an error when it's made. For example, `in` and `int` can't both
+ * be shorthands. The built-in ones count too.
+ *
+ * @param definition - What to look for and what to replace it with.
+ *
+ * @returns The shorthand, ready for a plugin's `shorthands`.
  *
  * @example
  * ```ts
- * import { defineShorthand } from "@bamboo-math/input";
+ * import {
+ *   defaults,
+ *   definePlugin,
+ *   defineShorthand,
+ * } from "@bamboo-math/input";
  * import { bead, radical } from "@bamboo-math/strands";
  *
- * const sqrt = defineShorthand({
- *   match: "sqrt",
- *   replace: [bead(radical)],
- *   // At the start of the new radical's radicand.
- *   caret: { path: [{ bead: 0, slot: "radicand" }], gap: 0 },
- *   help: { name: "Square root" },
+ * const reals = defineShorthand({
+ *   match: "RR",
+ *   replace: "ℝ",
+ *   help: { name: "Real numbers", section: "Symbols" },
  * });
+ *
+ * const squareRoot = defineShorthand({
+ *   match: "surd",
+ *   replace: [bead(radical)],
+ *   // Put the caret under the root sign.
+ *   caret: { path: [{ bead: 0, slot: "radicand" }], gap: 0 },
+ *   help: { name: "Square root", section: "Structures" },
+ * });
+ *
+ * const myShorthands = definePlugin("acme/shorthands", () => ({
+ *   shorthands: [reals, squareRoot],
+ * }));
+ *
+ * const plugins = [defaults(), myShorthands()];
  * ```
  */
 export function defineShorthand<Details = true>(definition: {
+  /** What the user types to set it off. */
   match: ShorthandMatch<Details>;
+  /**
+   * What to put in its place. It's one of:
+   *
+   * - A string, such as `"π"`.
+   * - A list of beads, such as `[bead(radical)]` for an empty square root. A
+   *   new copy is used each time.
+   * - A function that returns a list of beads. It receives what the `test`
+   *   function of `match` returned.
+   */
   replace: string | readonly Bead[] | ((details: Details) => readonly Bead[]);
+  /**
+   * Where the caret goes afterward, such as inside a new square root. By
+   * default it goes after the replacement. The position is relative to the
+   * replacement: in `{ path: [{ bead: 0, slot: "radicand" }], gap: 0 }`,
+   * `bead: 0` is the first bead of the replacement, and `gap: 0` is the start
+   * of its `radicand` slot.
+   */
   caret?: Position;
+  /**
+   * How to list the shorthand on the input's help screen. Without this, it
+   * isn't listed.
+   */
   help?: ShorthandHelp;
 }): Shorthand {
   const { match, replace, caret, help } = definition;

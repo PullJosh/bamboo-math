@@ -2,20 +2,23 @@ import * as compute from "../index.js";
 import type { Port, Reply, Request } from "./protocol.js";
 
 /**
- * Serves compute to a {@link computeClient} from
- * inside a web worker: call it once in the worker's module, and the worker
- * runs whatever compute function the client asks for. A function that
- * returns a function, as `compileCurve` does, keeps the returned function
- * in the worker, with whatever it has worked out and remembered, and the
- * client calls it there.
+ * Makes a web worker ready to do math for your page. Call it once, in the
+ * worker's own file, and use {@link computeClient} on the page to send it
+ * calculations.
  *
- * `port` is where requests come from and replies go: the worker's own
- * global scope unless given, as it is in tests.
+ * A web worker is a script the browser runs separately from the page, so a slow
+ * calculation in it doesn't freeze anything. The file usually needs nothing but
+ * the two lines below. {@link computeClient} shows how to start it.
+ *
+ * @param port - Where to receive requests and send replies. Leave it out in a
+ *   web worker. It's there for tests, and for running this somewhere other than
+ *   a worker.
  *
  * @example
  * ```ts
  * // compute.worker.ts
  * import { serveCompute } from "@bamboo-math/compute/worker";
+ *
  * serveCompute();
  * ```
  */

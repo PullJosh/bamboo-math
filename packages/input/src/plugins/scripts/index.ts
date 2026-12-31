@@ -98,14 +98,18 @@ export const subsupBead = defineBead({
 });
 
 /**
- * The plugin that brings the bead type for
- * superscripts and subscripts, and the `^` and `_` keys that make them.
+ * Lets people type exponents and subscripts in a math input. Pressing `^`
+ * starts a superscript, as in x², and `_` starts a subscript, as in x₁.
  *
- * One bead holds both scripts, so `x_1^2` is a single bead after `x`. Scripts
- * are read with their script level, subscript first: "cap T Subscript n
- * Superscript 2". A superscript of just 2 or 3, with no subscript, is read
- * "squared" or "cubed". Its styles are in
- * `@bamboo-math/input/dom/scripts.css`.
+ * This plugin is included in `defaults()`, so you only need to add it yourself
+ * if you're building your own list of plugins. In that case, also import its
+ * stylesheet, `@bamboo-math/input/dom/scripts.css`.
+ *
+ * Screen readers hear x² as "x squared" and xⁿ as "x Superscript n".
+ *
+ * If a character has both a subscript and a superscript, they're stored
+ * together in one `subsup` bead that comes after it. The subscript is read
+ * aloud first.
  */
 export const scripts = definePlugin("scripts", () => ({
   beads: [subsupBead],

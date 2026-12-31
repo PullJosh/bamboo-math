@@ -25,10 +25,19 @@ const nameParselet: NemethParselet = defineLeafParselet({
 });
 
 /**
- * The names a format is given, such as `sin`, which read as their letters. The
- * space after a function's name keeps the level of the name, so all of `sin x`
- * is the script of `e^sin x`. It has no writers, since the letters write
- * themselves and the format adds the spaces.
+ * Recognizes function names such as `sin` when it reads Nemeth braille, so that
+ * the space after a name is read correctly. It's part of {@link defaultNemeth},
+ * which {@link nemeth} uses by default, so you only need it if you're choosing
+ * the pieces yourself.
+ *
+ * In `e^sin x`, all of sin x is in the exponent. Elsewhere in Nemeth, a space
+ * ends a superscript, so this only works if the letters are known to be a name.
+ *
+ * It knows only the names you give it, as in
+ * `nemeth().read(text, { names: { functions: ["sin"] } })`. A math input gives
+ * them for you. A name is read as its separate letters, just as if someone had
+ * typed them. When writing, the format itself adds the space after a name, with
+ * or without this piece.
  */
 export const functionsNemeth = defineNemethPiece("functions", () => ({
   parselets: [nameParselet],

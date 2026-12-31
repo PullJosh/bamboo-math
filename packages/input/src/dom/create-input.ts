@@ -86,117 +86,150 @@ import {
   type UntypedOverrides,
 } from "../plugin.js";
 
-/**
- * The options {@link createInput} takes, all of them
- * optional.
- *
- * `Plugins` is the type of the plugin list. The bead type names allowed as
- * keys of `overrides` are inferred from it.
- */
+/** The options {@link createInput} takes, all of them optional. */
 export interface CreateInputOptions<
   Plugins extends PluginList = readonly MathPlugin[],
 > {
   // ADR 0043.
   /**
-   * The ways the user can edit the input, made with {@link richMode} and
-   * {@link textMode}. They share the contents, the grammar and the bead types,
-   * and the user switches between them with Alt+Shift+F (Option+Shift+F on a
-   * Mac) or on the help screen. Defaults to {@link defaultModes}: the
-   * drawn math, plain text, LaTeX, and Nemeth and UEB braille.
+   * The different ways the user can edit the math. By default, someone can edit
+   * the drawn math, or switch to typing it as plain text, LaTeX, or braille
+   * (Nemeth or UEB). They switch with Alt+Shift+F (Option+Shift+F on a Mac) or
+   * on the help screen.
    *
-   * Give `[richMode("math")]` to offer only the drawn math.
+   * Pass `[richMode("math")]` to offer only the drawn math. To add a mode of
+   * your own, make it with {@link richMode} or {@link textMode} and list it
+   * after {@link defaultModes}. Every mode edits the same math.
    *
-   * The mode an input is in is the user preference `editingMode`, so it starts
-   * at the first one unless `preferenceOptions.editingMode` says otherwise,
-   * inputs that share its store switch together, and setting the store from
-   * the page switches them too.
+   * The input starts in the first mode. To start in another, set
+   * `preferenceOptions.editingMode`. The user's choice is remembered as a
+   * preference named `editingMode`, so inputs that share its store switch
+   * together, and changing the stored value from your own code switches them
+   * too.
    */
   modes?: readonly EditingMode[];
   // ADR 0029.
   /**
-   * The complete list of plugins the input is made
-   * of. The input gets their bead types, key handlers, shorthands and run
-   * readers, and nothing else, so a list that leaves out `defaults()` has
-   * none of the built-in features. Defaults to `[defaults()]`.
+   * The features the input has, such as typing fractions or Greek letters. Each
+   * feature is a plugin. Defaults to `[defaults()]`, which has the built-in
+   * features most apps want.
+   *
+   * Your list replaces the default one, so include `defaults()` if you want to
+   * add to the built-in features: `[defaults(), myPlugin()]`. To turn one off,
+   * configure it there: `[defaults({ greek: false })]`.
+   *
+   * Plugins control typing, drawing and speech. What the math means is up to
+   * `grammar`.
    */
   plugins?: Plugins;
   // ADR 0031.
   /**
-   * The grammar pieces the contents are parsed
-   * with, combined the way {@link resolveGrammar} combines them. Plugins
-   * don't add to the grammar. Defaults to `[defaultGrammar()]`. With `null`,
-   * the contents aren't parsed and {@link Input.parsed} is `undefined`.
+   * The rules for turning what's typed into its meaning, such as knowing that
+   * `x/2` is a division. The result is {@link Input.parsed}. Defaults to
+   * `[defaultGrammar()]`, which understands everything the built-in plugins can
+   * type.
+   *
+   * Change this to add notation of your own, made with
+   * {@link defineGrammarPiece}, or to turn some off. Pieces are combined as
+   * {@link resolveGrammar} describes. Pass `null` if you never need the
+   * meaning: {@link Input.parsed} is then `undefined`.
    */
   grammar?: readonly GrammarPiece[] | null;
   /**
-   * Replacements for how bead types are drawn or
-   * read aloud, keyed by bead type name, such as `{ fraction: { read: … } }`.
-   * Each one replaces the bead type's whole `render` or `read`, and is
-   * applied after any overrides the plugins give. The names must be bead
-   * types from `plugins`, or from `defaults()` when `plugins` is left out.
+   * Changes how a built-in structure is drawn or spoken, without replacing the
+   * plugin it comes from. The keys are the names of bead types (kinds of item,
+   * such as `fraction`), as in `{ fraction: { read: … } }`.
+   *
+   * Each entry can have a `render`, a `read`, or both, written as for
+   * {@link defineBead}. It replaces the original entirely, and wins over any
+   * override from a plugin. The names must be bead types that `plugins`
+   * includes, or that `defaults()` includes when you leave `plugins` out.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * What symbols mean when the contents are
-   * parsed, such as which names are functions. It usually changes from one
-   * question to the next, which is why it's given here and not in the
-   * grammar. Defaults to an empty context. It has no effect when `grammar` is
-   * `null`.
+   * What the names in the math stand for. For example, `f(x)` normally means
+   * `f` times `x`. If you declare `f` as a function here, it means calling `f`
+   * with `x`.
+   *
+   * This often changes from one question to the next, so you can also set it
+   * later, with {@link Input.structsContext}. Defaults to an empty context, in
+   * which only well-known functions such as `sin` are functions. It has no
+   * effect when `grammar` is `null`.
    */
   structsContext?: Context;
   // Root ADR 0006.
   /**
-   * The formats copied and pasted, keyed by the MIME type each is on the
-   * clipboard as. Defaults to `plainText()` from `@bamboo-math/plain-text` as
-   * `text/plain`, and `latex()` from `@bamboo-math/latex` as
-   * `application/x-latex`. Each format also gets the pieces the plugins bring
-   * for it (`formatPieces`), so a plugin's beads are written and read too.
+   * The text formats that math is copied as and pasted from, for exchanging it
+   * with other apps. The keys are MIME types, the clipboard's names for kinds
+   * of content. By default, math is copied as plain text (`text/plain`) and as
+   * LaTeX (`application/x-latex`).
    *
-   * Beads are always copied as well, and pasted first, so math moves between
-   * inputs without loss. `{}` leaves only those. After them, pasting takes the
-   * first format whose text reads whole, `text/plain` last. Plain text that
-   * isn't math is pasted as its characters.
+   * For example, `{ "text/plain": latex() }` makes the user's math arrive as
+   * LaTeX when they paste it into a text editor.
    *
-   * If a format can't write one of the bead types, a warning is logged to the
-   * console, and that type's beads are copied as only their contents.
+   * Math copied between two Bamboo inputs always keeps its exact structure,
+   * whatever you set here. `{}` leaves only that. When pasting something else,
+   * the input takes the first format in your list that can read all of the
+   * text, trying `text/plain` last. Plain text that isn't math is pasted as its
+   * characters.
+   *
+   * Plugins can teach these formats about new structures, with `formatPieces`.
+   * If a format can't write one of the input's structures, the console shows a
+   * warning, and only the structure's contents are copied.
    */
   clipboard?: ClipboardFormats;
   /**
-   * The starting contents, as a root strand, with
-   * the caret at the end. Give either this or `state`; if both are given,
-   * `state` wins. With neither, the input starts empty.
+   * The math the input starts with, as a strand (Bamboo's list of typed
+   * characters and structures). The caret starts at the end. Leave it out to
+   * start empty.
+   *
+   * To start from LaTeX, convert it first, as in the example. Converting gives
+   * `undefined` for LaTeX that has a mistake in it, and here the input then
+   * starts empty.
+   *
+   * @example
+   * ```ts
+   * import { createInput } from "@bamboo-math/input/dom";
+   * import { latex } from "@bamboo-math/latex";
+   *
+   * createInput("#answer", {
+   *   value: latex().read("\\frac{1}{2}").result ?? [],
+   * });
+   * ```
    */
   value?: Strand;
   /**
-   * The starting contents, selection and undo
-   * history. Takes priority over `value`.
+   * The math, selection and undo history to start with, such as a
+   * {@link Input.state} you kept from an earlier input. Most apps only need
+   * `value`. If you give both, `state` is used.
    */
   state?: InputState;
   // Issue #139.
   /**
-   * The input's accessible label. Screen readers
-   * say "math input" after the label, so name what the input is for, such
-   * as "Answer to problem 1". A label like "Math" would be heard as "Math,
-   * math input".
+   * The input's name for screen reader users, like the label of a text field.
+   * Say what the input is for, such as "Answer to problem 1". Every input
+   * should have one.
+   *
+   * Screen readers add "math input" after it, so a label like "Math" would be
+   * heard as "Math, math input".
    */
   label?: string;
   // ADR 0037.
   /**
-   * Whether the user is kept from changing the
-   * contents, as a `<textarea readonly>` is. Defaults to `false`.
+   * Whether to stop the user from changing the math, like
+   * `<textarea readonly>`. Defaults to `false`.
    *
-   * A read-only input still takes focus and stays in the tab order, its
-   * selection still moves by keyboard and pointer, copying still works, and
-   * screen readers read it and say it's read-only. Typing, deleting,
-   * pasting, cutting, undo and redo, shorthands, and edits made by key
-   * handlers and pointer targets do nothing. Code can still change the
-   * contents, by setting {@link Input.value} or {@link Input.state}, or with
-   * {@link Input.act} or {@link Input.hold}.
+   * The user can still focus the input, move around in it, select and copy, and
+   * screen readers say that it's read-only. Your own code can still change the
+   * math, through {@link Input.value}, {@link Input.state}, {@link Input.act}
+   * or {@link Input.hold}. To show math that nobody will ever edit,
+   * {@link renderStatic} is lighter.
    *
-   * The element is marked with `data-readonly`, for styling. It's still
-   * drawn as a field, as a read-only text field is. To show it as plain
-   * math, drop the field's box: the default stylesheet's rules have no
-   * specificity, so any rule overrides them.
+   * A read-only input still looks like a text field. While it's read-only, its
+   * element has the attribute `data-readonly`, so you can restyle it. Any rule
+   * of yours overrides the default stylesheet's, because those have no
+   * specificity. The rule below makes the input look like plain math on the
+   * page.
    *
    * @example
    * ```css
@@ -211,45 +244,51 @@ export interface CreateInputOptions<
   readOnly?: boolean;
   // ADR 0038.
   /**
-   * Whether the input is disabled, as a
-   * `<textarea disabled>` is. Defaults to `false`.
+   * Whether to turn the input off, like `<textarea disabled>`. Defaults to
+   * `false`.
    *
-   * A disabled input can't be focused, by the user or by code, and leaves
-   * the tab order; screen readers say it's unavailable. Nothing the user
-   * does changes its contents or its selection, and overlays that only edit
-   * draw nothing. Code can still change the contents, by setting
-   * {@link Input.value} or {@link Input.state}, or with {@link Input.act} or
-   * {@link Input.hold}.
+   * The user can't focus, select or edit a disabled input. It's dimmed, Tab
+   * skips it, and screen readers say it's unavailable. If people should still
+   * be able to read and copy the math, use `readOnly` instead. An input with
+   * both set acts as a disabled one.
    *
-   * The element is marked with `data-disabled`, for styling, and the
-   * default stylesheet dims it as browsers dim a disabled field. It's
-   * independent of {@link CreateInputOptions.readOnly}: an input can be
-   * both, and is then as a disabled one.
+   * Your own code can still change the math, through {@link Input.value},
+   * {@link Input.state}, {@link Input.act} or {@link Input.hold}, but can't
+   * focus the input. While it's disabled, its element has the attribute
+   * `data-disabled`, for styling.
    */
   disabled?: boolean;
   // ADR 0015.
   /**
-   * The platform key presses come from. It decides
-   * whether `Mod` in a key handler's keys means Cmd or Ctrl, and whether
-   * typed characters are announced. Defaults to the platform the input
-   * detects from the browser; set it to try another platform's behavior on
-   * any machine.
+   * The kind of device the user is on. It's detected from the browser, so you
+   * only need this to try out another platform's behavior on your own machine.
+   *
+   * It decides whether shortcuts use Cmd or Ctrl, how the help screen writes
+   * them, and whether typed characters are announced to screen readers. On
+   * Windows they aren't, because screen readers there already say them.
    */
   platform?: Platform;
   // ADR 0018.
   /**
-   * For each user preference, its starting value,
-   * the values the user may choose from, and its preference store, each part
-   * optional. A preference with no store is kept in localStorage under
-   * `math-input:` followed by its name, which every input on the site
-   * shares, in every tab.
+   * Your choices about the settings that users can change for themselves, such
+   * as how much a screen reader says. For each one, you can set its starting
+   * value, limit the values the user can choose from, and decide where the
+   * choice is saved. See {@link Preferences} for the list.
+   *
+   * By default, each choice is saved in the browser's `localStorage`, under
+   * `math-input:` followed by the preference's name. Every input on your site
+   * shares it, in every tab.
    */
   preferenceOptions?: PreferenceOptions;
   /**
-   * Called with a user preference's name and new
-   * value when a key press or {@link Input.act} changes it, after the value
-   * is written to the preference store. Changes made to a store from outside
-   * the input don't call it.
+   * Called when the user changes one of their preferences with a keyboard
+   * shortcut, or when {@link Input.act} changes one. It receives the
+   * preference's name and new value, after the value is saved.
+   *
+   * It isn't called for changes made directly to where the preference is
+   * stored, which includes the menus on the help screen. To hear about every
+   * change, give the preference a store of your own in `preferenceOptions` and
+   * subscribe to that.
    */
   onPreferenceChange?: <K extends PreferenceName>(
     name: K,
@@ -257,335 +296,411 @@ export interface CreateInputOptions<
   ) => void;
   // ADR 0021.
   /**
-   * Receives the text of each announcement, so that
-   * announcements can go through an announcer the page already has. When
-   * this is given, the input doesn't create its own live region. Only the
-   * last message of a burst is passed on, and clearing old messages,
-   * handling repeats and deciding where messages are spoken are left to this
-   * function.
+   * Receives each message the input would speak to a screen reader. You only
+   * need this if your page already has its own way of making announcements and
+   * you want the input's to go through it.
+   *
+   * When you pass this, the input doesn't add its own live region (the hidden
+   * element that screen readers listen to). Your function has to handle
+   * speaking the message, clearing old ones, and repeating the same message
+   * twice. When several messages come in quick succession, you receive only the
+   * last.
    */
   announce?: (message: string) => void;
   // ADR 0022.
   /**
-   * Opens the help screen. The input calls it when
-   * a key handler calls `tx.showHelp()`, as the help keys Alt+Shift+H
-   * (Option+Shift+H on a Mac) and Ctrl+/ do, and when code calls
-   * `input.act((tx) => tx.showHelp())`. Defaults to {@link helpScreen}`()`.
-   * Pass `helpScreen(options)` for the same dialog with other wording or
-   * sections.
+   * Opens the help screen, when the user presses Alt+Shift+H (Option+Shift+H on
+   * a Mac) or Ctrl+/. By default, that's a dialog listing the keyboard
+   * shortcuts and preferences.
    *
-   * To leave help out altogether, leave out the key handler that opens it,
-   * `showHelpKeyHandler`, which comes with the `screenReader` plugin.
+   * To change its wording or sections, pass {@link helpScreen}`(options)`. To
+   * show something completely different, pass your own function, which receives
+   * the input. To open help from a button, call
+   * `input.act((tx) => tx.showHelp())`.
+   *
+   * The shortcut comes from the `screenReader` plugin. An input without a
+   * shortcut for help has no help screen for users to open.
    */
   showHelp?: (input: Input) => void;
   /**
-   * Writes the hint the input gives screen readers
-   * as its `aria-description`, from the help key as it's spoken on the
-   * platform, such as "Option Shift H". Return `undefined` for no hint. The
-   * default hint is "Option Shift H for math commands". No hint is given
-   * when none of the input's key handlers opens help.
+   * Writes the hint that tells screen reader users how to open help. It
+   * receives the shortcut as it's spoken on the user's device, such as "Option
+   * Shift H", and returns the hint. The default is "Option Shift H for math
+   * commands".
+   *
+   * Change it to translate the hint, or return `undefined` for no hint. It
+   * isn't called when the input has no shortcut for help. The hint is set as
+   * the input's `aria-description`.
    */
   helpHint?: (keys: string) => string | undefined;
   // ADR 0033.
   /**
-   * The name of the math font to draw the input
-   * in, such as `"stix-two"`. This only sets `data-bamboo-font` on the element:
-   * the font's stylesheet does the drawing, so import that too, for example
-   * `@bamboo-math/input/fonts/stix-two.css`. If no stylesheet for the font
-   * has loaded by the time the page has, a warning is logged to the console.
-   * Without a font, the input uses its built-in drawing.
+   * The math font to draw the input in, such as `"stix-two"`. Import the font's
+   * stylesheet as well, or nothing changes:
+   * `import "@bamboo-math/input/fonts/stix-two.css"`.
+   *
+   * The fonts that come with Bamboo are `"stix-two"`, `"latin-modern"`,
+   * `"tex-gyre-termes"`, `"tex-gyre-pagella"`, `"libertinus"`, `"ibm-math"` and
+   * `"euler"`. Without this option, the input uses its built-in drawing.
+   *
+   * It works by setting the attribute `data-bamboo-font` on the element. If the
+   * font's stylesheet hasn't loaded by the time the page has, the console shows
+   * a warning.
    */
   font?: string;
 }
 
 // ADR 0032 covers held transactions.
 /**
- * The events {@link Input.on} listens for, each
- * mapped to the value its listeners receive.
+ * Lists the events a math input reports, for {@link Input.on}: `"input"` when
+ * the math changes, and `"selectionchange"` when the caret or selection moves.
+ * Listeners for either one receive the input's new state.
  *
- * An event is reported after an edit made by a key press or
- * {@link Input.act}, once the input has been redrawn. Nothing is reported
- * when code replaces the state or value, or when a key press changes neither
- * the contents nor the selection, as opening help or a review command does.
- * While a transaction is held, by a drag on a pointer target or by
- * {@link Input.hold}, every state drawn is reported with `held: true` (see
- * {@link EditInfo}).
+ * They're reported when the user edits the input, or your code does with
+ * {@link Input.act}, after the change is on screen. They aren't reported when
+ * your code sets {@link Input.value} or {@link Input.state}, just as setting a
+ * text field's `value` fires no event.
+ *
+ * While something is being dragged to change the math, each step is reported
+ * too, with `held: true` (see {@link EditInfo}).
  */
 export interface InputEventMap {
-  /**
-   * The contents changed, like a text field's
-   * `input` event.
-   */
+  /** The math changed, like a text field's `input` event. */
   input: InputState;
   /**
-   * The selection moved, like a text field's
-   * `selectionchange` event, whether or not the contents changed as well.
-   * When one edit does both, `selectionchange` comes after `input`.
+   * The caret or selection moved, like a text field's `selectionchange` event.
+   * Typing moves the caret too, so it usually follows an `input` event. When
+   * one edit causes both, `selectionchange` comes second.
    */
   selectionchange: InputState;
 }
 
 /**
- * What a listener added with {@link Input.on} is
- * told about an edit, along with the new state.
+ * Tells a listener added with {@link Input.on} more about the edit it's hearing
+ * about. It's the listener's second argument, after the new state.
+ *
+ * You need it only if you want to treat changes made during a drag differently,
+ * such as waiting until the user lets go before saving.
  */
 export interface EditInfo {
   // ADR 0032.
   /**
-   * Whether the state was drawn while a
-   * transaction is held: on each move of a drag on a pointer target, or on
-   * each {@link HeldTransaction.update}. When the transaction is committed or
-   * cancelled, the final state is reported with `held: false`, as long as it
-   * differs from the state before the transaction began. A listener that
-   * saves the contents can wait for that, while one that draws a graph can
-   * follow every state.
+   * Whether this change is a step in the middle of a drag, so more changes are
+   * probably on the way. It's `true` for each movement while the user drags
+   * something in the input, such as a matrix's resize handle, and for each
+   * {@link HeldTransaction.update} from your code.
+   *
+   * When the drag ends, the final state is reported once with `held: false`,
+   * unless everything is as it was before the drag. When a drag is cancelled,
+   * the state it goes back to is reported in the same way. So a graph that
+   * follows along can listen to every change, and code that saves the answer
+   * can wait for `false`.
    */
   held: boolean;
 }
 
 // ADR 0032.
 /**
- * A transaction that code on the page holds open
- * while something outside the input is dragged, such as a slider's thumb.
- * {@link Input.hold} returns one.
+ * Lets a control outside the input, such as a slider, change the math
+ * continuously while the user drags it. Undo then takes back the whole drag at
+ * once, instead of every tiny step. Get one from {@link Input.hold} when the
+ * drag starts.
  *
- * Each {@link HeldTransaction.update} works out its edit again from the
- * state as it was when the transaction was held, so the whole drag becomes
- * one undo step, announced once when it's committed.
+ * Call `update` each time the control moves, and `commit` when the user lets
+ * go. Each update replaces the previous one: it starts over from the math as it
+ * was when the drag began. So write each update as the complete edit, not as a
+ * change from the last one.
+ *
+ * For a single edit, such as a button that inserts a fraction, use
+ * {@link Input.act} instead.
  *
  * @example
  * ```ts
- * import { bead, char } from "@bamboo-math/strands";
+ * import { chars } from "@bamboo-math/strands";
  * import { createInput, type HeldTransaction } from "@bamboo-math/input/dom";
  *
  * const input = createInput("#answer");
  * const slider = document.querySelector<HTMLInputElement>("#slider")!;
  * let held: HeldTransaction | undefined;
  *
+ * // While the slider moves, its number is inserted at the caret.
  * slider.addEventListener("input", () => {
  *   if (!held?.active) held = input.hold();
- *   const digits = [...slider.value].map((value) => bead(char, { value }));
- *   held.update((tx) => tx.insert(digits));
+ *   held.update((tx) => tx.insert(chars(slider.value)));
  * });
  * slider.addEventListener("change", () => held?.commit());
  * ```
  */
 export interface HeldTransaction {
   /**
-   * Discards the previous update's edit and runs
-   * `body` on the state from when the transaction was held, then draws the
-   * result and reports it to listeners with `held: true`. If `body` or one of
-   * its actions throws, the previous update's edit stays and the error is
-   * rethrown.
+   * Replaces the previous update's edit with a new one, and shows the result.
+   * Listeners added with {@link Input.on} hear about it with `held: true`.
    *
-   * @throws If the transaction has ended. Check
-   * {@link HeldTransaction.active}, and hold a new one if it's `false`.
+   * @param body - Makes the edit, by calling methods of the {@link Transaction}
+   *   it's given. It always starts from the math as it was when you called
+   *   {@link Input.hold}.
+   * @throws If the drag is already over. Check {@link HeldTransaction.active},
+   *   and call {@link Input.hold} again if it's `false`. Also rethrows any
+   *   error from `body`, in which case the previous update's edit stays.
    */
   update(body: (tx: Transaction) => void): void;
   /**
-   * Ends the transaction, keeping the last update's
-   * edit as one undo step with one announcement. Does nothing if the
-   * transaction has already ended.
+   * Finishes the drag and keeps the last update's edit, as one undo step that's
+   * announced once to screen readers. Does nothing if the drag is already over.
    */
   commit(): void;
   /**
-   * Ends the transaction and restores the state
-   * from when it was held. Does nothing if the transaction has already
-   * ended.
+   * Abandons the drag and puts the math back as it was when you called
+   * {@link Input.hold}. Does nothing if the drag is already over.
    */
   cancel(): void;
   /**
-   * Whether the transaction is still open. Any
-   * other edit to the input commits it first, and replacing the state or
-   * value from code cancels it.
+   * Whether the drag is still going, so `update` can be called. It ends when
+   * you commit or cancel it. Any other edit, such as the user typing, also
+   * commits it, and setting the input's `value` or `state` ends it without
+   * keeping anything.
    */
   readonly active: boolean;
 }
 
 /**
- * A math input mounted in an element, as
- * {@link createInput} returns it. Most of its properties can be set at any
- * time to reconfigure the input in place.
+ * An `Input` is a math input on your page. {@link createInput} returns one. Use
+ * it to get the math the user typed, respond as they type, and change the input
+ * from code.
+ *
+ * The parts most apps use are:
+ *
+ * - `value` is the math as it was typed, which you can turn into LaTeX or save.
+ * - `parsed` is what the math means, for calculating with it or checking an
+ *   answer.
+ * - `on` runs your code when the math changes.
+ * - `act` makes an edit, such as a button that inserts a fraction.
+ * - `readOnly` and `disabled` stop the user from editing.
+ * - `destroy` removes the input from the page.
+ *
+ * You can assign most properties at any time, as in `input.readOnly = true`,
+ * and the input updates in place.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@bamboo-math/input/dom";
+ * import { latex } from "@bamboo-math/latex";
+ *
+ * const input = createInput("#answer", { label: "Answer to problem 1" });
+ *
+ * input.on("input", () => {
+ *   // The typed math as LaTeX, such as \frac{1}{2}.
+ *   console.log(latex().write(input.value).result);
+ *
+ *   // What it means, or undefined while it's incomplete, such as "x+".
+ *   console.log(input.parsed?.result);
+ * });
+ * ```
  */
 export interface Input {
-  /** The element the input is mounted in. */
+  /** The element the input is in, which you passed to {@link createInput}. */
   readonly element: HTMLElement;
   /**
-   * The input's contents, selection and undo
-   * history. Setting it replaces all three and redraws the input without
-   * reporting an event. A held transaction ends without being reported.
+   * Everything that editing changes: the math, the selection and the undo
+   * history. Use it when you need the selection, or to keep an input's undo
+   * history when you remove it and make it again. For just the math, use
+   * `value`.
    *
-   * @throws When set to a state with a bead type the input doesn't have, or
-   * a selection that doesn't point into the contents.
+   * Setting it replaces all three. Like setting a text field's `value`, that
+   * reports no event, and it ends any drag that's under way.
+   *
+   * @throws When set to a state with a kind of bead that the input's plugins
+   *   don't include, or a selection that doesn't point into the math.
    */
   state: InputState;
   /**
-   * The input's root strand. Setting it to the
-   * strand last reported to an `input` listener does nothing, so a value
-   * bound back to the input keeps its selection and undo history. Setting
-   * any other strand replaces the contents, puts the caret at the end and
-   * clears the undo history.
+   * The math in the input, as it was typed. It's a strand: a list of characters
+   * and structures such as fractions. To turn it into text, use a format such
+   * as `latex()` from `@bamboo-math/latex`. For what the math means, use
+   * `parsed`.
+   *
+   * Setting it replaces the math, puts the caret at the end and clears the undo
+   * history, without reporting an event. There's one exception, which suits
+   * frameworks that pass each change back in: setting the exact strand that an
+   * `input` listener last received does nothing, so the user keeps their place
+   * and undo history.
    */
   value: Strand;
   // ADR 0032.
   /**
-   * The plugins the input is made of. Setting this
-   * replaces the whole list and redraws the input, keeping the contents,
-   * selection, undo history and overrides, so a plugin's options can change
-   * while the input is in use. `false`, `null` and `undefined` entries are
-   * skipped.
+   * The features the input has (see `plugins` in {@link createInput}). Setting
+   * this replaces the whole list, and keeps the math, the selection, the undo
+   * history and `overrides`. That lets you change a plugin's options while the
+   * input is in use. Entries that are `false`, `null` or `undefined` are
+   * skipped, so you can write `isPhysics && greek()`.
    *
-   * @throws When set to plugins that don't combine into a valid config, or
-   * that leave out a bead type the current overrides name. Use
-   * {@link Input.setPlugins} to change both at once.
+   * @throws When the plugins can't be combined (see {@link resolvePlugins}),
+   *   when they leave out a kind of bead that's in the math, or when they leave
+   *   out one that `overrides` changes. For the last, use
+   *   {@link Input.setPlugins} to change both at once.
    */
   plugins: PluginList;
   /**
-   * The input author's overrides of how bead types
-   * are drawn or read aloud, or `undefined` for none. Setting them redraws
-   * the input and works out its readings again, keeping the selection.
+   * Your changes to how structures are drawn or spoken, by bead type (see
+   * `overrides` in {@link createInput}), or `undefined` for none. Setting this
+   * redraws the math and keeps the selection.
    *
-   * @throws When set to overrides that name a bead type none of the plugins
-   * defines.
+   * @throws When it names a bead type that none of the plugins has.
    */
   overrides: UntypedOverrides | undefined;
   /**
-   * Sets the plugins and the overrides as one
-   * change. The new overrides are checked only against the new plugins, so
-   * this works where setting {@link Input.plugins} first would throw because
-   * the old overrides name a bead type the new plugins don't have. Leaving
-   * out `overrides` clears them.
+   * Changes the plugins and the overrides together. You only need this when
+   * changing one at a time would fail, because the current overrides are for
+   * something the new plugins don't have. Otherwise, set {@link Input.plugins}.
    *
-   * @throws If the new plugins and overrides don't combine into a valid
-   * config. The old plugins and overrides are kept.
+   * @param plugins - The new list of plugins, replacing the old one.
+   * @param overrides - The new overrides. Leaving this out clears the current
+   *   ones.
+   * @throws If the plugins and overrides can't be combined, or leave out a kind
+   *   of bead that's in the math. The old ones are kept.
    */
   setPlugins(plugins: PluginList, overrides?: UntypedOverrides): void;
   /**
-   * The ways the user can edit the input (see
-   * {@link CreateInputOptions.modes}). Setting them keeps the contents,
-   * selection and undo history, and an input that no longer has the mode it was
-   * in goes to its first.
+   * The ways the user can edit the math, such as drawn or as LaTeX (see `modes`
+   * in {@link createInput}). Setting this keeps the math and the undo history.
+   * If the mode the input was in is gone, it goes to the first one.
    *
-   * @throws When set to none, or to two with the same name.
+   * @throws When set to an empty list, or to two modes with the same name.
    */
   modes: readonly EditingMode[];
   /**
-   * The editing mode the input is in. To change it, set the `editingMode`
-   * preference: in its store, or with
+   * The mode the user is editing in now, such as the drawn math or LaTeX. To
+   * switch from code, change the `editingMode` preference:
    * `input.act((tx) => tx.preferences.set("editingMode", "latex"))`.
    */
   readonly editingMode: EditingMode;
   /**
-   * What's wrong with the text in a text mode, such as a brace that's never
-   * closed, in order. Each range counts characters of the text. The contents
-   * are still the math that could be read, with an `unread` bead for each part
-   * that couldn't. Empty in a rich mode.
+   * What's wrong with the text, while the user is editing the math as text such
+   * as LaTeX. For example, a brace may never be closed. Each issue's range
+   * counts characters of the text. Empty while the user is editing drawn math.
+   *
+   * The rest of the math is still understood. Each part that couldn't be is
+   * kept in the value as an `unread` bead, which holds its text.
+   *
+   * These are only about reading the text. For math that's incomplete, such as
+   * `x+`, see the issues in `parsed`.
    */
   readonly issues: FormatReadResult["issues"];
   /**
-   * The grammar pieces the contents are parsed
-   * with, or `null` for none (see {@link CreateInputOptions.grammar}).
-   * Setting them parses the contents again and keeps the selection.
+   * The rules for turning what's typed into its meaning, or `null` for none
+   * (see `grammar` in {@link createInput}). Setting this updates `parsed` and
+   * keeps the selection.
    *
-   * @throws When set to pieces that don't combine into a grammar. The old
-   * pieces are kept.
+   * @throws When the pieces can't be combined into a grammar. The old ones are
+   *   kept.
    */
   grammar: readonly GrammarPiece[] | null;
   /**
-   * The formats copied and pasted, or `undefined` for the default ones (see
-   * {@link CreateInputOptions.clipboard}).
+   * The text formats that math is copied as and pasted from (see `clipboard` in
+   * {@link createInput}), or `undefined` for the default ones.
    */
   clipboard: ClipboardFormats | undefined;
   /**
-   * Everything the input is made of, as one
-   * config: its plugins and overrides, with those of the
-   * editing mode it's in, combined by {@link resolvePlugins},
-   * with its grammar
-   * and clipboard formats.
+   * All of the input's features combined into one object: its plugins and
+   * overrides, those of the current editing mode, its grammar and its clipboard
+   * formats. You need it only to call functions that take a config, such as
+   * {@link handleKeyPress}.
    */
   readonly config: InputConfig;
   /**
-   * What symbols mean when the contents are parsed
-   * (see {@link CreateInputOptions.structsContext}). A new context is used
-   * the next time the contents are parsed.
+   * What the names in the math stand for, such as whether `f` is a function
+   * (see `structsContext` in {@link createInput}). Set it when your page moves
+   * on to a question where they mean something else. It's used the next time
+   * the math is parsed.
    */
   structsContext: Context | undefined;
   /**
-   * The contents parsed with the grammar and the
-   * structs context, or `undefined` when the input has no grammar. The
-   * contents are parsed when this is read, and the result is reused until
-   * the contents, grammar or structs context change.
+   * What the math means. `parsed.result` is a struct, an object such as "x plus
+   * 1" that you can evaluate, simplify or compare with functions from
+   * `@bamboo-math/compute`.
+   *
+   * `result` is `undefined` when the math is incomplete or doesn't make sense,
+   * such as `x+`, and `parsed.issues` says why. `parsed` itself is `undefined`
+   * only when the input's `grammar` is `null`.
+   *
+   * The work is done when you read this property, and again only after
+   * something changes, so reading it often costs nothing extra.
    */
   readonly parsed: StructsParseResult | undefined;
   /**
-   * The input's accessible label (see
-   * {@link CreateInputOptions.label}).
+   * The input's name for screen reader users, such as "Answer to problem 1"
+   * (see `label` in {@link createInput}).
    */
   label: string | undefined;
   // ADR 0037.
   /**
-   * Whether the user is kept from changing the
-   * contents (see {@link CreateInputOptions.readOnly}). Setting it adds or
-   * removes `data-readonly` on the element. Turning it on cancels a drag the
-   * user is making on a pointer target.
+   * Whether the user is kept from changing the math, though they can still
+   * select and copy it (see `readOnly` in {@link createInput}). While it's
+   * `true`, the element has the attribute `data-readonly`. Turning it on
+   * cancels a drag the user is in the middle of.
    */
   readOnly: boolean;
   // ADR 0038.
   /**
-   * Whether the input is disabled (see
-   * {@link CreateInputOptions.disabled}). Setting it adds or removes
-   * `data-disabled` on the element. Turning it on takes focus from the input
-   * and cancels any pointer gesture or drag the user is making.
+   * Whether the input is turned off, so the user can't focus, select or edit it
+   * (see `disabled` in {@link createInput}). While it's `true`, the element has
+   * the attribute `data-disabled`. Turning it on takes focus away from the
+   * input, and cancels a drag or selection the user is in the middle of.
    */
   disabled: boolean;
   /**
-   * The platform key presses come from (see
-   * {@link CreateInputOptions.platform}).
+   * The kind of device the user is on, which decides whether shortcuts use Cmd
+   * or Ctrl. It's detected from the browser unless you set it (see `platform`
+   * in {@link createInput}).
    */
   platform: Platform;
   /**
-   * Each user preference's starting value, allowed
-   * values and store. A new value takes effect at the next key press or
-   * {@link Input.act}.
+   * Your choices about the settings users can change for themselves: where each
+   * starts, which values are allowed, and where it's saved (see
+   * `preferenceOptions` in {@link createInput}). A new starting `editingMode`
+   * applies at once, and the rest from the next edit.
    *
-   * @throws When set to options whose starting value for a preference isn't
-   * one of its allowed values.
+   * @throws When a preference's starting value isn't one of its allowed values,
+   *   or when `editingMode` names a mode the input doesn't have.
    */
   preferenceOptions: PreferenceOptions;
   /**
-   * The function that opens the help screen (see
-   * {@link CreateInputOptions.showHelp}). To open help from code, call
-   * `input.act((tx) => tx.showHelp())`.
+   * The function that opens the help screen (see `showHelp` in
+   * {@link createInput}). Assign it to change the help screen. To open help
+   * from code, call `input.act((tx) => tx.showHelp())`.
    */
   showHelp: (input: Input) => void;
   /**
-   * Writes the screen reader hint for the help key
-   * (see {@link CreateInputOptions.helpHint}).
+   * Writes the hint that tells screen reader users how to open help (see
+   * `helpHint` in {@link createInput}).
    */
   helpHint: (keys: string) => string | undefined;
   /**
-   * The name of the math font the input is drawn
-   * in (see {@link CreateInputOptions.font}). Setting it to `undefined`
-   * removes `data-bamboo-font` and goes back to the built-in drawing.
+   * The name of the math font the input is drawn in, such as `"stix-two"`, or
+   * `undefined` for the built-in drawing (see `font` in {@link createInput}).
+   * The font's stylesheet has to be on the page too.
    */
   font: string | undefined;
   // ADR 0019.
   /**
-   * Edits the input from code the way a key press
-   * would, by running `body` as a transaction. A button that inserts a
-   * fraction would call this.
+   * Edits the math from code, as if the user had made the edit. Use it for
+   * things like a button that inserts a fraction.
    *
-   * The edits become undo steps, shorthands apply, and listeners added with
-   * {@link Input.on} are called. If `body` takes no action, nothing changes.
-   * `tx.setClipboard` isn't available here and throws.
+   * Unlike setting `value`, this works at the caret, can be undone, and is
+   * reported to listeners added with {@link Input.on}. Everything `body` does
+   * is one undo step. If `body` calls none of the transaction's methods,
+   * nothing happens.
    *
-   * It edits even a read-only or disabled input: like a text field's
-   * `setRangeText`, code isn't kept out, only the user. A button that edits
-   * on the user's behalf should check {@link Input.readOnly} and
-   * {@link Input.disabled} itself.
+   * It edits the math even when the input is read-only or disabled, because
+   * those stop the user, not your code. If a button edits for the user, turn it
+   * off yourself in those cases. For a control the user drags, such as a
+   * slider, use {@link Input.hold}.
    *
-   * @throws If `body`, one of its actions or a shorthand throws. Nothing is
-   * applied in that case.
+   * @param body - Makes the edit, by calling methods of the {@link Transaction}
+   *   it's given, such as `tx.insert`. They work only until `body` returns.
+   *   `tx.setClipboard` can't be used here: call {@link Input.copy} instead.
+   * @throws If `body` throws, or an edit it makes isn't valid. The input is
+   *   then left as it was.
    *
    * @example
    * ```ts
@@ -596,9 +711,10 @@ export interface Input {
    * const button = document.querySelector<HTMLButtonElement>("#insert-fraction")!;
    * button.addEventListener("click", () => {
    *   input.act((tx) => tx.insert([bead(fraction)]));
+   *   input.focus();
    * });
    *
-   * // A button that edits for the user is off while the user can't edit.
+   * // When the answer is locked, turn off the button too.
    * function lockAnswer() {
    *   input.readOnly = true;
    *   button.disabled = true;
@@ -608,27 +724,37 @@ export interface Input {
   act(body: (tx: Transaction) => void): void;
   // ADR 0032.
   /**
-   * Holds a transaction open for code that edits
-   * the input while something outside it is dragged, such as a slider's
-   * thumb (see {@link HeldTransaction}). Holding another transaction, or
-   * making any other edit, commits this one first. Like {@link Input.act},
-   * it edits even a read-only or disabled input.
+   * Starts an edit that keeps changing while the user drags something outside
+   * the input, such as a slider. The whole drag becomes one undo step. See
+   * {@link HeldTransaction}, which this returns, for how to use it.
+   *
+   * Any other edit, or calling `hold` again, ends this one and keeps its
+   * result. Like {@link Input.act}, it works even when the input is read-only
+   * or disabled.
    */
   hold(): HeldTransaction;
   /**
-   * Calls `listener` each time the input reports
-   * `type` (see {@link InputEventMap}), and returns a function that removes
-   * the listener. Destroying the input removes it too.
+   * Runs a function each time the user changes the math or moves the caret. It
+   * returns a function that stops listening. Destroying the input stops it too.
    *
-   * Adding the same listener twice calls it once. A listener that throws
-   * doesn't stop the others; its error is reported the way an event
-   * listener's would be.
+   * It also runs for edits your code makes with {@link Input.act}, but not when
+   * your code sets `value` or `state`.
+   *
+   * @param type - Which event to listen for: `"input"` when the math changes,
+   *   or `"selectionchange"` when the caret or selection moves.
+   * @param listener - Called after each change, with the input's new
+   *   {@link InputState} and an {@link EditInfo}, whose `held` says whether the
+   *   change is part of a drag that's still going. Adding the same function
+   *   twice calls it once. If it throws, the error is reported as an uncaught
+   *   one, and other listeners still run.
    *
    * @example
    * ```ts
    * import { createInput } from "@bamboo-math/input/dom";
    *
    * const input = createInput("#answer");
+   *
+   * // Save the answer as it changes, but not at every step of a drag.
    * const stop = input.on("input", (state, { held }) => {
    *   if (!held) localStorage.setItem("answer", JSON.stringify(state.root));
    * });
@@ -640,15 +766,21 @@ export interface Input {
   ): () => void;
   // ADR 0044.
   /**
-   * Presses a key for the user, as a button of an on-screen keyboard or a menu
-   * does, and returns whether that did anything.
+   * Presses a key for the user. Use it for the buttons of an on-screen
+   * keyboard. It returns whether the input acted on it.
    *
-   * The input's key handlers take it as they do a key on the keyboard, so
-   * unlike {@link Input.act} it changes nothing in a read-only or disabled
-   * input. A key none of them takes does nothing: the browser's own keys, such
-   * as Tab, can't be pressed this way, nor can a text mode's typing. For copy,
-   * cut and paste, use {@link Input.copy}, {@link Input.cut} and
-   * {@link Input.paste}.
+   * The key does what it would on a real keyboard, so `/` makes a fraction and
+   * Backspace deletes. Unlike {@link Input.act}, it can't change a read-only or
+   * disabled input.
+   *
+   * It only works for keys that the input handles itself. It can't press keys
+   * that belong to the browser, such as Tab, or type while the user is editing
+   * the math as text, such as LaTeX. For the clipboard, use {@link Input.copy},
+   * {@link Input.cut} and {@link Input.paste}.
+   *
+   * @param press - The key and any modifiers held with it, such as
+   *   `{ key: "ArrowLeft", shift: true }`. The key is named as in the browser's
+   *   `KeyboardEvent.key`.
    *
    * @example
    * ```ts
@@ -663,47 +795,61 @@ export interface Input {
   press(press: KeyPress): boolean;
   // ADR 0044.
   /**
-   * Copies what's selected, as the user's own Mod+C does, and returns whether
-   * it did. It moves focus to the input. Browsers only allow it while they
-   * handle something the user did, such as a click.
+   * Copies the selected math, as if the user had pressed Ctrl+C or Cmd+C. Use
+   * it for a Copy button. It returns whether anything was copied, and moves
+   * focus to the input.
+   *
+   * Browsers only allow this while they're handling something the user did,
+   * such as a click.
    */
   copy(): boolean;
   /**
-   * Cuts what's selected, as the user's own Mod+X does, and returns whether it
-   * did. It needs what {@link Input.copy} does, and does nothing in a read-only
-   * input.
+   * Cuts the selected math, as if the user had pressed Ctrl+X or Cmd+X, and
+   * returns whether anything was cut. It moves focus to the input, and does
+   * nothing in a read-only or disabled one.
+   *
+   * Browsers only allow this while they're handling something the user did,
+   * such as a click.
    */
   cut(): boolean;
   /**
-   * Pastes the clipboard at the selection, as the user's own Mod+V does, and
-   * says whether it did.
+   * Pastes from the clipboard at the caret, or in place of the selection, as if
+   * the user had pressed Ctrl+V or Cmd+V. Use it for a Paste button. The
+   * promise gives whether anything was pasted.
    *
-   * The browser may ask the user first, or refuse, as it does on a page not
-   * served over HTTPS, so tell the user to press the keys if this gives
-   * `false`. It gives a page only the clipboard's plain text. Math copied from
-   * an input on the same page is still pasted without loss, and any other as
-   * its plain text reads.
+   * The browser may ask the user for permission or refuse, as it does on a page
+   * that isn't served over HTTPS. When this gives `false`, tell the user to
+   * press the keys instead.
+   *
+   * Browsers give a page only the clipboard's plain text. Math copied from an
+   * input on the same page still keeps its exact structure. Math from anywhere
+   * else is worked out from its plain text.
    */
   paste(): Promise<boolean>;
   // ADR 0044.
   /**
-   * Where the caret is drawn, in the coordinates `getBoundingClientRect` uses,
-   * for placing something beside it. `undefined` in a text mode, where the
-   * browser draws the caret and doesn't say where.
+   * Where the caret is on the screen, for placing something beside it, such as
+   * a menu. The coordinates are those of `getBoundingClientRect`. It's
+   * `undefined` while the user is editing the math as text, such as LaTeX,
+   * because the browser draws that caret and doesn't say where it is.
    */
   readonly caretBox: DOMRect | undefined;
   /**
-   * Moves focus to the input, which reads its contents aloud. With `quiet`, it
-   * doesn't: use that to give focus back after something the user opened from
-   * the input, such as a menu, where they already know what's in it.
+   * Moves focus to the input, so the user can type. Screen readers then read
+   * the math aloud.
+   *
+   * @param options - How to focus the input.
+   * @param options.quiet - Pass `true` to skip reading the math aloud. Use it
+   *   to give focus back after something the user opened from the input, such
+   *   as a menu, when they already know what's in it.
    */
   focus(options?: { quiet?: boolean }): void;
   /** Takes focus away from the input. */
   blur(): void;
   /**
-   * Removes everything the input added to the page
-   * and every listener. The element stays, and another input can be mounted
-   * in it.
+   * Removes the input from the page, along with all of its listeners. Call it
+   * when the part of the page it's in goes away. The element itself stays, and
+   * you can put another input in it.
    */
   destroy(): void;
 }
@@ -711,25 +857,52 @@ export interface Input {
 // ADR 0013 (the hidden textarea), ADR 0029 (defaults()) and ADR 0031
 // (defaultGrammar()).
 /**
- * Mounts a math input in `target` and returns it.
- * `target` is an element, or a selector for the first element that matches.
+ * Adds a math input to your page: a field that works like an ordinary text box,
+ * except that people can type fractions, exponents, square roots and other math
+ * into it. Typing `/` makes a fraction, for example, and typing `sqrt` makes a
+ * square root.
  *
- * With no options, the input is made of every built-in plugin, `defaults()`,
- * and parses its contents with `defaultGrammar()`. The element gets a
- * `data-bamboo` attribute and a hidden textarea that holds focus and
- * receives key presses, including copy, cut and paste.
+ * Put an empty element on the page where the input should go, then pass that
+ * element or a CSS selector for it. Also import
+ * `@bamboo-math/input/dom/defaults.css`, which makes the math look right. You
+ * get back an {@link Input}, for reading what the user typed, listening for
+ * changes, and editing the math from code.
  *
- * @throws If no element matches the selector, if an input is already mounted
- * in the element, if the plugins and overrides don't combine into a valid
- * config (see {@link resolvePlugins}), if the grammar pieces don't combine
- * into a grammar (see {@link resolveGrammar}), or if `state` has a bead type
- * the plugins don't define or a selection outside its contents.
+ * The defaults suit most apps. They include every common kind of math, keyboard
+ * shortcuts, and support for screen readers and braille. With the options, you
+ * can set a starting value, make the input read-only, or change its features.
+ *
+ * If your app uses React or Svelte, use the `MathInput` component from
+ * `@bamboo-math/input-react` or `@bamboo-math/input-svelte` instead.
+ *
+ * @param target - The element to put the input in, such as an empty `<span>`,
+ *   or a CSS selector for it, such as `"#answer"`. A selector finds the first
+ *   element that matches. The element gets the attribute `data-bamboo="input"`,
+ *   which you can use for styling.
+ * @param options - Settings for the input. All are optional, but give every
+ *   input a `label`, so screen reader users know what it's for.
+ * @returns The new input. Keep it to read the math later, and to remove the
+ *   input with {@link Input.destroy}.
+ * @throws If the selector matches nothing, or if the element already has an
+ *   input in it. Also if the options don't work together: plugins that can't be
+ *   combined (see {@link resolvePlugins}), an invalid grammar (see
+ *   {@link resolveGrammar}), a preference that starts at a value it doesn't
+ *   allow, or a starting `value` or `state` that uses a kind of bead the
+ *   plugins don't include.
  *
  * @example
  * ```ts
  * import { createInput } from "@bamboo-math/input/dom";
+ * import "@bamboo-math/input/dom/defaults.css";
+ * import { latex } from "@bamboo-math/latex";
  *
+ * // The page has <span id="answer"></span>
  * const input = createInput("#answer", { label: "Answer to problem 1" });
+ *
+ * // Runs each time the user changes the math.
+ * input.on("input", () => {
+ *   console.log(latex().write(input.value).result); // such as \frac{1}{2}
+ * });
  * ```
  */
 export function createInput<const Plugins extends PluginList = DefaultPlugins>(

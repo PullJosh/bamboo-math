@@ -2,73 +2,94 @@
 // each kept in its own preference store outside the input.
 
 /**
- * How much an announcement or a reading says,
- * following MathSpeak's three levels, from most to least.
+ * Controls how much a screen reader says when it reads math aloud. `"verbose"`
+ * says the most, and is the default. `"brief"` and `"superbrief"` use shorter
+ * words, for people who know the terms well.
+ *
+ * For example, the fraction 1/x is read as "StartFraction 1 Over x
+ * EndFraction", "StartFrac 1 Over x EndFrac" or "Frac 1 Over x EndFrac". The
+ * wording follows MathSpeak, a standard way of reading math aloud.
+ *
+ * Users can choose this for themselves in an input (see {@link Preferences}).
+ * You can also pass it to {@link readStrand}.
  */
 export type Verbosity = "verbose" | "brief" | "superbrief";
 
 // User preferences: ADR 0018.
 /**
- * The user preferences, each with the type of its
- * value.
+ * Lists the settings that users can change for themselves in a math input, and
+ * the type of each one's value. They're matters of taste or need, such as how
+ * the arrow keys move and how much a screen reader says.
  *
- * The user can change these for themselves while using the input, on the
- * help screen. The input author sets where each starts and which values are
- * allowed with {@link PreferenceOptions}.
+ * Users change them on the input's help screen, which opens with Alt+Shift+H
+ * (Option+Shift+H on a Mac). To set where a preference starts, or to limit what
+ * users can choose, use {@link PreferenceOptions}.
  */
 export interface Preferences {
   /**
-   * How much announcements and readings say.
-   * Defaults to `"verbose"`.
+   * How much a screen reader says when it reads the math or announces a change,
+   * from `"verbose"` to `"superbrief"`. Defaults to `"verbose"`.
    */
   verbosity: Verbosity;
   // ADR 0014; Shift+arrows: ADR 0006.
   /**
-   * How Left and Right move through a bead's slots.
-   * Defaults to `"layout"`.
+   * How the Left and Right arrow keys move through structures such as
+   * fractions. Defaults to `"layout"`.
    *
-   * With `"layout"`, they move along rows as the slots are drawn: past the
-   * edge of a slot they go to the next present slot in the same row, or out
-   * beside the bead, and they enter a column at its first present child.
-   * With `"reading-order"`, they visit every position in reading order:
-   * past the edge of a slot they go to the next present slot in reading
-   * order, and they enter a bead at its first slot, or its last when coming
-   * from the right.
+   * With `"layout"`, they follow how the math is drawn. At the end of a
+   * numerator, Right leaves the fraction, because nothing is drawn to the right
+   * of it. The denominator is reached with Down.
    *
-   * Either way, Up and Down move by where things are drawn, and Left or Right
-   * collapses a slot range to its first or last slot in reading order.
-   * Shift+Left and Shift+Right leave the anchor's slot in reading order, then
-   * move along rows while the head is in another slot of the same bead.
+   * With `"reading-order"`, they visit every place in the math, one after
+   * another. At the end of a numerator, Right goes to the denominator, and then
+   * out of the fraction.
+   *
+   * Either way, Up and Down follow how the math is drawn. When part of the math
+   * is selected, Left and Right go to the start or end of the selection. With
+   * Shift held, Left and Right extend the selection, the same way for both
+   * values: past the end of the place where the selection began, they go to the
+   * next one in reading order, and from there along rows.
    */
   arrowMovementStyle: "layout" | "reading-order";
   /**
-   * What Backspace and Delete do next to a bead and
-   * at the edge of a slot. Defaults to `"delete"`.
+   * What Backspace and Delete do when the caret is beside a structure such as a
+   * fraction, or at the edge of a place inside one. Defaults to `"delete"`.
    *
-   * With `"delete"`, they delete the bead next to the caret, and at the edge
-   * of a slot they unwrap the bead, keeping its slots' contents in reading
-   * order. With `"move"`, they move the caret: into the bead's nearest slot,
-   * to the next slot, or out beside the bead. Either way, they delete a
-   * bead whose slots are all empty, and remove an empty optional slot or slot
-   * array item. A big operator such as ∫ keeps its sign: an empty limit
-   * goes, and the sign stays.
+   * With `"delete"`, Backspace just after the fraction 1/2 deletes the whole
+   * fraction. At the start of its numerator or denominator, Backspace removes
+   * the fraction but keeps what's in it, leaving `12`.
+   *
+   * With `"move"`, Backspace moves the caret in those cases, and deletes
+   * nothing. Just after the fraction, it goes to the end of the denominator.
+   * From the start of the denominator, it goes to the end of the numerator, and
+   * from there it deletes the 1 as usual.
+   *
+   * Delete does the same in the other direction. With either value, an empty
+   * structure is deleted, and so is an empty part that can be left out, such as
+   * an empty exponent or an empty row. A sign such as ∫ stays when an empty
+   * limit is deleted.
    */
   backspaceAndDelete: "delete" | "move";
   /**
-   * Whether Up and Down move the caret to the start
-   * or end of the contents when there's nothing above or below to move to.
-   * When `false`, the default, they leave the caret where it is.
+   * Whether Up and Down go to the start or end of the math when there's nothing
+   * above or below the caret. Defaults to `false`, which leaves the caret where
+   * it is.
    */
   upDownToEdges: boolean;
   // ADR 0043.
   /**
-   * The name of the editing mode the input is in. Its values are the names of
-   * the input's `modes`, and it starts at the first.
+   * The name of the way the user is editing the math, such as `"math"` for
+   * drawn math or `"latex"` for typing LaTeX. The possible values are the names
+   * of the input's `modes` (see {@link createInput}). Defaults to the first of
+   * them.
    */
   editingMode: string;
 }
 
-/** The name of one user preference. */
+/**
+ * Names one of the settings that users can change for themselves in a math
+ * input, such as `"verbosity"`. See {@link Preferences} for what each one does.
+ */
 export type PreferenceName = keyof Preferences;
 
 /**
@@ -101,69 +122,115 @@ export const defaultPreferences: Readonly<Preferences> = {
 
 // ADR 0018.
 /**
- * Where the current value of one user preference is
- * kept, outside any input, such as in memory or in `localStorage`.
+ * Saves the value of one user preference, and tells whoever is listening when
+ * it changes. Preferences are the settings that users change for themselves in
+ * a math input, such as how much a screen reader says.
  *
- * Inputs given the same store share the preference, and other code on the
- * page can read, change and watch it too. The store holds the user's choice
- * as it is, which a given input may not allow; see
- * {@link effectivePreference}.
+ * You rarely need to think about this. By default, inputs save preferences in
+ * the browser's `localStorage`, using {@link localStoragePreferenceStore}.
+ * There's also {@link memoryPreferenceStore}, which forgets them when the page
+ * closes. Write your own store to save them somewhere else, such as in the
+ * user's account.
+ *
+ * To use a store, pass it in {@link PreferenceOptions}. Inputs with the same
+ * store share the preference, and your own code can read, change and watch it
+ * too. If the store holds a value that an input doesn't allow, that input uses
+ * its starting value instead, and leaves the store as it is.
+ *
+ * @typeParam T - The type of the preference's value, such as {@link Verbosity}.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   memoryPreferenceStore,
+ *   type PreferenceStore,
+ *   type Verbosity,
+ * } from "@bamboo-math/input";
+ *
+ * // Keeps the choice in memory, and also sends it to a server.
+ * export function accountStore(saved: Verbosity): PreferenceStore<Verbosity> {
+ *   const memory = memoryPreferenceStore(saved);
+ *   return {
+ *     ...memory,
+ *     set(value) {
+ *       memory.set(value);
+ *       void fetch("/preferences", {
+ *         method: "POST",
+ *         body: JSON.stringify({ verbosity: value }),
+ *       });
+ *     },
+ *   };
+ * }
+ * ```
  */
 export interface PreferenceStore<T> {
   /**
-   * Returns the stored value, or `undefined` if
-   * there's none. It can be any value, such as one saved by an older version
-   * of the page, so it's typed `unknown`.
+   * Returns the saved value, or `undefined` if the user hasn't chosen one. An
+   * input checks the value before using it, so it's fine to return something
+   * out of date, such as a value saved by an older version of your app.
    */
   get(): unknown;
   /**
-   * Changes the stored value and calls every
-   * listener.
+   * Saves a new value, and calls every listener added with `subscribe`.
+   *
+   * @param value - The value to save.
    */
   set(value: T): void;
   /**
-   * Calls `listener` whenever the stored value
-   * changes. Returns a function that stops it.
+   * Calls a function whenever the saved value changes. Returns a function that
+   * stops it.
+   *
+   * @param listener - Called after each change, with no arguments. Call `get`
+   *   to find out the new value.
    */
   subscribe(listener: () => void): () => void;
 }
 
 /**
- * What the input author chooses for one user
- * preference. Every entry is optional.
- *
- * To fix a preference so the user can't change it, allow only one value:
- * `{ allowed: ["brief"] }`.
+ * What to do with one user preference: where it starts, which values are
+ * allowed, and where it's saved. All of them are optional.
  */
 export interface PreferenceOption<T> {
   /**
-   * The value to use until the user chooses one
-   * this input allows. Defaults to the value in {@link defaultPreferences} if
-   * it's allowed, or else the first allowed value.
+   * The value to use until the user chooses one. Defaults to the preference's
+   * usual default, or the first allowed value if that one isn't allowed.
    */
   start?: T;
   /**
-   * The values the user may choose from. Defaults
-   * to all of them.
+   * The values the user can choose from. Defaults to all of them. Allow only
+   * one to stop the user from changing the preference.
    */
   allowed?: readonly T[];
-  /**
-   * Where the user's choice is kept. Pass the same
-   * store to several inputs to share the preference between them.
-   */
+  /** Where the user's choice is saved. Inputs with the same store share it. */
   store?: PreferenceStore<T>;
 }
 
 /**
- * What the input author chooses for each user
- * preference, by name. A preference left out keeps its defaults.
+ * Controls the settings that users can change for themselves in a math input,
+ * such as how much a screen reader says. You can choose where each one starts,
+ * limit what users can pick, and decide where their choice is saved. Pass it to
+ * {@link createInput} as `preferenceOptions`.
+ *
+ * The keys are the names in {@link Preferences}. For each one, you can give:
+ *
+ * - `start`: the value to use until the user chooses one.
+ * - `allowed`: the values the user can choose from. Allow only one to stop the
+ *   user from changing it.
+ * - `store`: where the user's choice is saved, as a {@link PreferenceStore}.
+ *   Give several inputs the same store to share the choice between them.
+ *
+ * Anything you leave out keeps its default: the usual starting value, every
+ * value allowed, and the choice saved in the browser's `localStorage` for your
+ * whole site.
  *
  * @example
  * ```ts
  * import type { PreferenceOptions } from "@bamboo-math/input";
  *
- * const preferences: PreferenceOptions = {
+ * const preferenceOptions: PreferenceOptions = {
+ *   // Say less at first. The user can still change it.
  *   verbosity: { start: "brief" },
+ *   // Always delete, and don't offer the other choice.
  *   backspaceAndDelete: { allowed: ["delete"] },
  * };
  * ```
@@ -231,9 +298,34 @@ export function effectivePreference<T>(
 }
 
 /**
- * Makes a {@link PreferenceStore} that keeps its
- * value in memory, starting at `initial`, or with no value when it's left
- * out. The value is lost when the page is closed.
+ * Keeps one of the user's preferences in memory, so it's forgotten when the
+ * page closes. Preferences are the settings that users change for themselves in
+ * a math input, such as how much a screen reader says.
+ *
+ * By default, inputs remember preferences between visits, using
+ * {@link localStoragePreferenceStore}. Use this one when they shouldn't, such
+ * as on a shared computer or in a test. It's also a simple starting point for a
+ * {@link PreferenceStore} of your own.
+ *
+ * @typeParam T - The type of the preference's value. It's usually worked out
+ * from `initial`.
+ * @param initial - The value to start with. If you leave it out, the store is
+ *   empty, and inputs use the preference's starting value.
+ * @returns A store to pass as a preference's `store`, in the
+ *   `preferenceOptions` of {@link createInput}. Pass the same one to several
+ *   inputs to share the preference between them.
+ *
+ * @example
+ * ```ts
+ * import { memoryPreferenceStore } from "@bamboo-math/input";
+ * import { createInput } from "@bamboo-math/input/dom";
+ *
+ * createInput("#answer", {
+ *   preferenceOptions: {
+ *     verbosity: { store: memoryPreferenceStore("brief") },
+ *   },
+ * });
+ * ```
  */
 export function memoryPreferenceStore<T>(initial?: T): PreferenceStore<T> {
   let value: unknown = initial;

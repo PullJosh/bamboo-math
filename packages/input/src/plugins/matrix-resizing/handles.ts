@@ -6,8 +6,9 @@ import type { OverlayPart } from "../../overlay.js";
 // `matrix-resizing.css`.
 
 /**
- * What a {@link MatrixResizeHandle} is told about
- * the matrix it's drawn for.
+ * Describes the matrix that a custom resize handle is being drawn for. Your
+ * {@link MatrixResizeHandle} function receives one of these, and can use it to
+ * draw the handle differently for, say, a matrix that's being resized.
  */
 export interface MatrixResizeHandleView {
   /** How many rows the matrix has. */
@@ -15,24 +16,44 @@ export interface MatrixResizeHandleView {
   /** How many columns the matrix has. */
   cols: number;
   /**
-   * Whether the head of the selection is in one of
-   * the matrix's cells.
+   * Whether the caret is in one of the matrix's cells. When something is
+   * selected, this goes by the end of the selection that moves.
    */
   active: boolean;
-  /** Whether this handle is being dragged now. */
+  /** Whether the user is dragging this handle now. */
   dragging: boolean;
 }
 
 /**
- * A function that draws the handle
- * {@link matrixResizing} puts on each matrix, returning the overlay part the
- * user drags.
+ * Draws your own handle for resizing a matrix, in place of the built-in ones.
+ * You only need this if none of the {@link matrixResizing} plugin's built-in
+ * handles suits your design. Pass the function as the plugin's `handle` option.
  *
- * The part is placed by CSS against the box over the matrix. The plugin adds
- * the drag itself and the class `bamboo-matrix-resize`, whose styles show the
- * handle only while the pointer is over the matrix, the caret is in it, or
- * it's being dragged. Pass one to the plugin's `handle` option in place of a
- * built-in handle's name.
+ * The function is called for each matrix, with its size and whether it's in
+ * use. It returns an {@link OverlayPart}, which describes the element to draw.
+ * The plugin makes that element draggable, so you only describe how it looks.
+ * Position it with CSS, against a box that covers the matrix.
+ *
+ * The plugin also gives the element the class `bamboo-matrix-resize`. The
+ * plugin's stylesheet uses it to hide the handle except while the pointer is
+ * over the matrix, the caret is in it, or it's being dragged.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defaults,
+ *   matrixResizing,
+ *   type MatrixResizeHandle,
+ * } from "@bamboo-math/input";
+ *
+ * const arrow: MatrixResizeHandle = ({ dragging }) => ({
+ *   // Placed at the bottom right by your own CSS.
+ *   class: dragging ? "my-handle my-handle-dragging" : "my-handle",
+ *   children: ["↘"],
+ * });
+ *
+ * const plugins = [defaults(), matrixResizing({ handle: arrow })];
+ * ```
  */
 export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 

@@ -4,34 +4,39 @@ import { isNegative, oppositeOf } from "./rational.js";
 // How a sum's terms are written follows from structs ADR 0001.
 
 /**
- * How a term after the first in a sum is written,
- * as {@link spellSumTerm} works it out: the sign joining it to the terms
- * before, and what's written after that sign.
+ * A `SumTermSpelling` says how to write one term of a sum: which sign goes in
+ * front, and what goes after it. For the −2 in `x − 2`, the sign is minus and
+ * what follows is 2. You get one from {@link spellSumTerm}.
  */
 export interface SumTermSpelling {
-  /**
-   * The sign before the term: `+`, `−` or `±`.
-   */
+  /** The sign to write before the term: `+`, `−` or `±`. */
   readonly joiner: "plus" | "minus" | "plusMinus";
   /**
-   * What to write after the sign: the term itself
-   * after `+`, its opposite after `−`, and its argument after `±`.
+   * What to write after the sign. After `+` it's the term itself, after `−`
+   * it's the opposite of the term, and after `±` it's what the term has inside
+   * its `±`.
    */
   readonly term: Node;
 }
 
 /**
- * How to write `term`, a term after the first in
- * a sum. Printers share it so that every output format writes sums the same
- * way.
+ * Works out whether to write a plus or a minus before a term of a sum. You only
+ * need it if you're writing code to display math yourself. Bamboo's own formats
+ * use it too, so they all write sums the same way.
  *
- * - A negation is written as subtraction, `a − b`, unless its style has
- *   `afterPlus`, as in `a + −b`.
- * - A negative number is written as subtracting its opposite, so the sum
- *   of `a` and −2 is `a − 2`. A fraction with its minus on the numerator,
- *   such as `(−1)/2`, follows a plus instead.
+ * It's needed because subtraction is stored as adding a negative. `x − 2` is
+ * the sum of `x` and −2, and writing that out directly would give `x + −2`. For
+ * the −2, this tells you to write a minus sign and then 2.
+ *
+ * - The negative of something is subtracted, as in `a − b`. The exception is
+ *   one marked `afterPlus` in its style, because it was written as `a + −b`.
+ * - A negative number is subtracted too. The exception is a fraction with its
+ *   minus sign on top, such as `(−1)/2`, which is added.
  * - A `±` term is written `a ± b`.
- * - A grouped term always follows a plus.
+ * - A term in brackets is always added, as in `a + (−b)`.
+ *
+ * @param term - A term of the sum, but not the first one, which has no sign
+ * before it.
  *
  * @example
  * ```ts

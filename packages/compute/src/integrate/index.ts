@@ -54,58 +54,53 @@ import { presented } from "./present.js";
 // antiderivative to be found is estimated numerically instead.
 
 /**
- * Why {@link integrate} found no value, told apart
- * by `kind`.
+ * Explains why {@link integrate} found no answer. The `kind` tells you which
+ * reason it is:
+ *
+ * - `noAntiderivative`: no formula for the integral was found. Some have none,
+ *   such as `e^(x²)`. You get this when there are no bounds, or when the bounds
+ *   aren't numbers. With numbers as bounds, the integral is estimated instead.
+ *   It's also what you get for a piecewise function without bounds.
+ * - `diverges`: the area is infinite, as it is under `1/x` from `0` to `1`.
+ * - `noValue`: the expression has no value in part of the range, as `√x` has
+ *   none from `−2` to `−1`, or as a piecewise function has none where no case
+ *   applies.
+ * - `unknown`: it couldn't be worked out. For example, a bound has no value, an
+ *   integral that reaches infinity has no formula to work from, or it can't
+ *   tell where the cases of a piecewise function change.
  */
 export type IntegralProblem =
-  /**
-   * No antiderivative was found by the methods
-   * `integrate` knows, as for `e^(x²)`, which has none that can be written
-   * with the usual functions. Only an indefinite integral, or a definite one
-   * with bounds that aren't numbers, has this problem: a definite one with
-   * numbers for bounds is estimated instead. None is looked for when the
-   * integrand is a piecewise function of the variable.
-   */
   | { readonly kind: "noAntiderivative" }
-  /**
-   * The definite integral runs off to infinity, as
-   * `∫₀¹ 1/x dx` does at `0`, or `∫₁^∞ 1/x dx` at `∞`.
-   */
   | { readonly kind: "diverges" }
-  /**
-   * The integrand has no values over part of the
-   * interval, as `√x` has none between `−2` and `−1`, or a piecewise function
-   * where no case holds.
-   */
   | { readonly kind: "noValue" }
-  /**
-   * It couldn't be settled, as when a bound has no
-   * value or an improper integral has no antiderivative to take limits of.
-   * Also given when the places where a piecewise function's cases change
-   * can't be found.
-   */
   | { readonly kind: "unknown" };
 
 /**
- * What {@link integrate} returns: either the
- * integral's `value`, or the `problem` that kept it from being found. Check
+ * An `IntegralResult` is what {@link integrate} returns: either the integral,
+ * as `value`, or a `problem` that says why it couldn't be found. Check
  * `problem` first.
+ *
+ * `value` is a struct, not a JavaScript number. What it holds depends on
+ * whether you gave bounds:
+ *
+ * - Without bounds, it's a formula plus a constant, such as `x³/3 + C`. The
+ *   constant is also given separately as `constant`, so you can find it in the
+ *   formula.
+ * - With bounds, it's a value, such as `1/3` or `ln 2`. If it had to be
+ *   estimated, it's an approximate number.
  */
 export type IntegralResult =
   | {
       /**
-       * The integral. For an indefinite integral,
-       * an antiderivative plus its `constant`, as `x³/3 + C`. For a definite
-       * one, a number: exact where the antiderivative gives one, such as
-       * `1/3` or `ln 2`, and an approximate number where it had to be
-       * estimated.
+       * The integral, as a struct. Without bounds it's a formula, such as
+       * `x³/3 + C`. With bounds it's a value, exact where possible, such as
+       * `1/3` or `ln 2`, and otherwise an approximate number.
        */
       readonly value: Node;
       /**
-       * The constant of integration added to an
-       * indefinite integral's `value`: `C`, or `C₁`, `C₂` and so on when `C`
-       * is already taken by the integrand or the scope. Absent for a
-       * definite integral and when the `constant` option is `false`.
+       * The constant that was added to `value`. It's `C`, or `C₁`, `C₂` and so
+       * on if the expression or the scope already uses `C`. It's missing when
+       * you gave bounds, or set the `constant` option to `false`.
        */
       readonly constant?: SymbolNode;
       readonly problem?: undefined;
@@ -117,54 +112,76 @@ export type IntegralResult =
       readonly problem: IntegralProblem;
     };
 
-/** Options for {@link integrate}. */
+/**
+ * These options tell {@link integrate} where to start and stop, and what other
+ * letters stand for. Give `from` and `to` for the area between two points, or
+ * leave both out for a formula.
+ */
 export interface IntegrateOptions {
   /**
-   * The lower bound of a definite integral. Give
-   * it with `to`. Either may be `∞` or `−∞`. Bounds written in an integral
-   * take the place of these.
+   * Where to start integrating, such as `0`. It can also be an expression, or
+   * `−∞`, written `negate(constants.infinity)`. It only has an effect together
+   * with `to`. If you pass an integral that has its own bounds, those are used
+   * instead.
    */
   readonly from?: NodeLike;
-  /** The upper bound of a definite integral. */
+  /**
+   * Where to stop integrating, such as `1`. It can also be an expression, or
+   * `∞`, written `constants.infinity`. It only has an effect together with
+   * `from`.
+   */
   readonly to?: NodeLike;
   /**
-   * Whether an indefinite integral's value has a
-   * constant of integration added. `true` by default. A definite integral
-   * never has one.
+   * Whether to add a constant to the formula, as in `x³/3 + C`. Set it to
+   * `false` to get just `x³/3`. With bounds, there's never a constant.
+   *
+   * @defaultValue `true`
    */
   readonly constant?: boolean;
   /**
-   * Values and definitions for the integrand's
-   * other symbols and functions.
+   * The values of any other letters in the expression, and the definitions of
+   * any functions, such as `{ a: 3 }`.
    */
   readonly scope?: Scope;
 }
 
 /**
- * Integrates `node` with respect to `variable`.
+ * Finds the integral of an expression. Without bounds, you get a formula: `x²`
+ * gives `x³/3 + C`. With bounds, you get a value: `x²` from `0` to `1` gives
+ * `1/3`.
  *
- * Without bounds it's an indefinite integral: an antiderivative, found by
- * the methods of a calculus course (a table of integrals, substitution,
- * integration by parts, partial fractions and powers of trig functions),
- * plus a constant of integration, as `x³/3 + C`. Every antiderivative found
- * is checked by differentiating it, so the methods may fail to find one but
- * never give a wrong one. `1/x` integrates to `ln|x|`.
+ * **Without bounds** (an indefinite integral), it uses the methods from a
+ * calculus course: known integrals, substitution, integration by parts, partial
+ * fractions and powers of trig functions. Each answer is checked by
+ * differentiating it, so it may fail to find a formula, but it won't give you a
+ * wrong one. `1/x` gives `ln|x| + C`.
  *
- * With `from` and `to` it's a definite integral, found from an
- * antiderivative `F` as `F(to) − F(from)`. Where the integrand breaks
- * between the bounds, as `1/x²` does at `0`, and at a bound of `∞`, each
- * piece is taken as a limit, so an improper integral that converges has its
- * value and one that doesn't is a `diverges` problem. With no antiderivative
- * to be found, an integral over a finite interval where the integrand stays
- * finite is estimated numerically, and comes back as an approximate number.
- * A piecewise function is integrated case by case, between the places where
- * different cases start to hold.
+ * **With bounds** (a definite integral), pass `from` and `to` in the options.
+ * The answer is exact if it can find a formula. If not, it estimates the
+ * integral and gives you an approximate number, as long as the range is finite
+ * and the expression doesn't go to infinity in it.
+ *
+ * Bounds can be infinite, and the expression can go to infinity between them.
+ * If the area is still finite, you get its value: `1/x²` from `1` to `∞` gives
+ * `1`. If it isn't, you get a `diverges` problem.
+ *
+ * A piecewise function can only be integrated with bounds. Each case is
+ * integrated over the part of the range where it applies.
+ *
+ * @param node - The expression to integrate, as a struct (an object that
+ *   describes what math means).
+ * @param variable - The variable to integrate with respect to, usually as its
+ *   name. It's the `x` in `dx`.
+ * @param options - The bounds, if there are any, and the values of other
+ *   letters.
+ * @returns The integral as `value`, or a `problem`. Check `problem` first.
  *
  * @example
  * ```ts
  * import { integrate } from "@bamboo-math/compute";
  * import { power } from "@bamboo-math/structs";
  *
+ * // x²
  * integrate(power("x", 2), "x");
  * // → { value: x³/3 + C, constant: C }
  * integrate(power("x", 2), "x", { constant: false }); // → { value: x³/3 }
@@ -177,9 +194,15 @@ export function integrate(
   options?: IntegrateOptions,
 ): IntegralResult;
 /**
- * Integrates an integral written as a node, such
- * as `∫₀¹ x² dx`, using its variable and its bounds, if it has them. Bounds
- * written in the integral take the place of the `from` and `to` options.
+ * Works out an integral that's already written as one, such as `∫₀¹ x² dx`. Use
+ * this when someone has typed the integral notation themselves. The variable
+ * comes from the integral, and so do the bounds, if it has them.
+ *
+ * @param written - The integral, as a struct. You can build one with `integral`
+ *   from `@bamboo-math/structs`.
+ * @param options - Usually just `scope`, with the values of other letters.
+ *   `from` and `to` are used only if the integral has no bounds of its own.
+ * @returns The integral as `value`, or a `problem`. Check `problem` first.
  */
 export function integrate(
   written: Integral,

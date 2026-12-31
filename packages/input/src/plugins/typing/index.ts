@@ -175,28 +175,43 @@ export const defaultKeyMap: Readonly<Record<string, string>> = {
   "-": "−",
 };
 
-/** Options for the {@link typing} plugin. */
+/**
+ * Changes which characters the keys type. These are the options of the
+ * {@link typing} plugin. Pass them to it directly, or through the defaults, as
+ * in `defaults({ typing: { … } })`.
+ */
 export interface TypingOptions {
   /**
-   * Keys that type a different character, each
-   * mapped to the character it types, such as `{ "/": "÷" }`.
+   * Makes keys type a different character. Each entry maps a key to the
+   * character it should type. For example, `{ "*": "×" }` makes `*` type × in
+   * place of ⋅.
    *
-   * The map adds to the defaults, where `*` types `⋅` and `-` types `−`: an
-   * entry adds a key or replaces a default one, and `null` removes a default,
-   * so the key types itself again.
+   * Your entries are added to the built-in ones, where `*` types ⋅ and `-`
+   * types −. Set a key to `null` to remove its built-in entry, so that it types
+   * itself again.
+   *
+   * If another plugin already responds to a key, that plugin wins. To make `/`
+   * type ÷, for example, also stop it from making fractions with
+   * `defaults({ fractions: { slashKey: false } })`.
    */
   keyMap?: Readonly<Record<string, string | null>>;
 }
 
 /**
- * The plugin that brings the character bead type and
- * lets the user type characters.
+ * Lets people type characters into a math input: letters, digits, operators and
+ * any other symbol on their keyboard. Nearly every input needs this plugin, and
+ * `defaults()` already includes it.
  *
- * Its catch-all key handler is tried after every other plugin's key handlers,
- * so any key another plugin handles, such as `/` or `^`, does that instead of
- * typing itself. The keys in `keyMap` type their mapped characters. Characters
- * are read aloud by name, such as "minus" or "cap Delta". Several plugins need
- * this one, so it's rarely left out.
+ * Each key types its own character, with two exceptions. `*` types the
+ * multiplication dot ⋅, and `-` types a proper minus sign −, which is wider
+ * than a hyphen. You can change these, or add more, with the `keyMap` option.
+ * The space bar types nothing.
+ *
+ * Other plugins get to respond to a key first. That's why `/` makes a fraction
+ * and `^` starts an exponent, when the plugins for those are in the input.
+ *
+ * Screen readers hear each symbol by name, such as "minus" for − and "cap
+ * Delta" for Δ.
  *
  * @example
  * ```ts

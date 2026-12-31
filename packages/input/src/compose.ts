@@ -48,12 +48,34 @@ export interface ComposableFactory<
 export type AnyComposableFactory = ComposableFactory<string, any, any>;
 
 /**
- * The options a preset made from `Factories`
- * takes, with one optional key per part, named after the part.
+ * Describes the options of a preset, such as {@link defaults}. A preset is a
+ * plugin made of other plugins, and its options have one entry for each of
+ * them, under that plugin's name.
  *
- * `false` leaves the part out and `true` makes it with no options. An object
- * is passed to the part's factory. Leaving the key out uses the preset's own
- * default for that part.
+ * - `false` leaves the plugin out.
+ * - `true` includes it with its own default options.
+ * - An object includes it and is passed to it as its options.
+ * - A plugin you don't mention follows the preset's own default, which is
+ *   usually to include it.
+ *
+ * You only need to write this type when you pass a preset's options around, for
+ * example in a function that takes them and calls the preset.
+ *
+ * @typeParam Factories - The list of plugin factories the preset is made from,
+ *   as passed to {@link definePreset}.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   fractions,
+ *   typing,
+ *   type PresetOptions,
+ * } from "@bamboo-math/input";
+ *
+ * type Options = PresetOptions<[typeof typing, typeof fractions]>;
+ *
+ * const options: Options = { fractions: { slashKey: false } };
+ * ```
  */
 export type PresetOptions<Factories extends readonly AnyComposableFactory[]> = {
   [Factory in Factories[number] as Factory["name"]]?:

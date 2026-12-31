@@ -22,9 +22,13 @@ const matrixParselet: LatexParselet = defineLeafParselet({
 });
 
 /**
- * Matrix beads, written `\begin{bmatrix}1&2\\3&4\end{bmatrix}`. `matrix` and
- * `pmatrix` read as the same bead, which doesn't keep which brackets it had.
- * Rows of different lengths are a `raggedRows`.
+ * Lets {@link latex} convert matrices, such as
+ * `\begin{bmatrix}1&2\\3&4\end{bmatrix}`. It's part of {@link defaultLatex}, so
+ * you need it only when you're choosing pieces yourself.
+ *
+ * It parses the `bmatrix`, `pmatrix` and `matrix` environments. Bamboo doesn't
+ * keep which brackets a matrix had, so all three are written back as `bmatrix`.
+ * If the rows have different lengths, that's reported as a `raggedRows` issue.
  */
 export const matricesLatex = defineLatexPiece("matrices", () => ({
   parselets: [matrixParselet],

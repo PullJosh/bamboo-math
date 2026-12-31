@@ -106,15 +106,40 @@ export const piecewiseBead = defineBead({
 });
 
 /**
- * The plugin that brings the bead type for a
- * piecewise function, drawn as a brace before a column of cases, each a value
- * and a condition. A last value can have "otherwise" for its condition.
+ * Lets a math input hold a piecewise function: one defined by cases, such as "x
+ * if x > 0, and −x if x < 0". It's drawn as a tall brace in front of a column
+ * of cases, each with a value and a condition. The last value can say
+ * "otherwise" in place of a condition.
  *
- * Each case is read with "if" between its value and condition, whatever
- * separator the bead draws. It brings no shorthand or key to make one, so a
- * piecewise function only gets into the contents from code or a paste; once
- * there, Enter adds a case. Its styles are in
- * `@bamboo-math/input/dom/piecewise-functions.css`.
+ * People can't type one from scratch, since no key or word makes one yet. It
+ * has to be pasted in, or put there by your code, as in the example below. From
+ * then on it can be edited, and Enter adds a case.
+ *
+ * This plugin is included in `defaults()`. In your own list of plugins, also
+ * import its stylesheet, `@bamboo-math/input/dom/piecewise-functions.css`.
+ *
+ * A case can be drawn with "if", a comma, a semicolon or just a space between
+ * its value and condition. Screen readers hear "if" whichever is drawn.
+ *
+ * @example
+ * ```ts
+ * import { bead, char, piecewise } from "@bamboo-math/strands";
+ *
+ * const chars = (text: string) =>
+ *   [...text].map((value) => bead(char, { value }));
+ *
+ * // Pass this as the `value` of an input to start with this function.
+ * const value = [
+ *   bead(
+ *     piecewise,
+ *     { separator: "if" },
+ *     {
+ *       cases: [{ value: chars("x"), condition: chars("x>0") }],
+ *       otherwise: chars("0"),
+ *     },
+ *   ),
+ * ];
+ * ```
  */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({
   beads: [piecewiseBead],

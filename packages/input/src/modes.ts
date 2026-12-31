@@ -21,65 +21,104 @@ import type { PreferenceOption, PreferenceOptions } from "./preferences.js";
 /** What every editing mode has. */
 interface ModeBase {
   /**
-   * The mode's name, unique among the input's modes. It's the value of the
-   * `editingMode` preference while the mode is on.
+   * The mode's name, such as `"latex"`, which has to be different from the
+   * input's other modes. It's the value of the user's `editingMode` preference
+   * while they're using the mode.
    */
   readonly name: string;
   /**
-   * What the user sees and hears the mode called, on the help screen and when
-   * it's switched to.
+   * What users see and hear the mode called, such as "LaTeX", on the help
+   * screen and when they switch to it.
    */
   readonly label: string;
 }
 
-/** An editing mode in which the user edits the drawn math. */
+/**
+ * A `RichMode` is a way of editing math as it's drawn, with real fractions and
+ * exponents, instead of as text. It's what most people picture as a math input.
+ * {@link richMode} makes one, and it goes in the `modes` of
+ * {@link createInput}.
+ */
 export interface RichMode extends ModeBase {
+  /** Always `"rich"`. It tells this apart from a {@link TextMode}. */
   readonly kind: "rich";
-  /** The plugins the mode adds to the input's own. */
+  /** Extra features the input has in this mode, on top of its own `plugins`. */
   readonly plugins: PluginList;
 }
 
 /**
- * An editing mode in which the user edits the text of one format, such as
- * LaTeX, in a text field, and the contents are read from that text.
+ * A `TextMode` is a way of editing math by typing it as text, such as LaTeX or
+ * braille, instead of editing it as it's drawn. {@link textMode} makes one, and
+ * it goes in the `modes` of {@link createInput}.
  */
 export interface TextMode extends ModeBase {
+  /** Always `"text"`. It tells this apart from a {@link RichMode}. */
   readonly kind: "text";
-  /** The format whose text the user edits. */
+  /** The way of writing math that the user types in, such as LaTeX. */
   readonly format: Format;
-  /** Whether the drawn math shows below the field while it has focus. */
+  /** Whether the drawn math shows below the text while the user is typing. */
   readonly preview: boolean;
 }
 
 /**
- * One of the ways a user can edit an input. Make one with {@link richMode} or
- * {@link textMode}.
+ * An `EditingMode` is one of the ways people can edit the math in an input,
+ * either as it's drawn or as text such as LaTeX. An input can offer several,
+ * and the user switches between them.
+ *
+ * Make one with {@link richMode}, for drawn math, or {@link textMode}, for
+ * text. Then list it in the `modes` of {@link createInput}. Inputs already
+ * offer the modes in {@link defaultModes}.
  */
 export type EditingMode = RichMode | TextMode;
 
-/** The options {@link richMode} takes, all of them optional. */
+/**
+ * Changes what a mode made with {@link richMode} is called, and which features
+ * it adds. Both options can be left out.
+ */
 export interface RichModeOptions {
-  /** What the user sees and hears the mode called. Defaults to its name. */
+  /**
+   * What users see and hear the mode called, on the help screen and when they
+   * switch to it. Defaults to its name.
+   */
   label?: string;
   /**
-   * Plugins the mode adds to the input's own. Their key handlers, shorthands
-   * and overlays work only in this mode, but their bead types are known, drawn
-   * and read aloud in every mode. Defaults to none.
+   * Extra features for this mode, on top of the input's own `plugins`. Defaults
+   * to none. Don't repeat a plugin that the input already has, including those
+   * in {@link defaults}: that's an error.
+   *
+   * Their keyboard shortcuts, shorthands and overlays work only in this mode.
+   * Anything new they let people type can be shown and read aloud in every
+   * mode, because all the modes share the same math.
    */
   plugins?: PluginList;
 }
 
 /**
- * Makes an editing mode in which the user edits the drawn math.
+ * Makes a way of editing math as it's drawn, with real fractions and exponents.
+ * Every input has one already, named `"math"`.
+ *
+ * Use this for two things. To offer only drawn math, without the option to type
+ * LaTeX or braille, give {@link createInput} `modes: [richMode("math")]`. To
+ * offer a second version with extra features, such as Greek letters for a
+ * physics class, give it more plugins, as in the example.
+ *
+ * @param name - A name for the mode, different from the input's other modes.
+ *   It's saved as the user's choice.
+ * @param options - What to call the mode, and what features it adds.
  *
  * @example
  * ```ts
- * import { greek, richMode } from "@bamboo-math/input";
+ * import { defaults, greek, richMode } from "@bamboo-math/input";
+ * import { createInput } from "@bamboo-math/input/dom";
  *
- * const modes = [
- *   richMode("math"),
- *   richMode("physics", { label: "Physics", plugins: [greek()] }),
- * ];
+ * createInput("#answer", {
+ *   plugins: [defaults({ greek: false })],
+ *   modes: [
+ *     richMode("math", { label: "Math" }),
+ *     // Typing "theta" makes θ only in this mode.
+ *     richMode("physics", { label: "Physics", plugins: [greek()] }),
+ *   ],
+ * });
  * ```
  */
 export function richMode(
@@ -89,23 +128,43 @@ export function richMode(
   return { kind: "rich", name, label, plugins };
 }
 
-/** The options {@link textMode} takes. */
+/**
+ * Says which text format people type in a mode made with {@link textMode}, and
+ * how the mode looks. Only `format` is required.
+ */
 export interface TextModeOptions {
-  /** The format whose text the user edits, such as `latex()`. */
+  /**
+   * The way of writing math that the user types in, such as `latex()` from
+   * `@bamboo-math/latex`.
+   */
   format: Format;
-  /** What the user sees and hears the mode called. Defaults to its name. */
+  /**
+   * What users see and hear the mode called, on the help screen and when they
+   * switch to it. Defaults to its name.
+   */
   label?: string;
   /**
-   * Whether the drawn math shows below the field while it has focus and isn't
-   * empty. It's hidden from screen readers. Defaults to `true`.
+   * Whether to show the drawn math below the text while the user is typing. It
+   * isn't shown while the text is empty, and screen readers skip it. Defaults
+   * to `true`.
    */
   preview?: boolean;
 }
 
 /**
- * Makes an editing mode in which the user edits the text of a format, in a
- * text field. The contents are what the text reads as, and are still beads.
- * Text that can't be read is kept in the contents as `unread` beads.
+ * Makes a way of editing math by typing it as text, such as LaTeX. Inputs
+ * already offer plain text, LaTeX, and Nemeth and UEB braille, so you only need
+ * this to choose which of them to offer, or to add a format of your own.
+ *
+ * The input still holds the same kind of math whichever way the user types it.
+ * Its `value` is updated as they type, and never becomes a string. Any text
+ * that can't be understood is kept in the math as an `unread` bead, and
+ * {@link Input.issues} says what's wrong with it.
+ *
+ * @param name - A name for the mode, different from the input's other modes.
+ *   It's saved as the user's choice.
+ * @param options - The format to type in, what to call the mode, and whether to
+ *   show a preview.
  *
  * @example
  * ```ts
@@ -113,6 +172,7 @@ export interface TextModeOptions {
  * import { createInput } from "@bamboo-math/input/dom";
  * import { latex } from "@bamboo-math/latex";
  *
+ * // Offers drawn math and LaTeX, and nothing else.
  * createInput("#answer", {
  *   modes: [
  *     richMode("math", { label: "Math" }),
@@ -129,21 +189,37 @@ export function textMode(
 }
 
 /**
- * The editing modes an input has when its author chooses none, in order: the
- * drawn math, named `"math"`, then the text of `"plain-text"`, `"latex"`,
- * `"nemeth"` and `"ueb"`.
+ * Lists the ways people can edit math in an input unless you choose others: as
+ * drawn math, or as plain text, LaTeX, Nemeth braille or UEB braille. Users
+ * start with drawn math, and switch with Alt+Shift+F (Option+Shift+F on a Mac)
+ * or on the help screen.
  *
- * To add a mode of your own, give an input these and yours. To offer only the
- * drawn math, give it `[richMode("math")]`.
+ * You don't need to pass this to an input, which uses it already. Use it when
+ * you want to add a mode of your own, as in the example. The modes are named
+ * `"math"`, `"plain-text"`, `"latex"`, `"nemeth"` and `"ueb"`, in that order.
+ *
+ * To offer only drawn math, pass `[richMode("math")]` as the input's `modes`
+ * instead.
  *
  * @example
  * ```ts
- * import { defaultModes, greek, richMode } from "@bamboo-math/input";
+ * import {
+ *   defaultModes,
+ *   richMode,
+ *   scrubbableDecimals,
+ * } from "@bamboo-math/input";
+ * import { createInput } from "@bamboo-math/input/dom";
  *
- * const modes = [
- *   ...defaultModes,
- *   richMode("physics", { label: "Physics", plugins: [greek()] }),
- * ];
+ * createInput("#answer", {
+ *   modes: [
+ *     ...defaultModes,
+ *     // Drawn math in which numbers can also be changed by dragging them.
+ *     richMode("explore", {
+ *       label: "Explore",
+ *       plugins: [scrubbableDecimals()],
+ *     }),
+ *   ],
+ * });
  * ```
  */
 export const defaultModes: readonly EditingMode[] = [

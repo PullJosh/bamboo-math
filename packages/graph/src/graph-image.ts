@@ -26,115 +26,158 @@ import { image, type Box } from "./svg.js";
 import { comfortableStep, ticksOf, type Ticks } from "./ticks.js";
 
 /**
- * Math to graph: plain text, such as
- * `"y = x^2"`, or a struct.
+ * Math to draw with {@link graphImage}: a string, such as `"y = x^2"`, or a
+ * struct. A struct is an object that describes math, which is what you have if
+ * the math came from a Bamboo input or another Bamboo package. Otherwise, use a
+ * string.
  */
 export type GraphMath = string | Node;
 
-/** A row of a graph, with how it looks. */
+/**
+ * One thing to draw on a graph, with a color or label you choose. In
+ * {@link graphImage}'s `rows`, use this in place of plain math such as
+ * `"y = x^2"` when you want to set how it looks.
+ */
 export interface GraphRow {
-  /** What the row says, such as `"y = x^2"`. */
+  /**
+   * What to draw, such as `"y = x^2"`. It can also be a definition for other
+   * rows to use, such as `"a = 2"`.
+   */
   readonly math: GraphMath;
   /**
-   * `#rrggbb`, or a name in {@link graphColors}
-   * such as `"blue"`. Rows without one take those in turn.
+   * The color to draw it in: `#rrggbb`, or a name from {@link graphColors} such
+   * as `"blue"`. Without one, the color depends on the row's place in the list.
    */
   readonly color?: string;
   /**
-   * The name written beside it when rows are labeled.
-   * It's `f` for `f(x) = …` unless given, and otherwise A, B, C and so on.
+   * The name to write beside it, in images that label their rows (see
+   * {@link GraphImageOptions.labels}). By default, a function such as
+   * `f(x) = x^2` is labeled f, and other rows are A, B, C and so on.
    */
   readonly label?: string;
 }
 
-/** What {@link graphImage} makes an image of. */
+/**
+ * The options for {@link graphImage}: the math to draw, the part of the graph
+ * to show, and how it looks. Only `rows` is required.
+ */
 export interface GraphImageOptions {
   /**
-   * What to graph. Rows are read together, so one
-   * can define what another uses, as `a = 2` does for `y = a x`.
+   * The math to draw, such as `["y = x^2", "y < 3"]`. Each row is an equation,
+   * an inequality, a function, some points or a definition. Rows can use each
+   * other's definitions, so `"a = 2"` gives `a` its value in `"y = a x"`.
    */
   readonly rows: readonly (GraphMath | GraphRow)[];
   /**
-   * 2 for the plane, or 1 for a number line, which
-   * shows the solutions of rows in x. 2 unless given.
+   * Whether to draw a graph with an x-axis and a y-axis (`2`) or a number line
+   * (`1`). A number line shows the values of x that solve each row, such as
+   * `"x > 3"`. Defaults to `2`.
    */
   readonly dimension?: 1 | 2;
-  /** The ends of the x-axis. −10 to 10 unless given. */
+  /**
+   * Where the x-axis starts and ends, such as `[0, 5]` or `["-2pi", "2pi"]`. On
+   * a number line, it's where the line starts and ends. Defaults to −10 to 10.
+   */
   readonly x?: readonly [from: GraphNumber, to: GraphNumber];
-  /** The ends of the y-axis. −10 to 10 unless given. */
+  /**
+   * Where the y-axis starts and ends, such as `[0, 100]`. Defaults to −10 to
+   * 10.
+   */
   readonly y?: readonly [from: GraphNumber, to: GraphNumber];
   /**
-   * The space between grid lines along x. One written
-   * as text with π or a fraction, as `"pi/2"` is, has its numbers written so
-   * too. Chosen to suit the window unless given.
+   * The space between grid lines along the x-axis. By default, it's chosen to
+   * suit the size of the graph.
+   *
+   * If you write it as a string with π or a fraction in it, such as `"pi/2"` or
+   * `"1/4"`, the numbers along the axis are written that way too.
    */
   readonly xStep?: GraphNumber;
-  /** The space between grid lines along y, as `xStep` is. */
+  /**
+   * The space between grid lines along the y-axis. It works as `xStep` does.
+   */
   readonly yStep?: GraphNumber;
-  /** The image's width in pixels, from 120 to 2000. 480 unless given. */
+  /** The width of the image in pixels, from 120 to 2000. Defaults to 480. */
   readonly width?: number;
   /**
-   * The image's height in pixels, from 120 to 2000, for
-   * the plane. Unless given, a unit is as long up as across, except in a
-   * window so tall or wide that the graph would be a sliver.
+   * The height of the image in pixels, from 120 to 2000. By default, it's
+   * chosen so that one unit is the same length on both axes, and circles look
+   * round. If that would make the image very tall or very wide, the units
+   * differ instead. A number line's height is always chosen for you.
    */
   readonly height?: number;
-  /** Whether to draw grid lines. `true` unless given. */
+  /** Whether to draw grid lines. Defaults to `true`. */
   readonly grid?: boolean;
-  /** Whether to number the axes. `true` unless given. */
+  /** Whether to write the numbers along the axes. Defaults to `true`. */
   readonly numbers?: boolean;
   /**
-   * The names at the ends of the axes, `false` for
-   * none. `["x", "y"]` unless given.
+   * The names to write at the ends of the axes, such as `["t", "d"]` for time
+   * and distance, or `false` for none. They're only labels: write the math in x
+   * and y whatever you call them. Defaults to `["x", "y"]`.
    */
   readonly axisNames?: readonly [x: string, y: string] | false;
   /**
-   * Whether to use color. Without it, everything is
-   * black and gray, to print or photocopy. `true` unless given.
+   * Whether to use color. With `false`, everything is black and gray, for
+   * printing and photocopying. Defaults to `true`.
    */
   readonly color?: boolean;
   /**
-   * Whether to write each row's name beside it. Unless
-   * given, they're written when there's no color to tell rows apart by.
+   * Whether to write a name beside each row's curve, region or points, so that
+   * readers can tell them apart. By default, only a black and gray image with
+   * more than one of them has labels. To choose a row's name, set its `label`
+   * (see {@link GraphRow}).
    */
   readonly labels?: boolean;
   /**
-   * Whether the alt text says each row's equation. It
-   * doesn't unless asked, since that can give away the answer to a question
-   * about the graph.
+   * Whether the alt text says what the equations are. By default it only
+   * describes what the graph looks like, since saying the equation can give
+   * away the answer to a question about the graph.
    */
   readonly altEquations?: boolean;
   /**
-   * Alt text of your own, in place of the text
-   * written for the image.
+   * Alt text of your own, to use in place of the description written for you.
    */
   readonly alt?: string;
 }
 
-/** Why a row, or part of it, isn't in an image. */
+/**
+ * Explains why {@link graphImage} couldn't draw some of the math it was given,
+ * such as a row that uses a letter with no value. You'll find these in the
+ * `problems` of the image.
+ */
 export interface GraphProblem {
-  /** Which row, counting from 0. */
+  /** The index of the row in `rows`, counting from 0. */
   readonly row: number;
-  /** What's wrong, in a sentence to show to whoever wrote the row. */
+  /**
+   * What's wrong, such as "b isn't defined.", in a sentence you can show to
+   * whoever wrote the math.
+   */
   readonly message: string;
 }
 
-/** An image of a graph, from {@link graphImage}. */
+/**
+ * A finished picture of a graph, as {@link graphImage} returns it: the SVG, its
+ * alt text and size, and a list of anything that couldn't be drawn.
+ */
 export interface GraphImage {
   /**
-   * The image, as a whole SVG document. Its text is
-   * drawn as outlines, so it needs no fonts, and the alt text is in it.
+   * The image, as the text of an SVG file. Save it as a `.svg` file or put it
+   * straight into a page. It needs no fonts, since its text is drawn as shapes,
+   * and it already contains the alt text.
    */
   readonly svg: string;
-  /** What the image shows, in words. */
+  /**
+   * A description of the image in words, for people who can't see it. Use it as
+   * the `alt` of an `<img>`.
+   */
   readonly alt: string;
-  /** The image's width in pixels. */
+  /** The width of the image in pixels. */
   readonly width: number;
-  /** The image's height in pixels. */
+  /** The height of the image in pixels. */
   readonly height: number;
   /**
-   * What couldn't be graphed. The image shows the rest,
-   * so check that this is empty before using one nobody will look at.
+   * What couldn't be drawn, and why. It's empty if everything was. The image
+   * still shows the rest, so if nobody will look at the image before it's used,
+   * check that this is empty.
    */
   readonly problems: readonly GraphProblem[];
 }
@@ -248,20 +291,30 @@ function problemOf({ text, needs }: Message, dimension: 1 | 2): string {
 }
 
 /**
- * Makes a finished image of a graph, ready for a
- * worksheet, a test or a web page: an SVG, and alt text that says what it
- * shows. It needs no DOM, so it runs on a server too.
+ * Draws a graph of the math you give it, as an SVG image with alt text. Use it
+ * to make pictures for a worksheet, a test or a web page. It doesn't need a
+ * browser, so it also runs on a server.
  *
- * Rows can be equations, inequalities, functions, points, and definitions the
- * others use, as in a graphing calculator. Curves stop exactly at the edges
- * of the window, with open circles at holes and dashed lines at asymptotes.
+ * Give it `rows` of math, as on a graphing calculator: equations, inequalities,
+ * functions, points, and definitions such as `a = 2` that other rows can use.
+ * By default the graph shows −10 to 10 on both axes. Set `x` and `y` to show
+ * another part.
  *
- * It does its math before it returns, which can be slow for some. Run it in a
- * worker when the math comes from someone else.
+ * Details are drawn as in a textbook. Holes are open circles, asymptotes are
+ * dashed lines, and curves stop at the edges of the graph.
  *
- * @throws {RangeError} If an option makes no sense, such as a window that
- * ends before it starts. Math that can't be graphed doesn't throw: it's in
- * `problems`.
+ * If some of the math can't be drawn, the image shows the rest, and `problems`
+ * says what's missing and why. Some math takes a long time to work out, and
+ * nothing else can run in the meantime. If the math comes from your users, call
+ * this in a worker.
+ *
+ * @param options - What to draw, in `rows`, and how it looks. Only `rows` is
+ * required.
+ * @returns The image as SVG text, its alt text and size, and anything that
+ * couldn't be drawn.
+ *
+ * @throws {RangeError} If an option makes no sense, such as an x-axis that ends
+ * before it starts. Math that can't be drawn doesn't throw: it's in `problems`.
  *
  * @example
  * ```ts

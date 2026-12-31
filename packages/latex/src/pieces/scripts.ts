@@ -62,8 +62,14 @@ const scriptParselet: LatexParselet = defineLeafParselet({
 });
 
 /**
- * Subscripts and superscripts, written `x_{1}^{2}`. They read in either order,
- * and `x^23` puts only the 2 in the superscript.
+ * Lets {@link latex} convert exponents and subscripts, such as `x^{2}` and
+ * `x_{1}`. It's part of {@link defaultLatex}, so you need it only when you're
+ * choosing pieces yourself.
+ *
+ * `x_1^2` and `x^2_1` are the same. Without braces, only one character is
+ * raised or lowered, as in LaTeX, so `x^23` is x² followed by a 3. Two exponents
+ * in a row, as in `x^2^3`, are reported as a `doubleScript` issue, and so are
+ * two subscripts.
  */
 export const scriptsLatex = defineLatexPiece("scripts", () => ({
   parselets: [scriptParselet],

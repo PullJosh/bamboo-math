@@ -45,82 +45,116 @@ import { traceZeros } from "./trace.js";
 // are cut again along the boundaries, found by where a relation starts to
 // fail, as a solid's are.
 
-/** A place in the plane, from {@link compileRegion}: the values of the two variables, in order. */
+/**
+ * A `RegionPoint` is a place in the plane, as the values of the two variables,
+ * in the order you gave their names. For `x` and `y`, it's `[x, y]`. You get
+ * them from {@link compileRegion}.
+ */
 export type RegionPoint = readonly [number, number];
 
-/** An unbroken stretch of a region's boundary, from {@link compileRegion}. */
+/**
+ * A `RegionSide` is one unbroken part of the edge of a shaded area, such as the
+ * parabola along the edge of `y ≤ x²`. For an equation, it's part of the curve.
+ * You get them in the `sides` of a {@link RegionSample}.
+ */
 export interface RegionSide {
-  /** The places along it, to draw as one line. */
+  /** The points along the side, in order. Draw one line through them. */
   readonly line: readonly RegionPoint[];
   /**
-   * Whether the side is part of the region, as it is for
-   * `y ≤ x²` and isn't for `y < x²`.
+   * Whether the side is part of the area: `true` for `y ≤ x²` and `false` for
+   * `y < x²`. Graphs usually draw one that isn't as a dashed line. An equation's
+   * curve is always included.
    */
   readonly included: boolean;
 }
 
 /**
- * A stretch of a region's boundary that goes back and forth more often than
- * it's sampled, from {@link compileRegion}: the two ends of what it covers,
- * at each place along it.
+ * A `RegionBand` is an area to fill where the edge of a region waves too fast to
+ * draw as a line, as the edge of `y < cos(2^x)` does once `x` is large enough.
+ * You get them in the `bands` of a {@link RegionSample}.
+ *
+ * It's a list of pairs of points. Each pair is the two ends of the waves at one
+ * place, such as the lowest and highest. Fill between the line through the first
+ * points and the line through the second ones.
  */
 export type RegionBand = readonly (readonly [RegionPoint, RegionPoint])[];
 
 /**
- * A rectangle a region's boundary goes all through, from
- * {@link compileRegion}: the corners where both variables are least, and
- * greatest.
+ * A `RegionArea` is a rectangle to fill, where the lines of an equation such as
+ * `sin(x² + y²) = cos(xy)` are too close together to draw one by one. You get
+ * them in the `areas` of a {@link RegionSample}.
+ *
+ * It's a pair of opposite corners. The first has the lowest value of both
+ * variables, and the second has the highest.
  */
 export type RegionArea = Area;
 
 /**
- * A region sampled over a rectangle, ready to draw,
- * from the function {@link compileRegion} returns.
+ * A `RegionSample` holds everything you need to draw an inequality such as
+ * `y ≤ x²`, or the curve of an equation. You get one from the function that
+ * {@link compileRegion} returns.
+ *
+ * Fill the `triangles` to shade the area, and draw a line along each of the
+ * `sides`. For most graphs that's all there is. The other lists are for holes,
+ * asymptotes and edges that wave very fast, and are empty otherwise.
+ *
+ * Several of them are only for edges that could be solved for one variable, such
+ * as that of `y ≤ x²`. Edges found by sampling, such as those of `sin(xy) > 0`,
+ * don't have them.
  */
 export interface RegionSample {
-  /** Two numbers for each vertex: the values of the variables, in order. */
+  /**
+   * The vertices of the triangles, as two numbers each: the values of the two
+   * variables, in the order you gave their names. Vertex `n` starts at index
+   * `2 * n`.
+   */
   readonly positions: Float64Array;
   /**
-   * Three vertices for each triangle, by number. The
-   * triangles fill the region, and none overlap.
+   * The triangles to fill, as three vertex numbers each. Together they cover the
+   * whole area without overlapping. An equation usually has none.
    */
   readonly triangles: Uint32Array;
-  /** The region's boundary, but for where the rectangle cuts it off. */
+  /**
+   * The edges of the area, or the curve of an equation, to draw as lines. The
+   * edges where your ranges cut the area off aren't listed. What `≠` leaves out is
+   * a side too, one that isn't included.
+   */
   readonly sides: readonly RegionSide[];
   /**
-   * Where the boundary goes back and forth more often than it's sampled, as
-   * `y < cos(2^x)`'s does past some `x`. A boundary drawn with a line covers
-   * all of it, so each is to be filled. They can go past the rectangle. Only
-   * solved boundaries have them.
+   * Where an edge waves too fast for the samples to show, as that of
+   * `y < cos(2^x)` does once `x` is large enough. Fill each one. They can reach
+   * past your ranges. Only edges that were solved for one variable have these.
    */
   readonly bands: readonly RegionBand[];
   /**
-   * Where a boundary that isn't solved has lines closer together than a step
-   * or two, as `sin(x² + y²) = cos(xy)` does far out. They're to be filled,
-   * and half a line's width past them. It goes through every half step of
-   * each, and `sides` leaves these places out.
+   * Where lines are closer together than a step or two, as those of
+   * `sin(x² + y²) = cos(xy)` are far from the origin. Fill each one, going past it
+   * by half a line's width. `sides` leaves these places out. Edges that were
+   * solved for one variable have `bands` instead.
    */
   readonly areas: readonly RegionArea[];
   /**
-   * How the boundary's lines go in `areas`, if asked for, to draw them there as
-   * waves that can be seen.
+   * Which way the lines run in `areas`, for drawing them as stripes that are wide
+   * enough to see. It's here only if you asked for it and there are such areas.
    */
   readonly grain?: RegionGrain;
   /**
-   * Where a boundary stops or has a hole at a place that isn't in the region,
-   * as `y < √x`'s and `y < x²/x`'s do at `(0, 0)`. Only solved boundaries have
-   * them.
+   * Places where an edge stops or has a gap, and that aren't in the area, such as
+   * `(0, 0)` for `y < √x` or `y < x²/x`. Usually drawn as open circles. Apart from
+   * points that `≠` leaves out, only edges solved for one variable have these.
    */
   readonly holes: readonly RegionPoint[];
   /**
-   * Where a boundary stops at a place that's in the region, as `y ≤ √x`'s
-   * does at `(0, 0)`. Only solved boundaries have them, and not where two meet.
-   * For an equation, the solutions that stand apart from any line.
+   * Places where an edge stops, and that are in the area, such as `(0, 0)` for
+   * `y ≤ √x`. Usually drawn as filled dots. A corner where two edges meet isn't
+   * listed. These are also solutions that stand apart from everything else, such
+   * as the point where two equations both hold, or all of `x² + y² ≤ 0`.
    */
   readonly dots: readonly RegionPoint[];
   /**
-   * The asymptotes of its boundaries, each a line where
-   * `variable` has the value `at`. Only solved boundaries have them.
+   * Where to draw the asymptotes of the edges. Each is a straight line where
+   * `variable` has the value `at`: `{ variable: "x", at: 0 }` is the line `x = 0`.
+   * Only edges that were solved for one variable have these.
    */
   readonly asymptotes: readonly {
     readonly variable: string;
@@ -143,39 +177,67 @@ const empty: RegionSample = {
 };
 
 /**
- * Prepares the region where `condition` holds, in two
- * `variables`, for drawing, and returns a function that samples it over a
- * rectangle. Calling that function with `(ranges, step)` gives triangles that
- * fill the region and the lines along its sides, from samples at every
- * multiple of `step` in each variable's range, and at both ends.
+ * Turns an inequality such as `y ≤ x²` into a shaded area you can draw. It also
+ * draws the curve of an equation that isn't solved for `y`, such as
+ * `x³ + y³ = 3xy`.
  *
- * The condition can be an inequality, a chain such as `0 < y < x²`, a system,
- * or any of these combined with `and`, `or` and `not`.
+ * Call `compileRegion` once per condition. It returns a function that you call
+ * with the ranges that are in view and the distance between samples, as in
+ * `sample({ x: [-5, 5], y: [-5, 5] }, 0.1)`. Call that again whenever the view
+ * changes.
  *
- * It can also be a single equation, such as `y³ + y = x³ + x`, whose graph is
- * its sides alone, with nothing between them, unless it holds all over some
- * area, as `|x| = x` does. Nothing has to be solved for, so
- * this draws equations {@link solveFor} can't solve. The curve is found where
- * the two sides of the equation cross or touch between neighboring samples.
- * One that can be solved is better drawn with {@link compileCurve}, which
- * finds exactly where it starts, stops and breaks.
+ * You get back a {@link RegionSample}. Fill its `triangles` to shade the area,
+ * and draw a line along each of its `sides`. Each side says whether it's part of
+ * the area, so you can draw `≤` as a solid line and `<` as a dashed one.
  *
- * An inequality's boundaries are solved for when they can be, all for the same variable,
- * and drawn as {@link compileCurve} draws curves. Then even a part of the
- * region far narrower than `step` is found, as between `y = x²` and
- * `y = 1.001x²`. When they can't, as for `sin(xy) > 0`, they're found where
- * the condition starts to fail between two neighboring samples, so anything
+ * You can pass:
+ *
+ * - **An inequality**, such as `y ≤ x²`, or a chain such as `0 < y < x²`.
+ * - **Several conditions**, as a system or combined with `and`, `or` and `not`.
+ * - **An equation**. It usually has no area, so you get only `sides`, which are
+ *   its curve. If it holds over a whole area, as `|x| = x` does where `x ≥ 0`,
+ *   you get that area too.
+ * - **An equation with inequalities**, such as `y = x < 3`. You get the part of
+ *   the curve where the rest holds.
+ * - **Several equations** that all have to hold, such as `x = y = 2`. You get
+ *   the points where they meet, as `dots`.
+ *
+ * If you can write an equation as `y = …`, draw it with {@link compileCurve}
+ * instead, which finds exactly where the curve starts, stops and breaks.
+ *
+ * **How precise it is.** If the edges of an inequality's area can all be solved
+ * for the same variable, as `y ≤ x²` can for `y`, they're as exact as
+ * `compileCurve`'s. Even a sliver far narrower than `step` is found, such as the
+ * one between `y = x²` and `y = 1.001x²`. Otherwise, as for `sin(xy) > 0` and
+ * for equations, lines are found between neighboring samples, so anything
  * narrower than `step` can be missed.
  *
- * Solutions that are only dense, as those of `y < (−1)^x` are, fill nothing
- * and aren't part of the region: {@link denseBranches} finds those.
+ * **Lines too close to tell apart.** Far from the origin, the lines of
+ * `sin(x² + y²) = cos(xy)` are closer together than the samples. Those places
+ * are given as `areas` to fill. To show which way the lines run there, ask for
+ * `grain`.
  *
- * To make the samples closer in some places than others, `step` can instead
- * list the places to sample at along each variable, as `{ x: […], y: […] }`.
+ * **Scattered solutions.** Where a negative number is raised to a power that
+ * varies, as in `y < (−1)^x`, the solutions are scattered instead of filling an
+ * area, so they're left out. {@link compileDenseShare} helps you shade those.
  *
- * With `grain`, the sample also has which way the boundary's lines go where
- * they're too close together to see, and how evenly they're spaced, for waves
- * that are `long` from one to the next.
+ * @param condition - The inequality, equation or combination of them to draw,
+ *   such as `y ≤ x²`. Build it with functions such as `le` from
+ *   `@bamboo-math/structs`, or parse math that someone typed.
+ * @param scope - The values of any other symbols and functions in it, such as
+ *   `{ a: 2 }` for `y ≤ ax²`. Pass `{}` if there are none.
+ * @param variables - The names of the two variables, such as `["x", "y"]`. Their
+ *   order is the order of the coordinates you get back.
+ *
+ * @returns A function that takes three arguments:
+ *
+ * - `ranges`: the lowest and highest value of each variable, as in
+ *   `{ x: [-5, 5], y: [-5, 5] }`. It throws a `TypeError` if one is missing.
+ * - `step`: the distance between samples. The width of a pixel or two looks
+ *   smooth. For a grid that's finer in some places, list the places to sample at
+ *   for each variable instead, as in `{ x: [0, 1, 4], y: [0, 2, 4] }`.
+ * - `grain`: how to draw lines that are too close together to see. Optional, and
+ *   most graphs can leave it out. See {@link GrainOptions}.
  *
  * @example
  * ```ts
@@ -184,7 +246,13 @@ const empty: RegionSample = {
  *
  * const sample = compileRegion(le("y", power("x", 2)), {}, ["x", "y"]);
  * const { positions, triangles, sides } = sample({ x: [-5, 5], y: [-5, 5] }, 0.1);
- * // sides → one, along y = x², that's included
+ * sides.map((side) => side.included); // → [true], the parabola itself
+ *
+ * // The corners of the first triangle, each as x, y:
+ * [0, 1, 2].map((k) => {
+ *   const vertex = triangles[k]!;
+ *   return positions.slice(2 * vertex, 2 * vertex + 2);
+ * });
  * ```
  */
 export function compileRegion(

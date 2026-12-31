@@ -56,177 +56,257 @@ import {
 import { wrap } from "./wrap.js";
 
 /**
- * Options for {@link Transaction.insert}. Both
- * default to `false`; a key handler for typing sets both.
+ * Options for {@link Transaction.insert}, which matter when inserting what the
+ * user types. Leave them out for other edits.
  */
 export interface InsertOptions {
   /**
-   * Whether to treat the insert as typing, so it
-   * joins the current run of typing as one undo step. It only joins when the
-   * insert is the transaction's only edit and the selection is a caret.
+   * Whether this is typing, so that undo takes back several typed characters at
+   * once instead of one at a time. It only has an effect when nothing is
+   * selected and the insert is the transaction's only edit. Defaults to
+   * `false`.
    */
   mergeTyping?: boolean;
   /**
-   * Whether to check for a completed shorthand at
-   * the caret after the transaction ends. Replacing one is a separate undo
-   * step after the transaction's own.
+   * Whether to check if this completes a shorthand, such as the last letter of
+   * `sqrt`, and replace it with what it stands for. The replacement happens
+   * after the transaction, and undo takes it back separately. Defaults to
+   * `false`.
    */
   applyShorthands?: boolean;
 }
 
 // ADR 0018.
-/**
- * The user preferences as a transaction sees them,
- * including changes made earlier in the same transaction.
- */
+/** Reads and changes the user's preferences from inside a transaction. */
 export interface TransactionPreferences {
-  /** The value the input uses for a preference. */
+  /**
+   * Returns the current value of a preference, including a change made earlier
+   * in the same transaction.
+   */
   get<K extends PreferenceName>(name: K): Preferences[K];
   /**
-   * Changes a preference. The change isn't an edit
-   * and is never undone. It's written to the preference store after the
-   * transaction ends.
+   * Changes a preference. It's saved when the transaction ends, and undo
+   * doesn't take it back.
    *
-   * @throws If the input doesn't allow `value`.
+   * @throws If the input doesn't allow the value.
    */
   set<K extends PreferenceName>(name: K, value: Preferences[K]): void;
   /**
-   * The values the input allows for a preference,
-   * in the preference's own order, the default first, whatever order the
-   * input lists them in. For `verbosity` that's verbose, brief, superbrief.
+   * Returns the values the user can choose from, starting with the usual
+   * default. They're always in the same order, such as verbose, brief,
+   * superbrief, whatever order the app listed them in.
    */
   allowed<K extends PreferenceName>(name: K): readonly Preferences[K][];
 }
 
 // ADR 0019.
 /**
- * Everything one key press, pointer gesture or call
- * to `act` does to an input, built up from actions. A key handler receives
- * one as `tx`.
+ * A `Transaction` is how code edits the math in an input. You receive one,
+ * usually named `tx`, in {@link Input.act} and in a key handler made with
+ * {@link defineKeyHandler}. Call its methods to insert, delete, move the caret
+ * and so on.
  *
- * Each action changes a draft, and `state` always shows the draft, so a
- * later action builds on the earlier ones. Nothing is applied until the
- * transaction ends, and nothing at all if anything in it throws.
+ * Everything you do with one transaction happens together. Later calls build on
+ * earlier ones, but the input itself changes only when your function returns.
+ * The user can then undo it all in one step. If your function throws, nothing
+ * changes. A transaction can't be used after your function returns.
  *
- * A transaction that changes the contents is one undo step. One that only
- * moves the selection isn't an undo step, but ends a run of typing. One that
- * takes no action at all lets the key press pass to the next key handler.
+ * Many methods need to know where in the math to work:
  *
- * Every edit inside an input goes through a transaction's actions. Those
- * that return a `boolean` return `false`, and take no action, when the edit
- * isn't possible there.
+ * - The math is a list of items, called beads: characters, and structures such
+ *   as fractions. A list of beads is a strand.
+ * - A structure has slots, such as a numerator, and each holds a smaller
+ *   strand.
+ * - A path says which strand you mean. `[]` is the main line of math, and
+ *   `[{ bead: 0, slot: "numerator" }]` is the numerator of its first bead.
+ * - A gap is a place in a strand where the caret can go. Gap 0 is before the
+ *   first bead, gap 1 is after it, and so on.
+ *
+ * Methods that return a `boolean` return `false`, and do nothing, when the edit
+ * isn't possible there. In a key handler, a transaction in which nothing was
+ * done means the handler ignored the key, so the next handler gets to try it.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@bamboo-math/input/dom";
+ * import { bead, chars, fraction } from "@bamboo-math/strands";
+ *
+ * const input = createInput("#answer");
+ *
+ * // Puts x + 1/2 at the end of the math.
+ * input.act((tx) => {
+ *   tx.select({ path: [], gap: tx.state.root.length });
+ *   tx.insert(chars("x+"));
+ *   tx.insert([
+ *     bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+ *   ]);
+ * });
+ * ```
  */
 export interface Transaction {
   /**
-   * The draft: the state as the actions so far have
-   * left it.
+   * The math, selection and undo history, including what you've done so far in
+   * this transaction. `tx.state.root` is the math itself.
    */
   readonly state: InputState;
   /**
-   * What the draft's selection covers: a run of
-   * beads in one strand, or a block of slots of one bead. A caret is a strand
-   * range whose `start` and `end` are the same gap.
+   * What the user has selected, including what you've done so far. Check `kind`
+   * first. `"strand"` means neighboring beads in one strand, from gap `start`
+   * to gap `end`, which are equal when there's just a caret. `"slots"` means a
+   * block of slots in one structure, such as some of a matrix's cells.
    */
   readonly range: Range;
-  /** The input's config. */
+  /**
+   * All of the input's features combined, such as its bead types and grammar.
+   */
   readonly config: InputConfig;
-  /** The user preferences, to read or change. */
+  /**
+   * Reads or changes the settings that users choose for themselves, such as how
+   * much a screen reader says. For example, `tx.preferences.get("verbosity")`.
+   * See {@link Preferences} for the list.
+   */
   readonly preferences: TransactionPreferences;
   /**
-   * Whether the input speaks to a screen reader. A
-   * key handler that only reads aloud, such as a review command, should do
-   * nothing when it's `false`.
+   * Whether the input speaks to a screen reader. It's `true` for every input on
+   * a page. If a key handler only reads something aloud, it should do nothing
+   * when this is `false`.
    */
   readonly reading: boolean;
   /**
-   * The draft's contents parsed with the config's
-   * grammar, or `undefined` when the config has no grammar. Parsed the first
-   * time it's read, and again only if the contents change.
+   * What the math means, including what you've done so far. `parsed.result` is
+   * a struct, an object such as "x plus 1", or `undefined` when the math is
+   * incomplete. `parsed` itself is `undefined` only when the input has no
+   * grammar. The work is done when you read this, and again only if the math
+   * has changed.
    */
   readonly parsed: StructsParseResult | undefined;
   // Root ADR 0002.
   /**
-   * The structs context the input was given, if
-   * any, which says which names are functions.
+   * What the names in the math stand for, such as which are functions, as the
+   * app gave it to the input. `undefined` when it gave none.
    */
   readonly structsContext: Context | undefined;
   /**
-   * Inserts beads at the selection, replacing what
-   * it covers as `delete` does, and leaves a caret just after them.
+   * Inserts beads at the caret, or in place of what's selected, and leaves the
+   * caret just after them.
+   *
+   * @param beads - What to insert. For plain characters, use `chars("x+1")`
+   *   from `@bamboo-math/strands`. For a structure, use `bead`, such as
+   *   `[bead(fraction)]` for an empty fraction.
+   * @param options - Only needed when inserting what the user types.
    */
   insert(beads: readonly Bead[], options?: InsertOptions): void;
   /**
-   * Deletes what `range` covers, or what the
-   * selection covers if it's left out, and leaves a caret where the range
-   * started.
+   * Deletes what's selected, or the part of the math you give it, and leaves
+   * the caret there.
    *
-   * A strand range's beads are removed. A slot range's slots stay in place
-   * but are emptied, and the caret goes to the start of the first one.
+   * Neighboring beads are removed. For a block of slots, such as matrix cells,
+   * the slots stay but become empty, and the caret goes to the start of the
+   * first one.
+   *
+   * @param range - What to delete, in the form that {@link Transaction.range}
+   *   gives. Defaults to what's selected. If that's just a caret, nothing is
+   *   removed, but it still counts as an edit, so check for a selection first.
    */
   delete(range?: Range): void;
   /**
-   * Sets the selection. Given a bare position
-   * (`{ path, gap }`), it places a caret there.
+   * Moves the caret, or selects part of the math.
    *
-   * @throws If the anchor or head isn't a position in the contents.
+   * @param selection - For a caret, a position: the path to a strand and a gap
+   *   in it, such as `{ path: [], gap: 0 }` for the very start. To select
+   *   something, a {@link Selection}, with the positions where it begins
+   *   (`anchor`) and ends (`head`).
+   * @throws If a position isn't in the math.
    */
   select(selection: Selection | Position): void;
   /**
-   * Moves the selection as the key would, following
-   * the user's preferences. With `options.shift`, it extends the selection
-   * instead.
+   * Moves the caret as if the user had pressed an arrow key, Home or End,
+   * following their preferences. The math doesn't change.
    *
-   * The contents don't change. Left and Right on a selection that covers
-   * something collapse it to the start or end of its range, as in a text
-   * field.
+   * When something is selected, Left and Right move the caret to the start or
+   * end of it, as in a text field.
+   *
+   * @param key - The key to act like, such as `"ArrowLeft"`.
+   * @param options - Whether to act as if Shift is held.
+   * @param options.shift - Pass `true` to extend the selection instead of
+   *   moving the caret. Defaults to `false`.
    */
   move(key: MoveKey, options?: { shift?: boolean }): void;
   /**
-   * Wraps the beads a strand range covers in a new
-   * bead, as typing a bracket around a selection does.
+   * Puts existing beads inside a new structure, such as making what's selected
+   * the numerator of a fraction. The new structure takes their place.
    *
-   * The covered beads become the contents of `wrapper`'s slot named `slot`,
-   * and `wrapper` takes their place. The caret goes to the end of the slot
-   * named `caretIn`, which defaults to `slot`.
+   * @param range - The beads to put inside it, as a {@link StrandRange}. For
+   *   what's selected, use {@link Transaction.range} after checking that its
+   *   `kind` is `"strand"`.
+   * @param wrapper - The new structure, such as `bead(fraction)`.
+   * @param slot - The name of the slot that the beads go in, such as
+   *   `"numerator"`.
+   * @param caretIn - The name of the slot to put the caret in, at its end, such
+   *   as `"denominator"`. Defaults to `slot`.
+   * @throws If the structure has no slot named `slot` or `caretIn`. Slots in a
+   *   list or grid, such as matrix cells, can't be used.
    *
-   * @throws If `slot` or `caretIn` isn't a single slot of `wrapper`. Slot
-   *   arrays can't be used.
+   * @example
+   * ```ts
+   * import { createInput } from "@bamboo-math/input/dom";
+   * import { bead, fraction } from "@bamboo-math/strands";
+   *
+   * const input = createInput("#answer");
+   *
+   * input.act((tx) => {
+   *   const { range } = tx;
+   *   if (range.kind !== "strand" || range.start === range.end) return;
+   *   tx.wrap(range, bead(fraction), "numerator", "denominator");
+   * });
+   * ```
    */
   wrap(range: StrandRange, wrapper: Bead, slot: string, caretIn?: string): void;
   /**
-   * Replaces the bead at `index` in the strand at
-   * `path` with the contents of its present slots, one after another in
-   * reading order.
+   * Removes a structure but keeps what's in it. For example, unwrapping the
+   * fraction 1/2 leaves `12`. The contents of its slots go in its place, one
+   * after another, and the caret keeps its place among them.
    *
-   * The selection keeps its place in the contents, so a caret at the start of
-   * a slot ends up just before what that slot held.
-   *
+   * @param path - The path to the strand the structure is in. `[]` is the main
+   *   line of math.
+   * @param index - Which bead of that strand to unwrap, counting from 0.
    * @throws If there's no bead at `index`.
    */
   unwrap(path: readonly PathStep[], index: number): void;
   /**
-   * Adds an empty item, row or column to a slot
-   * array just after the one holding the slot at `slotPath`, and puts the
-   * caret at its start.
+   * Adds an empty row, column or item to a structure that can grow, such as a
+   * row to a matrix or a case to a piecewise function. It goes just after the
+   * one you point to, and the caret moves into it.
    *
-   * The caret goes to the new item's first slot in reading order. For a new
-   * grid row or column, it goes to the new cell in the same column or row as
-   * the slot at `slotPath`. Returns `false` if that slot isn't in a slot array
-   * that grows the way `growth` asks, or if the array already has as many
-   * items as its layout allows.
+   * In a new matrix row, the caret stays in the same column, and in a new
+   * column, the same row. Otherwise, it goes to the new item's first slot.
+   * Returns `false` if you don't point to a slot in something that can grow
+   * that way, or if it's already as large as it can be.
+   *
+   * @param slotPath - The path to any slot in the row, column or item to add
+   *   after. For where the caret is, use `tx.state.selection.head.path`.
+   * @param growth - What to add. A matrix can get rows and columns, and a
+   *   piecewise function can get items, which are its cases.
    */
   addSlotArrayItem(
     slotPath: readonly PathStep[],
     growth: SlotArrayGrowth,
   ): boolean;
   /**
-   * Removes the item, row or column of a slot array
-   * that holds the slot at `slotPath`, along with its contents.
+   * Removes a row, column or item, with everything in it, from a structure such
+   * as a matrix or a piecewise function.
    *
-   * The caret goes to the nearest remaining slot in `direction`, in reading
-   * order, at the end nearest the removed item, or beside the bead if there's
-   * none. Returns `false` if the slot isn't in a slot array with that kind of
-   * item, or if the array already has as few items as its layout allows.
+   * The caret goes to the nearest slot that's left in the direction you give,
+   * or beside the structure if there's none that way. Returns `false` if you
+   * don't point to a slot in that kind of row, column or item, or if the
+   * structure is already as small as it can be.
+   *
+   * @param slotPath - The path to any slot in the row, column or item to
+   *   remove. For where the caret is, use `tx.state.selection.head.path`.
+   * @param removal - What to remove. A matrix has rows and columns, and a
+   *   piecewise function has items, which are its cases.
+   * @param direction - Whether the caret goes to the slot before or the slot
+   *   after.
    */
   removeSlotArrayItem(
     slotPath: readonly PathStep[],
@@ -234,14 +314,24 @@ export interface Transaction {
     direction: EditDirection,
   ): boolean;
   /**
-   * Replaces the beads from gap `range.start` to
-   * gap `range.end` in the strand at `range.path` without moving the
-   * selection to them, as a drag or slider changing a number does.
+   * Replaces some beads with others, without moving the caret to them. Use it
+   * to change math that the user isn't editing, such as a number they're
+   * changing with a slider.
    *
-   * A selection end before the range stays where it is. One after the range,
-   * in the same strand or inside a later bead, shifts by the change in
-   * length. One inside the range moves to the end of the new beads.
+   * The caret and selection stay with the beads they're next to. If they're
+   * among the beads you replace, they move to the end of the new ones.
    *
+   * @param range - Which beads to replace: those from gap `start` to gap `end`
+   *   of the strand at `path`. When `start` and `end` are the same, the new
+   *   beads are inserted there.
+   * @param range.path - The path to the strand the beads are in. `[]` is the
+   *   main line of math.
+   * @param range.start - The gap before the first bead to replace, which is
+   *   that bead's index.
+   * @param range.end - The gap after the last bead to replace, which is one
+   *   more than that bead's index.
+   * @param beads - The beads to put there. For plain characters, use
+   *   `chars("10")` from `@bamboo-math/strands`.
    * @throws If `range.end` is before `range.start` or past the end of the
    *   strand.
    */
@@ -250,26 +340,37 @@ export interface Transaction {
     beads: readonly Bead[],
   ): void;
   /**
-   * Replaces the beads a parsed node was written
-   * with, so the contents mean the same with that node swapped for what
-   * `beads` mean on their own. It's for edits made by meaning rather than by
-   * typing, such as a drag that changes a number.
+   * Replaces one part of the math's meaning, such as a number, and adds
+   * brackets if they're needed to keep the rest meaning the same. For example,
+   * replacing the 2 in `2^x` with −3 gives `(−3)^x`, because `−3^x` would mean
+   * something else.
    *
-   * It tries these in order and keeps the first that parses to the intended
-   * struct, ignoring how things were written:
+   * Use this when you find the part to change in {@link Transaction.parsed}, as
+   * when dragging a number changes its value. If you know which beads to
+   * replace, use {@link Transaction.replaceRange}.
    *
-   * 1. With `options.flipOperator`, folding the replacement's sign into the
-   *    operator before the node.
+   * It tries these ways of writing the replacement, and keeps the first with
+   * the right meaning:
+   *
+   * 1. With `options.flipOperator`, combining its sign with the operator before
+   *    it.
    * 2. The beads as they are.
-   * 3. The beads in round brackets, so putting −3 in place of the 2 in `2^x`
-   *    gives `(−3)^x`, not `−3^x`.
+   * 3. The beads in round brackets.
    *
-   * When the node is already in brackets, only what's inside them is
-   * replaced. The selection keeps its place, as with `replaceRange`.
+   * If the part is already in brackets, only what's inside them is replaced.
+   * The caret keeps its place, as with {@link Transaction.replaceRange}.
    *
-   * Returns `false` when there's no node at `path` (a path in the parsed
-   * struct), the node's beads aren't all in one strand, `beads` don't parse on
-   * their own, or none of the ways of writing them parses as intended.
+   * It returns `false` when there's nothing at `path`, when the part wasn't
+   * typed as neighboring beads in one strand, when `beads` have no meaning on
+   * their own, or when no way of writing them has the right meaning.
+   *
+   * @param path - The way to the part in the parsed math, starting from
+   *   `parsed.result`. In `2+3+x`, `["args", 1]` is the 3. This isn't a path
+   *   through the beads, as other methods take.
+   * @param beads - What to put there, such as `chars("−3")` from
+   *   `@bamboo-math/strands`.
+   * @param options - Whether the operator before the part can change, and where
+   *   `path` starts.
    */
   replaceNode(
     path: readonly StructsPathStep[],
@@ -277,135 +378,160 @@ export interface Transaction {
     options?: ReplaceNodeOptions,
   ): boolean;
   /**
-   * Resizes a grid, such as a matrix's cells, by
-   * adding or removing rows and columns at the bottom and right, as dragging
-   * a matrix's resize handle does.
+   * Changes the number of rows and columns of a matrix or other grid. They're
+   * added or removed at the bottom and right, and new cells are empty. Cells
+   * that are removed lose what's in them.
    *
-   * `size` is rounded to whole numbers and kept within the grid's layout
-   * limits. New cells are empty. Removed cells are removed whatever they
-   * hold. The selection keeps its place, except that a position in a removed
-   * cell moves to the end of the nearest cell that's kept. Returns `false` if
-   * there's no grid at `grid`, or if it's already the requested size after
-   * rounding and limiting.
+   * If the caret is in a removed cell, it moves to the end of the nearest one
+   * that's left. Returns `false` if there's no grid there, or if it's already
+   * that size.
+   *
+   * @param grid - Which grid to resize.
+   * @param size - The new number of rows and columns. They're rounded to whole
+   *   numbers and kept within what the grid allows.
    */
   resizeGrid(grid: GridLocation, size: GridSize): boolean;
   /**
-   * Adds an empty optional slot to a bead and puts
-   * the caret in it.
+   * Adds a part that a structure can have but doesn't yet, such as a subscript
+   * beside an existing exponent. The new part is empty, and the caret goes in
+   * it.
    *
-   * `slotPath` is the path to the bead's strand followed by one step that
-   * names the bead and the slot. If the slot is already there, its contents
-   * stay and the caret moves to its end. Returns `false` when the bead's
-   * layout has no optional slot at that address.
+   * If the part is already there, it keeps what's in it and the caret moves to
+   * its end. Returns `false` when the structure can't have that part.
+   *
+   * @param slotPath - The path to the new slot: the path to the strand the
+   *   structure is in, then a step for the structure and the slot. For a
+   *   subscript on the second bead of the main line, that's
+   *   `[{ bead: 1, slot: "sub" }]`.
    */
   addOptionalSlot(slotPath: readonly PathStep[]): boolean;
   /**
-   * Removes the optional slot at `slotPath`, along
-   * with its contents.
+   * Removes a part that a structure doesn't need, such as a subscript, with
+   * everything in it.
    *
-   * The caret goes to the nearest remaining slot in `direction`, in reading
-   * order, at the end nearest the removed slot, or beside the bead if there's
-   * none. Returns `false` if there's no slot at `slotPath` or it isn't
-   * optional.
+   * The caret goes to the nearest slot that's left in the direction you give,
+   * or beside the structure if there's none that way. Returns `false` if
+   * there's no such slot, or if the structure can't do without it.
+   *
+   * @param slotPath - The path to the slot to remove, such as
+   *   `[{ bead: 1, slot: "sub" }]`.
+   * @param direction - Whether the caret goes to the slot before or the slot
+   *   after.
    */
   removeOptionalSlot(
     slotPath: readonly PathStep[],
     direction: EditDirection,
   ): boolean;
   /**
-   * Pastes clipboard content at the selection,
-   * preferring the input's own bead format, then LaTeX, then plain text.
-   * Returns `false`, taking no action, when there's nothing it can paste
-   * there.
+   * Pastes at the caret, or in place of what's selected. Returns `false`, and
+   * does nothing, when there's nothing in it that can be pasted there.
+   *
+   * Math copied from a Bamboo input keeps its exact structure. For anything
+   * else, the input's clipboard formats are tried in order, with plain text
+   * last, and the first that can read all of the text is used. Plain text that
+   * isn't math is inserted as its characters.
+   *
+   * @param clipboard - What to paste. In a key handler for pasting, use the key
+   *   press's `clipboard`.
    */
   paste(clipboard: ClipboardContent): boolean;
   /**
-   * Replaces the contents and selection outright,
-   * for an edit no other action covers, such as one specific to a custom
-   * bead type.
+   * Replaces all of the math and the selection with ones you've worked out
+   * yourself. Use it only when no other method makes the edit you need. Undo
+   * takes it back like any other edit.
+   *
+   * @param snapshot - The new math and selection.
+   * @throws If the selection isn't in the new math.
    */
   replace(snapshot: Snapshot): void;
   /**
-   * Takes back the latest undo step. Counts as an
-   * action even when there's nothing to undo, so the key press isn't passed
-   * on.
+   * Takes back the user's latest edit. In a key handler, this counts as
+   * handling the key even when there's nothing to undo.
    */
   undo(): void;
   /**
-   * Brings back what the latest undo took back.
-   * Counts as an action even when there's nothing to redo.
+   * Brings back what the latest undo took back. In a key handler, this counts
+   * as handling the key even when there's nothing to redo.
    */
   redo(): void;
   // ADR 0009.
   /**
-   * Puts content on the clipboard, or, if `content`
-   * is left out, what copying the selection gives: the covered beads, their
-   * LaTeX and their plain text. Returns `false`, taking no action, when
-   * `content` is left out and the selection is just a caret.
+   * Puts something on the clipboard. It works only in a key handler, while the
+   * user is copying or cutting. From other code, call {@link Input.copy}
+   * instead.
    *
-   * @throws Unless the key press is a copy or cut that came with the
-   *   clipboard. It always throws inside `act`.
+   * Returns `false`, and does nothing, when you leave out `content` and nothing
+   * is selected.
+   *
+   * @param content - What to put on the clipboard: text keyed by MIME type,
+   *   such as `{ "text/plain": "1/2" }`. Defaults to what copying normally
+   *   gives, which is the selected math's exact structure and its text in each
+   *   of the input's clipboard formats.
+   * @throws When the key press isn't a copy or cut, or didn't come with access
+   *   to the clipboard (its `clipboard` is missing). It always throws in
+   *   {@link Input.act}.
    */
   setClipboard(content?: ClipboardContent): boolean;
   /**
-   * Copies the text of a text mode in its format's other spelling, such as
-   * Braille ASCII for Nemeth: what's selected, or all of it. The input says
-   * whether it worked. In any other mode it does nothing.
+   * Copies the text the user is editing in another spelling, if its format has
+   * one. For example, Nemeth braille can be copied as Braille ASCII, for
+   * software that can't read Unicode braille. It copies the selected text, or
+   * all of it when nothing is selected, and the input announces whether it
+   * worked.
+   *
+   * It does nothing when the user is editing drawn math.
    */
   copyOtherSpelling(): void;
   /**
-   * Has the screen reader say `text` instead of the
-   * default announcement. Several announcements are said in order.
+   * Tells screen reader users something, in place of what the input would
+   * normally say about the edit. If you call it more than once, everything is
+   * said in order.
+   *
+   * @param text - What to say, such as "row added".
    */
   announce(text: string): void;
   // #76.
   /**
-   * Reads part of the draft aloud, at the user's
-   * verbosity, as the review commands do, and returns what a screen reader
-   * would say. It's not an action: pass the result to `announce`.
+   * Turns part of the math into the words a screen reader would say for it. It
+   * returns the words without saying them. To have them said, pass them to
+   * {@link Transaction.announce}.
    *
-   * - `"all"`: the whole contents.
-   * - `"position"`: where the selection's head is, the slots it's in from the
-   *   outside in, then the beads beside it, such as "fraction, denominator;
-   *   after x".
-   * - `"slot"`: the name and contents of the slot the selection is in, or the
-   *   whole bead whose slots a slot range covers.
-   * - `"selection"`: what the selection covers, or "nothing selected".
+   * @param part - Which part to read:
+   * - `"all"`: all of the math.
+   * - `"position"`: where the caret is, such as "fraction, denominator; after
+   *   x".
+   * - `"slot"`: the name and contents of the slot the caret is in, such as
+   *   "denominator, 2". When a block of slots is selected, it's the whole
+   *   structure they're in.
+   * - `"selection"`: what's selected, or "nothing selected".
    */
   readAloud(part: "all" | "position" | "slot" | "selection"): string;
   // ADR 0022.
   /**
-   * Opens the help screen after the transaction
-   * ends. It isn't an edit and has no default announcement.
+   * Opens the help screen, which lists the keyboard shortcuts and preferences,
+   * once the transaction ends.
    */
   showHelp(): void;
 }
 
-/**
- * What a transaction that took an action produced,
- * as plain data for the DOM layer to apply.
- */
+/** What an edit did, for you to apply. */
 export interface TransactionResult {
-  /**
-   * The new state, with the transaction recorded in
-   * its undo history.
-   */
+  /** The math, selection and undo history after the edit. */
   state: InputState;
   /**
-   * What to have the screen reader say, or
-   * `undefined` for nothing.
+   * What a screen reader should say about the edit, or `undefined` for nothing.
    */
   announcement?: string;
-  /**
-   * The user preferences the transaction changed,
-   * to write to their preference stores.
-   */
+  /** The preferences the edit changed, with their new values. */
   preferences?: Partial<Preferences>;
-  /** Content to put on the clipboard. */
+  /** What to put on the clipboard, as text keyed by MIME type. */
   clipboard?: ClipboardContent;
   /** `true` when the help screen should open. */
   showHelp?: true;
-  /** `true` when the text should be copied in its format's other spelling. */
+  /**
+   * `true` when the text the user is editing should be copied in its format's
+   * other spelling.
+   */
   copyOtherSpelling?: true;
 }
 

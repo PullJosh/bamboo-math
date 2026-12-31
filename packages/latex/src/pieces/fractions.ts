@@ -16,8 +16,13 @@ const fractionParselet: LatexParselet = defineLeafParselet({
 });
 
 /**
- * Fraction beads, written `\frac{x}{2}`. `\dfrac`, `\tfrac` and `\cfrac` read
- * as the same fraction, and so does `\frac12` as ½.
+ * Lets {@link latex} convert fractions, such as `\frac{x}{2}`. It's part of
+ * {@link defaultLatex}, so you need it only when you're choosing pieces
+ * yourself.
+ *
+ * `\dfrac`, `\tfrac` and `\cfrac` are accepted too, and so is the short form
+ * `\frac12` for ½. All of them become the same kind of fraction, which is
+ * written back as `\frac{…}{…}`.
  */
 export const fractionsLatex = defineLatexPiece("fractions", () => ({
   parselets: [fractionParselet],

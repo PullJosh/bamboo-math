@@ -55,14 +55,22 @@ export const limitShorthands: readonly Shorthand[] = [
 export const limitLimitKeyHandlers = emptyLimitKeyHandlers(limit.name);
 
 /**
- * The plugin that brings the limit bead type, the
- * `lim` shorthand that makes one, and Backspace and Delete that remove an
- * empty limit slot and keep the sign.
+ * Lets people type limits, such as the limit of 1/x as x approaches 0. Typing
+ * `lim` makes the word "lim" with a space below it for `x → 0`, and puts the
+ * caret there. (`->` types the arrow.)
  *
- * A limit is drawn as "lim" with its approach below it, and read as
- * MathSpeak does: "limit Underscript x right arrow 0 Endscripts". The default
- * grammar doesn't parse limits yet, so they have no meaning in the parsed
- * contents. Its styles are in `@bamboo-math/input/dom/limits.css`.
+ * **The default grammar can't parse limits yet.** They can be typed, drawn and
+ * read aloud, but an input that contains one doesn't get a parsed meaning, so
+ * you can't evaluate it.
+ *
+ * This plugin is included in `defaults()`. In your own list of plugins, also
+ * import its stylesheet, `@bamboo-math/input/dom/limits.css`.
+ *
+ * Backspace or Delete in the space below "lim", when it's empty, removes the
+ * space and keeps the word.
+ *
+ * Screen readers hear "limit Underscript x right arrow 0 Endscripts", the
+ * wording of MathSpeak, a standard for speaking math.
  */
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],

@@ -49,8 +49,8 @@ export function presentSlots(
 }
 
 /**
- * The direction an edit works in, as Backspace
- * (`"backward"`) and Delete (`"forward"`) do.
+ * `"backward"` is toward the start of the math, as with Backspace. `"forward"`
+ * is toward the end, as with Delete.
  */
 export type EditDirection = "backward" | "forward";
 

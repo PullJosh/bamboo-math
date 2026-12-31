@@ -174,41 +174,67 @@ export const fractionBead = defineBead({
   },
 });
 
-/** Options for the {@link fractions} plugin. */
+/**
+ * Changes how the `/` key makes fractions. These are the options of the
+ * {@link fractions} plugin. Pass them to it directly, or through the defaults,
+ * as in `defaults({ fractions: { … } })`.
+ */
 export interface FractionsOptions {
   /**
-   * Whether `/` makes a fraction. With `false`, `/`
-   * is typed as a character, and fractions can still be pasted or made by
-   * other key handlers.
+   * Whether pressing `/` makes a fraction. With `false`, `/` types a slash.
+   * Fractions can still get into the input in other ways, such as by pasting.
    *
    * @defaultValue `true`
    */
   slashKey?: boolean;
   /**
-   * What `/` takes into the numerator when only a
-   * caret is selected.
+   * Chooses how much of what's before the caret goes into the numerator when
+   * the user presses `/`. Most inputs can leave this out.
    *
-   * By default it takes the run of beads before the caret, back to the start
-   * of the strand, an operator or a bracket that's still open, and takes a
-   * pair of brackets whole. An operator is any the grammar reads between two
-   * operands, such as `+` or one of your own, unless it binds tighter than
-   * operands side by side, or any bead whose bead type gives it the role
-   * `"operator"`, such as `∑`. To change the default only in some places,
-   * return the rule's third argument, where the numerator starts by default,
-   * everywhere else.
+   * By default, `/` takes everything back to the nearest operator. After
+   * `2 + 3x`, it takes the `3x`. It takes a pair of brackets whole, so after
+   * `(1 + 2)` it takes all of that. It stops at a bracket that hasn't been
+   * closed yet.
+   *
+   * An operator here is any symbol that the input's grammar (its rules for
+   * understanding typed math) reads between two things, such as `+` or an
+   * operator of your own. One that binds tighter than multiplication written
+   * without a sign, as in `2x`, doesn't count. A structure defined with the
+   * role `"operator"`, such as ∑, also stops it.
+   *
+   * The rule isn't used when some math is selected. The selection becomes the
+   * numerator.
+   *
+   * @example
+   * ```ts
+   * import { defaults } from "@bamboo-math/input";
+   *
+   * // Take only the one character or structure before the caret.
+   * const plugins = [
+   *   defaults({
+   *     fractions: { numeratorRule: (_strand, gap) => Math.max(gap - 1, 0) },
+   *   }),
+   * ];
+   * ```
    */
   numeratorRule?: NumeratorRule;
 }
 
 /**
- * The plugin that brings the fraction bead type and
- * the `/` key that makes one.
+ * Lets people type fractions in a math input. Pressing `/` turns what's just
+ * before the caret into a numerator and moves the caret to the denominator, so
+ * typing `1/2` makes a fraction with 1 on top and 2 below. If some math is
+ * selected, that becomes the numerator.
  *
- * Fractions are read aloud as MathSpeak reads them, such as "StartFraction 1
- * Over x EndFraction". A small fraction of digits, a numerator from 1 to 9
- * over a denominator from 2 to 99, is read with an ordinal instead, such as
- * "three fifths". Its styles are in
+ * This plugin is included in `defaults()`. If you're building your own list of
+ * plugins instead, also import its stylesheet,
  * `@bamboo-math/input/dom/fractions.css`.
+ *
+ * Screen readers hear a simple fraction as ordinary words, such as "three
+ * fifths". Any other fraction has its start and end announced, as in
+ * "StartFraction 1 Over x EndFraction", which is how MathSpeak, a standard for
+ * speaking math, says it. A fraction is simple when its numerator is a number
+ * from 1 to 9 and its denominator a number from 2 to 99.
  *
  * @example
  * ```ts

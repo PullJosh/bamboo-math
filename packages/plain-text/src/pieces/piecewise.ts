@@ -56,8 +56,17 @@ const piecewiseParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * Piecewise beads, written `{(x, if x>=0),(-x, if x<0):}`, with the `if` only
- * where the bead has one. An `otherwise` is the last line's condition.
+ * Converts piecewise functions to and from plain text. A piecewise function is
+ * a list of values, each with the condition it's for. It's one of the pieces
+ * that make up {@link defaultPlainText}, which {@link plainText} uses by
+ * default, so you only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), piecewisePlainText()])`.
+ *
+ * Each case goes in parentheses, and `{` and `:}` go around them all, so
+ * `{(x, if x>=0),(-x, if x<0):}` is the absolute value of x. The word `if` is
+ * optional, but use it for every condition or for none. It's written only if
+ * the math has it. After at least one other case, the last condition can be the
+ * word `otherwise`.
  */
 export const piecewisePlainText = definePlainTextPiece("piecewise", () => ({
   parselets: [piecewiseParselet],

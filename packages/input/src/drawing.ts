@@ -19,15 +19,12 @@ import {
  */
 export type Part = ElementDescription | SlotMarker;
 
-/**
- * Where a narrower part sits across the width of a
- * stack or a column of cells.
- */
+/** `"start"` is the left side and `"end"` is the right. */
 export type Align = "start" | "center" | "end";
 
 /**
- * A mark's side: a start mark opens toward what follows it, as `(` does,
- * and an end mark toward what precedes it, as `)` does.
+ * `"start"` is an opening mark, like `(`. `"end"` is a closing one, like `)`,
+ * and is drawn as a mirror image.
  */
 export type Side = "start" | "end";
 
@@ -47,16 +44,28 @@ export type StackBaseline =
  * listed become attributes of the stack's element.
  */
 export interface StackOptions {
-  /** Where the stack's baseline is. */
+  /**
+   * Which part of the stack lines up with the text around it. Letters sit on a
+   * line called the baseline, so this decides how high the stack is. Use one
+   * of:
+   *
+   * - `"centered"`: the middle of the stack is level with a minus sign, as for
+   *   a matrix.
+   * - `{ index, at: "baseline" }`: the text in one of the parts lines up with
+   *   the text around the stack. `index` is the part's position in `parts`,
+   *   counting from 0. A ∑ with limits does this with the sign.
+   * - `{ index, at: "above" }` or `{ index, at: "below" }`: the top or bottom
+   *   edge of that part sits on the baseline.
+   */
   baseline: StackBaseline;
   /**
-   * How far to raise the stack above the baseline
-   * of the text around it, as a CSS length. A negative length lowers it.
+   * How far to move the stack up from there, as a CSS length such as `"0.5ex"`.
+   * A negative length moves it down. By default it isn't moved.
    */
   raise?: string;
   /**
-   * Where narrower parts sit across the stack.
-   * Defaults to `"center"`.
+   * Where to put parts that are narrower than the stack. Defaults to
+   * `"center"`.
    */
   align?: Align;
   [attribute: string]: unknown;
@@ -68,8 +77,9 @@ export interface StackOptions {
  */
 export interface BesideOptions {
   /**
-   * Set to `"centered"` to center the row of parts
-   * on the math axis. By default the parts sit on the baseline they share.
+   * Set this to `"centered"` to make the middle of the row level with a minus
+   * sign in the text around it. By default, the text in the parts lines up with
+   * the text around them.
    */
   baseline?: "centered";
   [attribute: string]: unknown;
@@ -80,18 +90,18 @@ export interface BesideOptions {
  * listed become attributes of the element.
  */
 export interface CellsOptions {
-  /** The number of cells in each row. */
+  /** How many cells go in each row. */
   columns: number;
   /**
-   * Where narrower parts sit in their column: one
-   * value for all columns, or an array with one per column. Defaults to
-   * `"center"`.
+   * Where cells that are narrower than their column go: `"start"`, `"center"`
+   * or `"end"`. Give one value for every column, or an array with one for each.
+   * Defaults to `"center"`.
    */
   align?: Align | readonly Align[];
   /**
-   * Where the grid's baseline is. `"centered"`, the
-   * default, centers the grid on the math axis. `"first-row-baseline"` uses
-   * the baseline of the first row.
+   * What lines up with the text around the grid. With `"centered"`, the
+   * default, the middle of the grid is level with a minus sign, as for a
+   * matrix. With `"first-row-baseline"`, the first row lines up with the text.
    */
   baseline?: "centered" | "first-row-baseline";
   [attribute: string]: unknown;
@@ -169,31 +179,36 @@ export type MarkCharacter = (typeof markCharacters)[number];
  */
 export interface MarkShape {
   /**
-   * A name for the shape. The mark gets the class
-   * `bamboo-mark-<name>`, and the CSS custom property
-   * `--bamboo-mark-<name>-size` overrides `size`.
+   * A name for the shape, such as `"bar"`. It gives the mark the class
+   * `bamboo-mark-<name>`, and lets people change its `size` in CSS with
+   * `--bamboo-mark-<name>-size`.
    */
   name: string;
   /**
-   * The character the shape stands for, so a font
-   * stylesheet can draw the math font's version instead. Leave it out for a
-   * mark that isn't a character, such as a fraction bar.
+   * The character this is a drawing of, such as `"("`, if it is one. When the
+   * page uses a math font, the font's own version is drawn instead of your
+   * shape. Leave it out for something that isn't a character, such as a
+   * fraction bar.
    */
   char?: string;
-  /** The SVG `viewBox` the path is drawn in. */
+  /**
+   * The area the path is drawn in, as an SVG `viewBox`, such as `"0 0 10 100"`.
+   */
   viewBox: string;
-  /** The SVG path data. */
+  /**
+   * The outline to draw, as SVG path data. Draw the opening version, upright,
+   * such as `(` and not `)`. It's flipped and turned for you where needed.
+   */
   path: string;
   /**
-   * The mark's thickness as a CSS length: its width
-   * when upright and its height when lying across a stack. Its length always
-   * stretches to fit.
+   * How thick the mark is, as a CSS length: how wide a bracket is, or how tall
+   * a line drawn across a stack is. The other direction always stretches to
+   * fit.
    */
   size: string;
   /**
-   * Whether to snap straight lines to whole pixels,
-   * as a CSS border is. Use it for shapes made of horizontal and vertical
-   * lines.
+   * Whether to line the shape up with whole pixels so its edges are sharp. Use
+   * it for shapes made of horizontal and vertical lines.
    */
   crisp?: boolean;
 }
@@ -204,11 +219,7 @@ export interface MarkShape {
  * mark's element.
  */
 export interface MarkOptions {
-  /**
-   * Which way the mark opens. `"start"`, the
-   * default, opens toward what follows it, as `(` does. `"end"` mirrors it to
-   * open toward what precedes it, as `)` does.
-   */
+  /** Which way the mark opens. Defaults to `"start"`. */
   side?: Side;
   [attribute: string]: unknown;
 }
@@ -219,9 +230,10 @@ export interface MarkOptions {
  */
 export interface CharacterMarkOptions {
   /**
-   * The shape to draw when the input has no
-   * built-in shape for the character and the math font doesn't draw it.
-   * Without one, the character is drawn as text at its normal size.
+   * Your own drawing, for a character that the input can't stretch by itself.
+   * It's used only if the input has no built-in shape for the character and the
+   * page's math font doesn't draw it. Without one, the character is drawn as
+   * plain text at its normal size.
    */
   shape?: MarkShape;
   [attribute: string]: unknown;
@@ -352,20 +364,35 @@ const builtInMarks: ReadonlyMap<string, { shape: MarkShape; side: Side }> =
 
 // ADR 0034.
 /**
- * Draws a mark named by a character, such as a
- * bracket, stretched to fill the space it's given.
+ * Draws a symbol that stretches to fit the math around it, such as a bracket
+ * that's as tall as the matrix inside it. Use it in the `render` function of
+ * {@link defineBead}, when you're drawing a new kind of notation.
  *
- * Beside other parts it stretches up and down; in a {@link stack} it lies
- * across. It's drawn by the first of these that can: the math font, if a
- * font stylesheet for the input draws the character; the input's built-in
- * shape for the character; `options.shape`; or the character as text, not
- * stretched. The characters with a built-in shape are `(` `)` `[` `]` `{`
- * `}` `⟨` `⟩` `|` `‖` and `√`.
+ * Put it in {@link beside} to have it stretch up and down next to the other
+ * parts, or in {@link stack} to have it lie across, like a brace over an
+ * expression.
+ *
+ * These characters stretch in any input: `(` `)` `[` `]` `{` `}` `⟨` `⟩` `|`
+ * `‖` and `√`. The math fonts that come with Bamboo can stretch more, such as
+ * `⌈`, `⏞` and `↑`. Any other character is drawn as plain text, at its normal
+ * size, unless you give a `shape` for it.
+ *
+ * To draw something that isn't a character, such as a fraction bar, pass a
+ * shape in place of the character.
+ *
+ * @param char - The character to draw, such as `"("`. Your editor suggests the
+ *   ones that can stretch, but any character is accepted.
+ * @param options - A fallback `shape`, and any HTML attributes for the mark,
+ *   such as `class`.
+ *
+ * @returns A description of the mark, to use as a part in {@link beside} or
+ *   {@link stack}.
  *
  * @example
  * ```ts
  * import { beside, mark, renderSlot } from "@bamboo-math/input";
  *
+ * // An absolute value, with bars as tall as what's inside.
  * beside([mark("|"), renderSlot("body"), mark("|")]);
  * ```
  */
@@ -374,14 +401,19 @@ export function mark(
   options?: CharacterMarkOptions,
 ): MarkDescription;
 /**
- * Draws a mark from a {@link MarkShape}, such as
- * a fraction bar, stretched to fill the space it's given. If the shape has a
- * `char`, a font stylesheet for the input can draw the math font's version
- * instead.
+ * Draws a mark from a shape of your own, such as a fraction bar. The shape is
+ * an SVG path that's stretched to fit.
+ *
+ * @param shape - What to draw.
+ * @param options - Which way the mark opens, and any HTML attributes for it,
+ *   such as `class`.
+ *
+ * @returns A description of the mark, to use as a part in {@link beside} or
+ *   {@link stack}.
  *
  * @example
  * ```ts
- * import { mark } from "@bamboo-math/input";
+ * import { mark, renderSlot, stack } from "@bamboo-math/input";
  *
  * const bar = {
  *   name: "bar",
@@ -390,7 +422,11 @@ export function mark(
  *   size: "var(--bamboo-mark-thickness)",
  *   crisp: true,
  * };
- * mark(bar);
+ *
+ * // A bar over an expression.
+ * stack([mark(bar), renderSlot("body")], {
+ *   baseline: { index: 1, at: "baseline" },
+ * });
  * ```
  */
 export function mark(shape: MarkShape, options?: MarkOptions): MarkDescription;
@@ -433,22 +469,36 @@ function charOf(shape: MarkShape, side: Side): string | undefined {
 // The layout helpers pick the CSS that puts the baseline where asked
 // (ADR 0025).
 /**
- * Stacks parts one above another, top first, as in
- * a fraction or a big operator with limits. Marks in the stack lie across
- * it.
+ * Draws things one above another, such as the top, bar and bottom of a
+ * fraction, or a ∑ with its limits. Use it in the `render` function of
+ * {@link defineBead}, when you're drawing a new kind of notation.
  *
- * @throws If `options.baseline` names a part index that doesn't exist.
+ * A {@link mark} in the stack is drawn lying across it, as wide as the stack.
+ *
+ * @param parts - What to stack, from top to bottom. Each one is a place to
+ *   type, made with {@link renderSlot}; an element, made with {@link h}; a
+ *   {@link mark}; or the result of another helper like this one.
+ * @param options - Which part lines up with the text around the stack, and how
+ *   the parts are aligned. Anything else you give becomes an HTML attribute,
+ *   such as `class`.
+ *
+ * @returns A description of the drawing, to return from `render` or use as a
+ *   part in another helper.
+ *
+ * @throws If `options.baseline` gives the `index` of a part that doesn't exist.
  *
  * @example
  * ```ts
  * import { mark, renderSlot, stack } from "@bamboo-math/input";
  *
+ * // An expression with a brace under it, and a small label below that.
  * stack(
  *   [
  *     renderSlot("upper"),
  *     mark("⏟"),
  *     renderSlot("lower", { size: "script" }),
  *   ],
+ *   // The expression lines up with the text around it.
  *   { baseline: { index: 0, at: "baseline" } },
  * );
  * ```
@@ -517,9 +567,29 @@ export function stack<const P extends readonly Part[]>(
 }
 
 /**
- * Puts parts side by side, left to right, on the
- * baseline they share. Marks among them stand upright and stretch to the
- * height of the tallest part.
+ * Draws things next to each other, from left to right, such as a matrix between
+ * its brackets. Use it in the `render` function of {@link defineBead}, when
+ * you're drawing a new kind of notation.
+ *
+ * The text in the parts lines up, as it would in a sentence. A {@link mark}
+ * among them, such as a bracket, stretches to be as tall as the tallest part.
+ *
+ * @param parts - What to draw, from left to right. Each one is a place to type,
+ *   made with {@link renderSlot}; an element, made with {@link h}; a
+ *   {@link mark}; or the result of another helper like this one.
+ * @param options - How the row lines up with the text around it. Anything else
+ *   you give becomes an HTML attribute, such as `class`.
+ *
+ * @returns A description of the drawing, to return from `render` or use as a
+ *   part in another helper.
+ *
+ * @example
+ * ```ts
+ * import { beside, mark, renderSlot } from "@bamboo-math/input";
+ *
+ * // Something in angle brackets, such as an average.
+ * beside([mark("⟨"), renderSlot("body"), mark("⟩")], { class: "average" });
+ * ```
  */
 export function beside<const P extends readonly Part[]>(
   parts: P,
@@ -538,15 +608,37 @@ export function beside<const P extends readonly Part[]>(
 }
 
 /**
- * Lays parts out in a grid with `options.columns`
- * cells in each row, filling each row left to right before starting the
- * next. The cells in a row share a baseline.
+ * Draws things in a grid, such as the entries of a matrix. Use it in the
+ * `render` function of {@link defineBead}, when you're drawing a new kind of
+ * notation.
  *
- * Each part gets its own cell, so an absent optional slot leaves an empty
- * cell rather than shifting the others.
+ * The grid is filled one row at a time, from left to right. Text in the same
+ * row lines up. If a part is a slot that's missing, its cell is left empty, and
+ * the others stay where they are.
  *
- * @throws If a part is a mark. Put marks around the grid with
- *   {@link beside} instead.
+ * @param parts - What goes in the cells, in order. Each one is a place to type,
+ *   made with {@link renderSlot}; an element, made with {@link h}; or the
+ *   result of another helper like this one. It can't be a {@link mark}.
+ * @param options - The number of columns, and how the cells are aligned.
+ *   Anything else you give becomes an HTML attribute, such as `class`.
+ *
+ * @returns A description of the drawing, to return from `render` or use as a
+ *   part in another helper.
+ *
+ * @throws If a part is a {@link mark}. To put brackets around the grid, use
+ *   {@link beside}.
+ *
+ * @example
+ * ```ts
+ * import { beside, cells, mark, renderSlot } from "@bamboo-math/input";
+ *
+ * // Two entries, one above the other, in brackets.
+ * beside([
+ *   mark("["),
+ *   cells([renderSlot("top"), renderSlot("bottom")], { columns: 1 }),
+ *   mark("]"),
+ * ]);
+ * ```
  */
 export function cells<const P extends readonly CellPart[]>(
   parts: P,

@@ -13,11 +13,10 @@ import {
 // `data-bamboo-<name>`, and CSS draws them.
 
 /**
- * The attributes a semantic style sets, by name.
- * Each is set on the beads' elements as `data-bamboo-<name>`.
- *
- * `true` sets the attribute with no value. A string or number sets it to
- * that value. `false` and `undefined` leave it off.
+ * Each name gets `data-bamboo-` in front of it on the page, so
+ * `{ number: true }` becomes `data-bamboo-number`. A string or number becomes
+ * the attribute's value, `true` adds the attribute with no value, and `false`
+ * or `undefined` leaves it off.
  */
 export type SemanticAttributes = Readonly<
   Record<string, boolean | string | number | undefined>
@@ -25,17 +24,41 @@ export type SemanticAttributes = Readonly<
 
 // ADR 0035.
 /**
- * Attributes a styler sets on some beads, which the
- * plugin's CSS uses to draw them, such as an upright function name.
+ * Puts attributes on part of the math in an input, so that your CSS can style
+ * it. For example, a plugin can find every number and mark it with an
+ * attribute, and a stylesheet can then color the numbers.
+ *
+ * Return a list of these from the `semanticStyles` function of a plugin made
+ * with {@link definePlugin}. The styles only add attributes. How they look is
+ * up to your CSS.
+ *
+ * @example
+ * ```ts
+ * import { definePlugin } from "@bamboo-math/input";
+ *
+ * // Marks every number. In your CSS:
+ * // [data-bamboo-number] { color: blue }
+ * const numbers = definePlugin("acme/numbers", () => ({
+ *   semanticStyles: ({ parsed }) =>
+ *     (parsed?.nodes("rational") ?? []).map((number) => ({
+ *       at: number,
+ *       attributes: { number: true },
+ *     })),
+ * }));
+ * ```
  */
 export interface SemanticStyle {
   /**
-   * The beads to style: a run of beads, or one of a
-   * parsed node's bead groups (`own` or `brackets`), whose beads needn't be
-   * next to each other.
+   * Which part of the math to mark. Usually it's a piece of the parsed math, as
+   * in the example. See {@link BeadRun} for the other ways to give a run of
+   * neighboring characters.
+   *
+   * To mark only the characters that belong to a piece itself, and not to the
+   * pieces inside it, give its `own`, which for `a + b` is just the `+`. Its
+   * `brackets` are the brackets around it.
    */
   at: BeadRun | BeadGroup;
-  /** The attributes to set on those beads. */
+  /** The attributes to add, by name. */
   attributes: SemanticAttributes;
 }
 

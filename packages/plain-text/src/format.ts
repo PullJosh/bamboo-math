@@ -6,23 +6,49 @@ import {
 } from "@bamboo-math/strands";
 import { tokenizePlainText } from "./tokens.js";
 
-/** What a plain text writer returns, and what its `write` returns for a slot. */
+/**
+ * A `PlainTextPart` is some math written as plain text, along with whether it
+ * needs parentheses when something is beside it. When you write your own
+ * notation with {@link definePlainTextPiece}, it's what your writer returns,
+ * and what `write` gives you for the math inside.
+ */
 export interface PlainTextPart {
-  /** The plain text, in AsciiMath's spellings where it has one. */
+  /**
+   * The text itself. The built-in notation uses the spellings of AsciiMath, a
+   * common way of typing math, such as `sqrt(x)`.
+   */
   readonly text: string;
   /**
-   * Whether nothing written beside the text can split it. `12.5`, `x`, `pi`,
-   * `(x+1)` and `sqrt(x+1)` are closed; `2x`, `1/2` and `x+1` are not. A bead
-   * that isn't closed is put in parentheses where it would run into what's
-   * beside it.
+   * Whether the text stays in one piece when other math is written right beside
+   * it. For example, `1/2` isn't closed, because `x` after it gives `1/2x`,
+   * where it's no longer clear what's in the fraction. So it's put in
+   * parentheses there: `(1/2)x`.
+   *
+   * `12.5`, `x`, `pi`, `(x+1)` and `sqrt(x+1)` are closed. `2x`, `1/2` and
+   * `x+1` aren't. If your notation ends with a closing bracket, as `bar(x)`
+   * does, it's closed.
    */
   readonly closed: boolean;
 }
 
 /**
- * The text of a written slot, in parentheses unless it's closed. Use it in a
- * writer for a slot that must read as one unit, such as a fraction's
- * numerator. Empty text becomes `()`.
+ * Puts parentheses around written math if it needs them to stay in one piece.
+ * `x+1` becomes `(x+1)`, and `x` stays `x`. Use it when you write your own
+ * notation as plain text, for a part that has to be read as one unit, as the
+ * top of a fraction does.
+ *
+ * If there's no text at all, it returns `()`.
+ *
+ * @param written The written math, which is what `write` returned for a part of
+ *   your structure.
+ *
+ * @example
+ * ```ts
+ * import { grouped } from "@bamboo-math/plain-text";
+ *
+ * grouped({ text: "x+1", closed: false }); // → "(x+1)"
+ * grouped({ text: "x", closed: true }); // → "x"
+ * ```
  */
 export function grouped(written: PlainTextPart): string {
   return written.closed && written.text !== ""
@@ -47,13 +73,30 @@ export const plainTextFormat = defineFormat("plainText", {
 });
 
 /**
- * Defines a piece of plain text, with the parselets that read a construct into
- * beads and the writers that write its beads back, and returns the piece's
- * factory. Call the factory to make the piece, even when it takes no options.
+ * Teaches the plain text format a new kind of notation. Use it when you've made
+ * a type of math structure of your own, such as a bar over an expression, and
+ * want people to be able to type it as text, copy it and paste it. The notation
+ * Bamboo has built in is already covered by {@link defaultPlainText}.
  *
- * A word its parselets read, such as `bar`, goes in `words`, so that it's found
- * among other letters: `"alone"` finds it only where the whole run of letters
- * is the word, and `"anywhere"` inside a run too, as in `2xbar(y)`.
+ * Give it a name and a function that returns what the piece adds:
+ *
+ * - `parselets` are the rules that turn text into your structure.
+ * - `words` are the words those rules look for, such as `bar`. Without this,
+ *   `bar` is only three letters. `"alone"` finds the word only when no other
+ *   letters touch it. `"anywhere"` also finds it among other letters, as in
+ *   `2xbar(y)`.
+ * - `writers` turn your structure back into text, with one function for each
+ *   bead type. A bead is one item in a line of typed math, such as a character
+ *   or a whole fraction, and its type is what kind of item it is.
+ *
+ * You get back a function that makes the piece. Call it, even if it takes no
+ * options, and give the result to {@link plainText}.
+ *
+ * A rule looks for words and symbols with {@link isWord} and {@link isSymbol},
+ * and reads the math after them with {@link parseOperand} or
+ * {@link parseArguments}. A writer returns a {@link PlainTextPart}. It doesn't
+ * need to put parentheses around the whole structure, since the format adds
+ * them where they're needed.
  *
  * @example
  * ```ts
@@ -95,15 +138,73 @@ export const plainTextFormat = defineFormat("plainText", {
 export const definePlainTextPiece = plainTextFormat.definePiece;
 
 /**
- * Defines a piece of plain text made of other pieces, in the order they're
- * listed. Its options have one key per piece: `false` leaves that piece out,
- * and anything else is passed to the piece's factory.
+ * Bundles several kinds of plain text notation into one, so people can add them
+ * all at once and turn off the ones they don't want. {@link defaultPlainText}
+ * is made this way. Use it if you share a set of notation of your own.
+ *
+ * Give it a name and a list of the functions that make the pieces, without
+ * calling them. If two pieces handle the same notation, the one later in the
+ * list wins.
+ *
+ * You get back a function that makes the bundle. Its options have a key for
+ * each piece, by the piece's name: `false` leaves that piece out, and an object
+ * is passed on to the piece as its options.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   definePlainTextPreset,
+ *   fractionsPlainText,
+ *   groupsPlainText,
+ *   plainText,
+ *   symbolsPlainText,
+ * } from "@bamboo-math/plain-text";
+ *
+ * const basics = definePlainTextPreset("basics", [
+ *   symbolsPlainText,
+ *   groupsPlainText,
+ *   fractionsPlainText,
+ * ]);
+ *
+ * const everything = plainText([basics()]);
+ * const noFractions = plainText([basics({ fractions: false })]);
+ * ```
  */
 export const definePlainTextPreset = plainTextFormat.definePreset;
 
 /**
- * Defines a plain text writer for the beads of one bead type, so that the
- * bead's properties and the slots it writes are checked against the type.
+ * Helps TypeScript check a function that writes one kind of math structure as
+ * plain text. The function works the same without it, but with it a misspelled
+ * property or slot is a type error. A slot is a place inside a structure that
+ * holds more math, such as a numerator.
+ *
+ * Pass the bead type, which says what kind of structure it is, and your
+ * function. Your function gets the bead to write and a `write` function that
+ * writes one of its slots, and returns a {@link PlainTextPart}. Put the result
+ * in the `writers` of {@link definePlainTextPiece}, under the bead type's name.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   definePlainTextPiece,
+ *   definePlainTextWriter,
+ * } from "@bamboo-math/plain-text";
+ * import { defineBeadType, row, slot } from "@bamboo-math/strands";
+ *
+ * const overline = defineBeadType({
+ *   name: "overline",
+ *   layout: row(slot("body")),
+ * });
+ *
+ * const overlinePlainText = definePlainTextPiece("overline", () => ({
+ *   writers: {
+ *     overline: definePlainTextWriter(overline, (_, write) => ({
+ *       text: `bar(${write("body").text})`, // write("boddy") would be a type error
+ *       closed: true,
+ *     })),
+ *   },
+ * }));
+ * ```
  */
 export const definePlainTextWriter = plainTextFormat.defineWriter;
 

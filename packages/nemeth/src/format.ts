@@ -13,11 +13,21 @@ import {
 import { textOf, type NemethPart, type NemethText } from "./parts.js";
 import { comparisons, letters, plainSymbols } from "./table.js";
 
-/** What a Nemeth writer can say about a slot it writes. */
+/**
+ * These are the options you can pass when you write part of a structure as
+ * Nemeth braille. A writer made with {@link defineNemethWriter} gets a `write`
+ * function for the math inside its structure, and they're that function's
+ * second argument. Most writers don't need any.
+ */
 export interface NemethSlotOptions {
   /**
-   * Whether the slot ends where the next row of a grid with no closing brace
-   * starts, so that a grid at the end of the slot needs one.
+   * Set this to `true` for math that can come right before the next entry or
+   * row of something, as an entry of a matrix does.
+   *
+   * A system of equations or a piecewise function starts each row with a large
+   * brace, and usually has no closing one. At the end of a row of something
+   * else, it needs the closing brace, or the next row would look like more of
+   * it. This adds it. Defaults to `false`.
    */
   readonly beforeRow?: boolean;
 }
@@ -43,26 +53,39 @@ export const nemethFormat = defineFormat("nemeth", {
 const separator: NemethText = [{ kind: "comma", inList: true }];
 
 /**
- * Defines a piece of Nemeth, with the parselets that read a construct into
- * beads and the writers that write its beads back, and returns the piece's
- * factory. Call the factory to make the piece, even when it takes no options.
+ * Teaches the Nemeth braille format a new kind of notation. Use it when you've
+ * made a type of math structure of your own, such as a bar over an expression,
+ * and want it to work in braille. The notation Bamboo has built in is already
+ * covered by {@link defaultNemeth}.
  *
- * Parselets read braille cells, each a token whose `value` is Braille ASCII.
- * Writers return a list of {@link NemethPart}s: Braille ASCII cells, and what
- * `write` returns for the bead's slots. They leave out everything that depends
- * on what's around the bead, such as the return to the baseline after a
- * script, which the format adds.
+ * Give it a name and a function that returns what the piece adds:
+ *
+ * - `parselets` are the rules that turn braille into your structure.
+ * - `writers` turn your structure back into braille, with one function for each
+ *   bead type. A bead is one item in a line of typed math, such as a character
+ *   or a whole fraction, and its type is what kind of item it is.
+ *
+ * You get back a function that makes the piece. Call it, even if it takes no
+ * options, and give the result to {@link nemeth}.
+ *
+ * Both halves work in Braille ASCII, which spells each braille cell as a
+ * keyboard character, such as `?` for ⠹. A rule looks for cells with helpers
+ * such as `take`, and reads the math inside with {@link parseNemethSlot}. A
+ * writer returns a list of {@link NemethPart}s: cells, along with whatever
+ * `write` returns for the math inside. Leave out anything that depends on
+ * what's around your structure, such as the cell that ends a superscript. The
+ * format adds it.
  *
  * @example
  * ```ts
- * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { take } from "@bamboo-math/braille";
  * import {
  *   defaultNemeth,
  *   defineNemethPiece,
  *   nemeth,
  *   parseNemethSlot,
  * } from "@bamboo-math/nemeth";
- * import { take } from "@bamboo-math/braille";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
  * import { bead, defineBeadType, row, slot } from "@bamboo-math/strands";
  *
  * const overline = defineBeadType({
@@ -92,15 +115,72 @@ const separator: NemethText = [{ kind: "comma", inList: true }];
 export const defineNemethPiece = nemethFormat.definePiece;
 
 /**
- * Defines a piece of Nemeth made of other pieces, in the order they're listed.
- * Its options have one key per piece: `false` leaves that piece out, and
- * anything else is passed to the piece's factory.
+ * Bundles several kinds of Nemeth braille notation into one, so people can add
+ * them all at once and turn off the ones they don't want. {@link defaultNemeth}
+ * is made this way. Use it if you share a set of notation of your own.
+ *
+ * Give it a name and a list of the functions that make the pieces, without
+ * calling them. If two pieces handle the same notation, the one later in the
+ * list wins.
+ *
+ * You get back a function that makes the bundle. Its options have a key for
+ * each piece, by the piece's name: `false` leaves that piece out, and an object
+ * is passed on to the piece as its options.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineNemethPreset,
+ *   fractionsNemeth,
+ *   nemeth,
+ *   scriptsNemeth,
+ *   symbolsNemeth,
+ * } from "@bamboo-math/nemeth";
+ *
+ * const basics = defineNemethPreset("basics", [
+ *   symbolsNemeth,
+ *   fractionsNemeth,
+ *   scriptsNemeth,
+ * ]);
+ *
+ * const everything = nemeth([basics()]);
+ * const noFractions = nemeth([basics({ fractions: false })]);
+ * ```
  */
 export const defineNemethPreset = nemethFormat.definePreset;
 
 /**
- * Defines a Nemeth writer for the beads of one bead type, so that the bead's
- * properties and the slots it writes are checked against the type.
+ * Helps TypeScript check a function that writes one kind of math structure as
+ * Nemeth braille. The function works the same without it, but with it a
+ * misspelled property or slot is a type error. A slot is a place inside a
+ * structure that holds more math, such as a numerator.
+ *
+ * Pass the bead type, which says what kind of structure it is, and your
+ * function. Your function gets the bead to write and a `write` function that
+ * writes one of its slots, and returns a list of {@link NemethPart}s. Put the
+ * result in the `writers` of {@link defineNemethPiece}, under the bead type's
+ * name.
+ *
+ * @example
+ * ```ts
+ * import { defineNemethPiece, defineNemethWriter } from "@bamboo-math/nemeth";
+ * import { defineBeadType, row, slot } from "@bamboo-math/strands";
+ *
+ * const overline = defineBeadType({
+ *   name: "overline",
+ *   layout: row(slot("body")),
+ * });
+ *
+ * const overlineNemeth = defineNemethPiece("overline", () => ({
+ *   writers: {
+ *     overline: defineNemethWriter(overline, (_, write) => [
+ *       '"',
+ *       ...write("body"), // write("boddy") would be a type error
+ *       "<:]",
+ *     ]),
+ *   },
+ * }));
+ * ```
  */
 export const defineNemethWriter = nemethFormat.defineWriter;
 

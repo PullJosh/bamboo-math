@@ -160,9 +160,17 @@ const characterParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * Char beads: letters, numbers, operators and the words for one character, in
- * AsciiMath's spellings, so `pi` is π and `<=` is ≤. A Greek letter is read
- * only where its name stands alone, so `pix` is three letters.
+ * Converts single characters to and from plain text. Those are letters, digits
+ * and operators, along with words that stand for one character, such as `pi`
+ * for π. It's part of {@link defaultPlainText}, which {@link plainText} uses by
+ * default. If you choose the pieces yourself, always include this one, since
+ * nothing can be read without it, and list it first so that the others can
+ * handle their own notation.
+ *
+ * Characters that aren't on a keyboard have the spellings of AsciiMath, a
+ * common way of typing math: `<=` is ≤, `!=` is ≠, `->` is →, `+-` is ± and
+ * `oo` is ∞. Greek letters are their names. A name has to stand apart from
+ * other letters, so `pi` is π and `pix` is three letters.
  */
 export const symbolsPlainText = definePlainTextPiece("symbols", () => ({
   parselets: [

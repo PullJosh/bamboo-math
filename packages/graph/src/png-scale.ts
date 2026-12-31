@@ -20,13 +20,18 @@ function crc(bytes: Uint8Array): number {
 const perMeter = 96 / 0.0254;
 
 /**
- * Marks a PNG as having `scale` pixels for each
- * one it should look like it has, so that documents show it at the size it
- * was made for. Use it on a PNG drawn larger to print sharply.
+ * Tells a PNG file what size it's meant to be shown at, for one that has extra
+ * pixels to look sharp. Without this, pasting a PNG drawn at 3 times its size
+ * into a document shows it 3 times too large.
  *
- * @param png - The PNG file's bytes, which are left as they are.
- * @param scale - How many of its pixels there are to each one it's shown as.
- * @returns The marked PNG file's bytes.
+ * Use it when you make a PNG from a graph in the browser, with a canvas. In
+ * Node, `svgToPng` makes the PNG and does this for you.
+ *
+ * @param png - The bytes of the PNG file. They aren't changed.
+ * @param scale - How many times larger than its intended size the PNG was
+ * drawn, such as `3`.
+ * @returns The bytes of a new PNG file, with the same picture and the size
+ * added.
  *
  * @example
  * ```ts

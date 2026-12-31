@@ -26,9 +26,9 @@ import { defineUnclaimedBeadParselet } from "./syntax/unsupported-bead/parse.js"
  */
 export interface GrammarNames {
   /**
-   * Multi-letter symbols, such as `"cost"`, that
-   * are read as one symbol instead of a product of letters. A symbol wins
-   * over a function of the same name.
+   * Variable names with more than one letter, such as `"cost"`. If a function
+   * has the same name, the variable wins, unless the function requires
+   * parentheses and is followed by them.
    */
   readonly symbols: readonly string[];
 }
@@ -40,49 +40,69 @@ export interface GrammarNames {
  */
 export interface GrammarPieceContents {
   /**
-   * The piece's parselets. Within a piece, one
-   * listed earlier is tried before one listed later. A parselet marked
-   * `fallback` is tried only after every parselet in the grammar that isn't.
+   * The piece's parsing rules, called parselets. The parser tries them in this
+   * order. A rule marked `fallback: true` waits until every other rule in the
+   * whole grammar, from any piece, has been tried.
    */
   parselets?: readonly WithFallback<StructsParselet>[];
   /**
-   * The piece's writers, which write the structs
-   * its parselets read back out as beads, for {@link writeStrand}. Within a
-   * piece, one listed earlier is tried before one listed later.
+   * Rules for the opposite direction: they turn parsed math back into what a
+   * person would type, for {@link writeStrand}. They're tried in this order.
+   * Leave them out if you only need to parse.
    */
   writers?: readonly StructsWriter[];
-  /** Names the piece's parselets find in runs of letters. */
+  /**
+   * Extra names the piece recognizes in runs of letters. Listing them here
+   * doesn't make the parser recognize them. It lets other code, such as an
+   * input's screen reader, treat the same letters as one name.
+   */
   names?: Partial<GrammarNames>;
   /**
-   * The names of the bead types the piece's
-   * parselets read, such as `"fraction"`. When no piece in the grammar
-   * claims a bead's type, the parse reports the bead as `unsupported`. Char
-   * beads don't need claiming.
+   * The kinds of bead that the piece's parselets handle, such as `"fraction"`.
+   * If no piece in the grammar lists a bead's type, the parser reports that
+   * bead as an `unsupported` issue. You don't need to list plain characters.
    */
   beadTypes?: readonly string[];
 }
 
 /**
- * A named bundle of parselets for one way of
- * writing something, such as numbers or brackets, ready to be combined into
- * a grammar by {@link resolveGrammar}. Make one by calling a factory from
- * {@link defineGrammarPiece} or {@link defineGrammarPreset}, such as
- * `fractionsGrammar()`. A preset's own contents are empty; it brings only
- * its `pieces`.
+ * Holds the rules for one kind of notation, such as fractions or brackets. You
+ * combine several pieces into a complete grammar with {@link resolveGrammar},
+ * or pass a list of them to a math input as its `grammar`.
+ *
+ * You rarely write one by hand. Call a function that makes one, such as
+ * {@link defaultGrammar} or {@link fractionsGrammar}, or define your own with
+ * {@link defineGrammarPiece}.
+ *
+ * A piece can also be a preset, which is a bundle of other pieces, as
+ * `defaultGrammar()` is. A preset has only a `name` and `pieces`, and no rules
+ * of its own.
  */
 export interface GrammarPiece<
   Name extends string = string,
 > extends GrammarPieceContents {
-  /** The piece's name, which must be unique in a grammar. */
+  /**
+   * The piece's name, such as `"fractions"`. Two pieces in a grammar can't have
+   * the same one.
+   */
   readonly name: Name;
-  /** A preset's pieces, in order. Only presets have them. */
+  /**
+   * For a preset, the pieces it bundles, in order. Other pieces don't have
+   * this.
+   */
   readonly pieces?: readonly GrammarPiece[];
 }
 
 /**
- * A function that makes a grammar piece, taking at
- * most one options object. It carries the piece's `name`, so a preset can
- * find the piece's options before the piece is made.
+ * The type of functions that make grammar pieces, such as
+ * {@link fractionsGrammar} and {@link defaultGrammar}. A grammar piece holds
+ * the parsing rules for one kind of notation. You get one of these functions
+ * from {@link defineGrammarPiece} or {@link defineGrammarPreset}, and rarely
+ * need to name the type.
+ *
+ * Call the function to make the piece, with an options object if it takes one.
+ * The function's own `name` is the piece's name, which is how a preset knows
+ * which options belong to which piece.
  */
 export type GrammarPieceFactory<
   Name extends string = string,
@@ -90,10 +110,19 @@ export type GrammarPieceFactory<
 > = ComposableFactory<Name, Options, GrammarPiece<Name>>;
 
 /**
- * Defines a grammar piece and returns its factory.
- * Call the factory to make the piece, even when it takes no options, as in
- * `fractionsGrammar()`. `makeFn` receives the options the factory was called
- * with, or `undefined`, and returns what the piece adds to a grammar.
+ * Adds your own notation to the parser. You give it a name and some parsing
+ * rules (called parselets), and it returns a function that makes a grammar
+ * piece. Call that function and pass the result to {@link resolveGrammar},
+ * usually next to {@link defaultGrammar}.
+ *
+ * The function works like the built-in ones, such as `fractionsGrammar()`: you
+ * have to call it even when it takes no options, and you can include it in a
+ * preset with {@link defineGrammarPreset}.
+ *
+ * @param name A name for the piece. It must differ from every other piece in
+ *   the same grammar, including built-in ones such as `"numbers"`.
+ * @param makeFn Returns the piece's rules. It receives the options that the
+ *   returned function is called with, or `undefined` when there are none.
  *
  * @example
  * ```ts
@@ -106,7 +135,7 @@ export type GrammarPieceFactory<
  *   resolveGrammar,
  * } from "@bamboo-math/strands";
  *
- * // `?` is a symbol named "unknown".
+ * // Make `?` a variable named "unknown".
  * const unknowns = defineGrammarPiece("unknowns", () => ({
  *   parselets: [
  *     defineLeafParselet({
@@ -133,11 +162,25 @@ export function defineGrammarPiece<
 }
 
 /**
- * Defines a grammar preset, a grammar piece made
- * of other pieces in the order `factories` lists them. The preset's options
- * object has one key per piece: `false` leaves that piece out, and an object
- * is passed to the piece's factory. `defaults` are used for each piece the
- * options don't mention.
+ * Bundles several grammar pieces into one, so they can be turned on, off or
+ * configured together. Each piece holds the parsing rules for one kind of
+ * notation. {@link defaultGrammar} is a preset made this way. Make your own
+ * when you want to reuse the same combination in several places.
+ *
+ * It returns a function that makes the preset. That function takes an object
+ * with one optional key for each piece, named after the piece. `false` leaves
+ * the piece out, `true` includes it with its usual settings, and an object is
+ * passed to it as its options.
+ *
+ * @param name A name for the preset. It must differ from the names of all the
+ *   other pieces and presets it's used with.
+ * @param factories The functions that make the pieces, such as
+ *   `numbersGrammar`, not yet called. If two pieces have rules for the same
+ *   math, the later one is tried first.
+ * @param defaults Settings for pieces that the caller doesn't mention, in the
+ *   same shape as the preset's options. For example, `{ brackets: false }`
+ *   leaves brackets out unless the caller asks for them. By default, every
+ *   piece is included.
  *
  * @example
  * ```ts
@@ -154,6 +197,7 @@ export function defineGrammarPiece<
  *   bracketsGrammar,
  * ]);
  *
+ * // Use it without brackets, and with "cost" as a variable.
  * basicGrammar({ brackets: false, names: { symbols: ["cost"] } });
  * ```
  */
@@ -176,44 +220,59 @@ export function defineGrammarPreset<
 }
 
 /**
- * What beads mean, as one value: the parselets
- * beads are parsed with, the names found in runs of letters, and the bead
- * types the parselets read. Make one with {@link resolveGrammar} and parse
- * with {@link parseStructs}. A server can parse with the same grammar as an
- * input, without the input.
+ * Holds a complete set of rules for turning typed math into its meaning, and
+ * back. Get one from {@link resolveGrammar}, then pass its `parselets` to
+ * {@link parseStructs} and its `writers` to {@link writeStrand}.
+ *
+ * It doesn't depend on a math input, so a server can parse what someone typed
+ * with the same rules that the input used.
  */
 export interface Grammar {
   /**
-   * Every piece's parselets in the order they are
-   * tried, ending with one that reports beads of unclaimed types as
-   * `unsupported`.
+   * The parsing rules, in the order they're tried. Pass them to
+   * {@link parseStructs}. The last one reports any kind of bead that the
+   * grammar doesn't handle as an `unsupported` issue.
    */
   readonly parselets: readonly StructsParselet[];
   /**
-   * Every piece's writers in the order they are
-   * tried, the same order as the parselets: pass them to
-   * {@link writeStrand}.
+   * The rules for turning parsed math back into what a person would type, in
+   * the order they're tried. Pass them to {@link writeStrand}.
    */
   readonly writers: readonly StructsWriter[];
-  /** The names of every piece, combined. */
+  /** The multi-letter names that the grammar's pieces recognize, combined. */
   readonly names: GrammarNames;
-  /** The bead types every piece claims, combined. */
+  /**
+   * The kinds of bead that the grammar's pieces handle, such as `"fraction"`,
+   * combined.
+   */
   readonly beadTypes: readonly string[];
 }
 
 /**
- * Combines grammar pieces into a grammar. Presets
- * are expanded into their pieces. To use your own piece in place of a
- * preset's, leave the preset's out with `false` in its options and add
- * yours: `resolveGrammar([defaultGrammar({ names: false }), myNames()])`.
+ * Turns a list of grammar pieces into a grammar that's ready to use. Each piece
+ * holds the rules for one kind of notation, and the result has the `parselets`
+ * you need to call {@link parseStructs}. Most apps need only
+ * `resolveGrammar([defaultGrammar()])`.
  *
- * The parselets are put in the order they are tried. A later piece's
- * parselets are tried before an earlier piece's, and within a piece they
- * keep their listed order. Parselets marked `fallback` follow all the
- * others, in the same order among themselves. Last comes a parselet that
- * reports a bead of a type no piece claims as `unsupported`.
+ * Math inputs do this for you. Their `grammar` setting takes the list of pieces
+ * itself.
  *
- * @throws {Error} If two pieces, presets included, have the same name.
+ * To add notation, put your own piece after {@link defaultGrammar}. To replace
+ * a built-in piece, turn it off and add yours:
+ * `resolveGrammar([defaultGrammar({ names: false }), myNames()])`.
+ *
+ * When several rules could apply to the same math, the first one tried wins:
+ *
+ * - Rules from later pieces are tried before rules from earlier ones, so your
+ *   additions take priority over the defaults.
+ * - Within a piece, rules are tried in the order they're listed.
+ * - Rules marked `fallback` are tried after all the others, in that same order.
+ *
+ * @param pieces The pieces to combine, such as `[defaultGrammar()]`. A preset
+ *   counts as all of the pieces inside it.
+ *
+ * @throws {Error} If two pieces have the same name, including presets and the
+ *   pieces inside them.
  *
  * @example
  * ```ts
@@ -225,7 +284,8 @@ export interface Grammar {
  * } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([defaultGrammar()]);
- * const result = parseStructs(chars("2x+1"), grammar.parselets, {});
+ * const { result } = parseStructs(chars("2x+1"), grammar.parselets, {});
+ * // result → the sum of 2x and 1
  * ```
  */
 export function resolveGrammar(pieces: readonly GrammarPiece[]): Grammar {

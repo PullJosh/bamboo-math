@@ -54,12 +54,22 @@ import {
 } from "@bamboo-math/structs";
 import type { StructsParseResult } from "@bamboo-math/strands";
 
-/** How many dimensions a graph shows: a number line, the plane, or space. */
+/**
+ * The kind of graph to show: `1` for a number line, `2` for a graph with x and
+ * y, or `3` for one in space, with x, y and z. You pass it to
+ * {@link rowMeaning}, which finds what to draw on that kind of graph.
+ */
 export type Dimension = 1 | 2 | 3;
 
 /**
- * What symbols mean in every row: `f`, `g` and `h` name functions, called
- * with parentheses, beside the known functions such as `sin`.
+ * Tells the parser which letters are functions in a graph's math. In an
+ * expression such as `f(x)`, it decides whether `f` is a function or a variable
+ * multiplied by x.
+ *
+ * With this, `f`, `g` and `h` are functions when parentheses follow them, as
+ * well as the usual ones such as `sin`. Pass it to `parseStructs` from
+ * `@bamboo-math/strands` when you parse math for {@link rowMeaning}.
+ * {@link graphImage} already uses it for the strings you give it.
  */
 export const rowContext: Context = {
   functions: [
@@ -71,202 +81,332 @@ export const rowContext: Context = {
 };
 
 /**
- * A curve to draw: `y` as a function of `x` (`along: "x"`), or `x` as a
- * function of `y`. Evaluate `node` with the scope, plus a value for the
- * variable it runs along.
+ * Describes a curve to draw on a graph, such as the parabola of `y = x^2`.
+ * {@link rowMeaning} gives you these.
+ *
+ * The curve is a formula, not a list of points. For `y = x^2`, `along` is `"x"`
+ * and `node` is `x^2`, so you find y for each value of x. To get points along
+ * it, pass `node` and `along` to `compileCurve` from `@bamboo-math/compute`,
+ * with the scope from {@link rowScope}, which has the values of other letters.
  */
 export interface Curve {
-  /** The variable the curve is a function of. */
+  /**
+   * The variable to give values to. With `"x"`, `node` gives y for each x. With
+   * `"y"`, it gives x for each y, as for the vertical line `x = 3`.
+   */
   readonly along: "x" | "y";
-  /** The other coordinate, as an expression in that variable. */
+  /**
+   * The formula for the other coordinate, as a struct (an object that describes
+   * math).
+   */
   readonly node: Node;
   /**
-   * The relation this curve is a boundary of, when some of its solutions are
-   * dense (compute gives any other region's sides): drawn solid where the
-   * relation holds on the curve, dashed where it holds only beside it (as
-   * for `y < x`), and not at all where it holds on neither side.
+   * The inequality this curve is the edge of. It's only here for unusual
+   * inequalities, such as `y < (−1)^x`, whose solutions are scattered (see
+   * {@link DenseRegion}). The edges of an ordinary region come from
+   * `compileRegion` instead.
+   *
+   * Test the inequality along the curve to decide how to draw each part: solid
+   * where it holds on the curve, dashed where it holds only beside it, and not
+   * at all where it does neither.
    */
   readonly boundary?: Node;
-  /** Whether it's a boundary its relation leaves out, as `<` does. */
+  /**
+   * Whether the curve is an edge that isn't part of the solutions, as with `<`
+   * rather than `≤`. It's only here along with `boundary`.
+   */
   readonly open?: boolean;
   /**
-   * Whether it's only a drawing in the plane, as an integrand is, and not an
-   * equation, which in 3D is the surface the curve sweeps out along z.
+   * Whether the curve belongs only in the plane, such as the curve above the
+   * shaded area of an integral. In 3D, any other curve stands for a surface:
+   * `y = x^2` is true at every z, so its curve extends up and down along z.
    */
   readonly flat?: boolean;
 }
 
-/** A coordinate, which every row can graph and none can define. */
+/**
+ * The name of a coordinate on a graph. These letters always stand for
+ * positions, so unlike `a` or `b`, a row can't define a value for one.
+ */
 export type Axis = "x" | "y" | "z";
 const axes: readonly Axis[] = ["x", "y", "z"];
 const isAxis = (name: string) => axes.includes(name as Axis);
 
 /**
- * A surface to draw in 3D: `node` gives the coordinate `axis` from the
- * other two.
+ * Describes a surface to draw on a 3D graph, such as the plane of `z = x + y`.
+ * {@link rowMeaning} gives you these when you ask for 3 dimensions.
+ *
+ * Like a {@link Curve}, it's a formula: `node` gives the coordinate named by
+ * `axis` from the other two. To get a mesh to draw, use `compileSurface` from
+ * `@bamboo-math/compute`. For most surfaces, you only need `axis`, `node`,
+ * `shared` and `where`. The properties about "dense" parts are for unusual
+ * equations, such as `z = (−1)^x`, whose points are scattered (see
+ * {@link DenseRegion}).
  */
 export interface Surface {
-  /** The coordinate `node` gives. */
+  /** The coordinate that `node` gives, such as `"z"` for `z = x + y`. */
   readonly axis: Axis;
-  /** That coordinate, as an expression in the other two. */
+  /** The formula for that coordinate, as a struct that uses the other two. */
   readonly node: Node;
   /**
-   * Whether the same surface is also given along every other axis it
-   * depends on, as a sphere is. Each is then drawn only where it isn't
-   * steep, which another covers.
+   * Whether the row's other surfaces show this same shape, solved for a
+   * different coordinate. For example, a sphere is solved for x, for y and for
+   * z. A formula is hard to draw well where its surface is steep, so draw each
+   * one only where it isn't steep, and the others cover the rest.
    */
   readonly shared: boolean;
-  /** Where it's drawn, when that's only part of it, as a volume's sides are. */
+  /**
+   * Conditions that must all hold for a point to be part of the surface, for
+   * one that has edges, such as a side of the volume under a double integral.
+   * Without this, the surface goes on everywhere.
+   */
   readonly where?: readonly Condition[];
   /**
-   * Whether to draw `only` the part that's dense with points, for one whose
-   * curve in the plane sweeps out the rest or another axis's surface has it, or
-   * `never` that part, for one that another axis's gives it for.
+   * Which part of the surface to draw, when some of it is dense: made of
+   * scattered points instead of being solid. With `"only"`, draw just the dense
+   * part, because something else already draws the rest. With `"never"`, leave
+   * out any dense part, because a surface along another axis draws it. Without
+   * this, draw both.
    */
   readonly dense?: "only" | "never";
   /**
-   * The axes whose surfaces each give all of the dense part, if there are more
-   * than one, for each place to be drawn by the one it's least steep for.
+   * The axes that have surfaces showing the same dense part, when there's more
+   * than one. At each place, draw it from the surface that's least steep there.
    */
   readonly denseAxes?: readonly Axis[];
   /**
-   * For the dense side of a solid, whether it's part of the solid, as for `≤`,
-   * or not, as for `<`.
+   * Whether the surface is part of the solid it's a side of: `"closed"` if it
+   * is, as with `≤`, or `"open"` if it isn't, as with `<`. It's only here for
+   * the sides of a solid's dense part.
    */
   readonly side?: "closed" | "open";
 }
 
-/** A solid to fill in 3D: where `relation`, in x, y and z, holds. */
+/**
+ * Describes a solid to draw on a 3D graph: every point (x, y, z) where an
+ * inequality such as `x^2 + y^2 + z^2 < 9` is true. {@link rowMeaning} gives
+ * you these when you ask for 3 dimensions.
+ *
+ * To get its shape, pass `relation` to `compileSolid` from
+ * `@bamboo-math/compute`.
+ */
 export interface Solid {
-  /** The inequality whose solutions fill it. */
+  /**
+   * The inequality that's true inside the solid, as a struct. With `surface`,
+   * it can be an equation.
+   */
   readonly relation: Relation;
   /**
-   * Whether `relation` is an equation, one that can't be solved for x, y or z, or
-   * a chain with one in it. It has nothing to fill: its surface is the solid's
-   * one side, and the lines and points where equations meet its others, as
-   * `compileSolid` gives them.
+   * Whether to draw only a surface, with nothing filled in. This is for an
+   * equation that couldn't be solved for x, y or z, or a chain that includes an
+   * equation, such as `z = x < 3`. `compileSolid` still finds it, as the
+   * solid's only side, along with any lines and points where equations meet.
    */
   readonly surface?: boolean;
   /**
-   * Where each branch of the part that's only dense, if there is one, holds,
-   * and the share of the places there that are solutions.
+   * The parts of the solid that are dense: made of scattered points instead of
+   * being filled (see {@link DenseRegion}). In each one, `holds` is the
+   * condition for where it is, and `share` says how many of the possible places
+   * there have solutions, from 0 to 1 (counting only fractions), for choosing
+   * how faint to draw it.
    */
   readonly dense?: readonly {
     readonly holds: Condition;
     readonly share: number;
   }[];
-  /** Whether the row's surfaces show the sides of its dense part. */
+  /**
+   * Whether the row's `surfaces` already include the sides of the dense part,
+   * so you don't need to draw them from the solid.
+   */
   readonly sided?: boolean;
 }
 
-/** A region to shade: where `relation`, in x and y, holds. */
+/**
+ * Describes an area to shade on a graph: every point (x, y) where an inequality
+ * such as `y < x^2` is true. {@link rowMeaning} gives you these.
+ *
+ * To get the area and its edges, pass `relation` to `compileRegion` from
+ * `@bamboo-math/compute`. An equation that can't be solved for x or y, such as
+ * `x^3 + y^3 = 3xy`, is also given as a region, with `curve` set.
+ */
 export interface Region {
-  /** The inequality, or several together, whose solutions are shaded. */
+  /**
+   * What's true inside the area, as a struct: an inequality, or several joined
+   * together. With `curve`, it's an equation.
+   */
   readonly relation: Node;
   /**
-   * Where the relation's solutions are only dense, as for `y < (−1)^x`,
-   * which holds on rays above some rational x and nowhere else: drawn as
-   * glittering dust in proportion to compute's share of solutions there,
-   * never filled.
+   * The part of the area where the solutions are scattered and not solid, as
+   * for `y < (−1)^x`. Draw it faintly, or as dust, and don't fill it in. Most
+   * regions don't have this.
    */
   readonly dense?: DenseRegion;
   /**
-   * Whether it's only a drawing in the plane, and not a solid in 3D. Its row's
-   * curves are drawn along its sides.
+   * Whether the region belongs only in the plane, such as the shaded area of an
+   * integral. In 3D, don't turn it into a solid. The row's `curves` are drawn
+   * along its edges.
    */
   readonly flat?: boolean;
   /**
-   * Whether `relation` is an equation, one that can't be solved for x or y.
-   * It has nothing to shade: its curve is the region's sides, as
-   * `compileRegion` gives them, and in 3D is the surface they sweep out.
+   * Whether to draw only a curve, with nothing shaded. This is for an equation
+   * that couldn't be solved for x or y. `compileRegion` gives its curve as the
+   * region's sides. In 3D, the curve extends up and down along z to make a
+   * surface.
    */
   readonly curve?: boolean;
 }
 
-/** The dense part of a region, from compute's `denseBranches`. */
+/**
+ * Describes the scattered part of a region, for unusual inequalities such as
+ * `y < (−1)^x`. Most graphs never have one, and you can leave them out of a
+ * simple graphing app.
+ *
+ * A negative number to the power x only has a real value at some values of x:
+ * fractions with an odd denominator. So `y < (−1)^x` has solutions at x = 1/3
+ * but none at x = 1/2. The values that work are packed infinitely close
+ * together, with gaps everywhere between them. That's what "dense" means here.
+ * Shading the area would be wrong, and so would leaving it empty.
+ *
+ * Where there are solutions, `(−1)^x` is either 1 or −1, so they follow one of
+ * two ordinary inequalities, `y < 1` or `y < −1`. Those are the `branches`.
+ * Draw each one faintly. They come from `denseBranches` in
+ * `@bamboo-math/compute`.
+ */
 export interface DenseRegion {
-  /** The variable its boundaries are functions of. */
+  /**
+   * The variable that decides whether there are solutions, such as `"x"` for
+   * `y < (−1)^x`. At a value of x that works, every point of the vertical line
+   * there that satisfies a branch is a solution. The formulas in `boundaries`
+   * use this variable.
+   */
   readonly along: "x" | "y";
   /**
-   * Where each of its branches' links, and where it's dense, cross each
-   * line across the graph. They run along `along`, as curves do, and cut each
-   * line into stretches where a branch holds throughout or fails throughout.
+   * Formulas for all the places where a branch, or a condition in `where`, can
+   * start or stop being true. At each value of `along`, they cut the line
+   * across the graph into pieces, and each piece is either all inside a branch
+   * or all outside it.
    */
   readonly boundaries: readonly Node[];
-  /** Where the region is dense; empty for everywhere, with nothing solid. */
+  /**
+   * Conditions that must all hold for the solutions to be scattered. If it's
+   * empty, they're scattered everywhere, and no part of the region is solid.
+   */
   readonly where: readonly Condition[];
   /**
-   * Its branches, each an ordinary relation, as `y < 1` and `y < −1` for
-   * `y < (−1)^x`. Whether a point solves the region depends only on the
-   * variable it runs along (through the exponent), so each solution is a
-   * whole ray across the graph: every point of a line across where its
-   * branch holds.
+   * The ordinary inequalities that the solutions follow, such as `y < 1` and
+   * `y < −1` for `y < (−1)^x`.
    */
   readonly branches: readonly Relation[];
-  /** Each branch's own boundaries, among `boundaries`. */
+  /**
+   * The formulas for the edges of each branch, in the same order as `branches`.
+   * They're all in `boundaries` too.
+   */
   readonly branchBoundaries: readonly (readonly Node[])[];
 }
 
-/** A point to draw, in graph coordinates. */
+/**
+ * A point to draw on a graph, such as (1, 2). {@link rowMeaning} gives you
+ * these for a row that lists points.
+ */
 export interface Point {
-  /** How far along x it is. */
+  /** The point's x-coordinate. */
   readonly x: number;
-  /** How far along y it is. */
+  /** The point's y-coordinate. */
   readonly y: number;
 }
 
-/** A point in space, in graph coordinates. */
+/**
+ * A point to draw on a 3D graph, such as (1, 2, 3). {@link rowMeaning} gives
+ * you these for a row that lists points with three coordinates, when you ask
+ * for 3 dimensions.
+ */
 export interface SpacePoint extends Point {
-  /** How far along z it is. */
+  /** The point's z-coordinate. */
   readonly z: number;
 }
 
-/** What a row says under its input. */
+/**
+ * Something to tell the person who wrote a row of math, usually shown under the
+ * row. It can be a result, such as "= 8" for `2 + 6`, or a reason the row can't
+ * be drawn, such as "b isn't defined." {@link rowMeaning} gives you these.
+ */
 export interface Message {
-  /** The message, ready to show. */
+  /** The message, in English, ready to show. */
   readonly text: string;
   /**
-   * Whether it's why the row, or part of it, can't be graphed or worked out,
-   * rather than a result such as `= 8`.
+   * Whether something is wrong: the row, or part of it, can't be drawn or
+   * worked out. Without this, the message is a result.
    */
   readonly warning?: boolean;
   /**
-   * The dimensions the row needs to be graphed, when those shown are too few,
-   * or too many for a set of numbers.
+   * The kind of graph that could draw this row, when the current one can't. For
+   * example, it's `3` for `z = x + y` on a 2D graph. You could offer a button
+   * that switches to it.
    */
   readonly needs?: Dimension;
 }
 
 /**
- * What a row draws, and what it says, from {@link rowMeaning}. Only what the
- * row has is there: a row that only defines something has nothing to draw.
+ * Says what to draw for one row of math on a graph, and what to tell the person
+ * who wrote it. {@link rowMeaning} returns it.
+ *
+ * Every property is optional, and a row only has the ones that apply. A
+ * definition such as `a = 2` has nothing to draw, so it only has a `slider`. An
+ * equation such as `y = x^2` only has `curves`.
+ *
+ * - On a number line, draw the `line`.
+ * - On a 2D graph, draw the `curves`, `region` and `points`.
+ * - On a 3D graph, draw the `surfaces`, `solid` and `spacePoints`. An equation
+ *   without z, such as `y = x^2`, usually has only the `curves` or `region` it
+ *   has in 2D. Extend those along z, unless they're marked `flat`.
  */
 export interface RowMeaning {
-  /** Curves to draw in the row's color: two for `y = ±…`. */
+  /**
+   * Curves to draw. There can be several: `y^2 = x` has one for the top half
+   * and one for the bottom.
+   */
   readonly curves?: readonly Curve[];
-  /** A region to shade in the row's color. */
+  /**
+   * An area to shade, such as for `y < x`, or an equation's curve that couldn't
+   * be solved for.
+   */
   readonly region?: Region;
-  /** Points to draw in the row's color. */
+  /** Points to draw, such as for `(1, 2), (3, 4)`. */
   readonly points?: readonly Point[];
   /**
-   * A set of numbers to draw on the number line, in 1D, for `compileSet` to
-   * list. What can't be solved is a set-builder, as {x | cos x = x} is.
+   * The numbers to mark on a number line, as a struct for a set. For `x^2 = 4`,
+   * it's the set of −2 and 2. To list the numbers and intervals in it, use
+   * `compileSet` from `@bamboo-math/compute`.
+   *
+   * When the solutions can't be worked out exactly, as for `cos x = x`, the set
+   * only says what must be true of x, and `compileSet` finds them
+   * approximately.
    */
   readonly line?: Node;
-  /** Surfaces to draw in the row's color, in 3D. */
+  /** Surfaces to draw in 3D, such as for `z = x + y`. */
   readonly surfaces?: readonly Surface[];
-  /** A solid to fill in the row's color, in 3D. */
+  /**
+   * A solid to fill in 3D, such as for `z < x`, or an equation's surface that
+   * couldn't be solved for.
+   */
   readonly solid?: Solid;
-  /** Points in space to draw in the row's color, in 3D. */
+  /** Points to draw in 3D, such as for `(1, 2, 3)`. */
   readonly spacePoints?: readonly SpacePoint[];
-  /** What to show under the row. */
+  /**
+   * Something to show under the row: a result, such as "= 8", or the reason it
+   * can't be drawn.
+   */
   readonly message?: Message;
   /**
-   * The value of a definition written as just a number, as in `a = −2.5`,
-   * which a slider under the row can change.
+   * The number in a definition that's just a whole number or a decimal, such as
+   * `a = −2.5`. You could show a slider under the row that starts here and
+   * changes the number.
    */
   readonly slider?: number;
-  /** A name the row needs that no row defines, which can be given a slider. */
+  /**
+   * The name of a letter the row uses that has no value, such as `b` in
+   * `y = b x`. You could offer to add a row that defines it.
+   */
   readonly missing?: string;
 }
 
@@ -321,13 +461,22 @@ function definitionOf(node: Node): Definition | undefined {
 }
 
 /**
- * The definitions every row can use, and the names defined twice. A row
- * defines something when it's `a = …` or `f(x) = …`, for any name but x, y
- * and z. Pass both on to {@link rowMeaning}.
+ * Collects the definitions in a list of math rows, such as `a = 2` and
+ * `f(x) = x^2`, so that other rows can use them. You only need this if your app
+ * draws its own graphs. For a finished picture, use `graphImage`.
  *
- * @param results - Every row's struct, or `undefined` for one with none yet.
- * @returns `scope` has each name's value, the last one where there are
- * several, and `repeated` has the names with several.
+ * This is the first step in finding out what to draw. Call it with every row,
+ * then pass what it returns to {@link rowMeaning} for each one.
+ *
+ * A row counts as a definition if it's a name or a function, then an equals
+ * sign. `x`, `y` and `z` can't be defined, since they're the graph's
+ * coordinates, so `y = 3` is a line.
+ *
+ * @param results - Every row's struct, which is the `result` that
+ * `parseStructs` from `@bamboo-math/strands` gives. Use `undefined` for a row
+ * that's empty or couldn't be parsed.
+ * @returns `scope` has the value of each name. If a name is defined more than
+ * once, it has the last value, and the name is also in `repeated`.
  */
 export function rowScope(results: readonly (Node | undefined)[]): {
   scope: Scope;
@@ -1427,20 +1576,33 @@ function lineMeaning(
 }
 
 /**
- * What a row means where `dimension` dimensions are shown, given every row's
- * definitions. What it draws in the plane is always there, since the camera
- * can pass over it; what's only on the number line, or only in space, is
- * worked out only there.
+ * Works out what one row of math draws on a graph: a curve for `y = x^2`, a
+ * shaded area for `y < x`, and so on. You only need this if your app draws its
+ * own graphs. For a finished picture, use `graphImage`.
  *
- * This is for an app that draws its own graphs. To make a finished image, use
- * {@link graphImage}.
+ * It takes three steps:
  *
- * @param parsed - The row, as `parseStructs` from `@bamboo-math/strands`
- * reads it with {@link rowContext}, or `undefined` for one not read yet.
- * @param scope - What every row defines, from {@link rowScope}.
- * @param repeated - The names defined twice, from {@link rowScope}. The rows
- * that define them say so, and draw nothing.
- * @param dimension - How many dimensions are shown.
+ * 1. Parse each row with `parseStructs` from `@bamboo-math/strands`, giving it
+ * {@link rowContext}.
+ * 2. Call {@link rowScope} with all of the results, to collect definitions such
+ * as `a = 2`.
+ * 3. Call this for each row, and draw what it returns.
+ *
+ * What it returns describes the shapes as formulas and conditions, not pixels.
+ * The `compile` functions in `@bamboo-math/compute`, such as `compileCurve`,
+ * turn those into points to draw.
+ *
+ * @param parsed - The row, as `parseStructs` returned it, or `undefined` for
+ * one that hasn't been parsed yet, which draws nothing.
+ * @param scope - The definitions from all the rows, from {@link rowScope}.
+ * @param repeated - The names that are defined more than once, from
+ * {@link rowScope}. The rows that define them draw nothing, and get a message
+ * that says why.
+ * @param dimension - The kind of graph you're showing: `1` for a number line,
+ * `2` for x and y, or `3` for x, y and z.
+ * @returns What to draw, and a message to show with the row, if there is one.
+ * Anything the row draws in 2D is included whatever `dimension` is, so that an
+ * app can animate between them. For a still number line, only draw `line`.
  */
 export function rowMeaning(
   parsed: StructsParseResult | undefined,

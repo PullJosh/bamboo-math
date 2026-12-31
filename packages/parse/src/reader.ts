@@ -1,152 +1,234 @@
 import type { Scope } from "./scope.js";
 
 /**
- * What a parselet reads its source through. Each
- * call of a parselet's `parse` gets its own reader, which can look at and
- * consume items, parse operands and nested sources, and decline with an
- * issue.
+ * A `Reader` gives a parselet (a parsing rule) access to the items being
+ * parsed. You never make one: the parser passes a new reader to a parselet's
+ * `parse` function each time it calls it.
+ *
+ * Most parselets need only three of its methods:
+ *
+ * - {@link Reader.consume} takes the next item if it's the one you want.
+ * - {@link Reader.parseRight} parses the value that comes next, such as what's
+ *   after a `+`.
+ * - {@link Reader.decline} gives up and says what's wrong.
+ *
+ * The rest are for special cases, such as looking ahead, parsing the contents
+ * of a fraction, or recording which items a result came from. Some of them use
+ * _gaps_, which are positions between items. Gap 0 is before the first item,
+ * gap 1 is between the first and second, and so on.
+ *
+ * @typeParam Item What's being parsed is a list of these. In a Bamboo grammar,
+ *   they're beads: the characters and structures that someone typed.
+ * @typeParam Result What parselets build. In a Bamboo grammar, it's a struct:
+ *   an object that describes what the math means.
+ * @typeParam Context The type of {@link Reader.context}.
+ *
+ * @example
+ * ```ts
+ * import { definePrefixParselet, type Parselet } from "@bamboo-math/parse";
+ *
+ * // Parses the minus sign and the number after it in `-3`.
+ * const negative: Parselet<string, number, null> = definePrefixParselet({
+ *   bindingPower: 15,
+ *   parse(reader) {
+ *     // Not a minus sign, so let another parselet try.
+ *     if (reader.consume((item) => item === "-") === undefined) {
+ *       return undefined;
+ *     }
+ *     const operand = reader.parseRight();
+ *     // Nothing after the minus sign, so say what's wrong.
+ *     if (operand === undefined) return reader.decline("missingOperand");
+ *     return -operand;
+ *   },
+ * });
+ * ```
  */
 export interface Reader<Item, Result, Context> {
   /**
-   * The `context` passed to {@link parse}. Every
+   * The extra value passed to {@link parse}, for anything parselets need to
+   * know that isn't in the items, such as which names are functions. Every
    * parselet in a parse sees the same value.
    */
   readonly context: Context;
   /**
-   * Whether this parselet is starting the right
-   * operand of a juxtaposition, written right after a complete operand with
-   * nothing between them.
+   * Whether this parselet is being tried right after a complete value, with no
+   * operator between them, as at the `x` of `2x`.
    *
-   * Only the parselets that try to start that operand see `true`. Whatever
-   * they parse inside it sees `false`. A prefix that also means something
-   * between operands, such as a minus sign, can decline when this is set, so
-   * `a -b` isn't read as `a` times `-b`.
+   * A prefix that can also go between two values, such as a minus sign, should
+   * decline when this is `true`. Otherwise `a -b` could be parsed as `a` times
+   * `-b` instead of a subtraction.
+   *
+   * It's `true` only for the parselets that try to start the second value.
+   * Whatever they parse inside it sees `false`.
    */
   readonly juxtaposed: boolean;
   /**
-   * The item `offset` items ahead, without
-   * consuming it, or `undefined` past the end of the source. With no
-   * `offset`, the next item.
+   * Returns an upcoming item without consuming it, or `undefined` if there are
+   * no more.
+   *
+   * @param offset How many items to skip first. Defaults to 0, which is the
+   *   next item.
    */
   peek(offset?: number): Item | undefined;
   /**
-   * Consumes the next item and returns it, if
-   * there is one and it passes `test`. Otherwise consumes nothing and returns
-   * `undefined`.
+   * Takes the next item and returns it, if there is one and it passes `test`.
+   * Otherwise it takes nothing and returns `undefined`. The reader then moves
+   * on to the item after the one it took.
    *
-   * When `test` is a type guard, such as `(item): item is Digit => …`, the
-   * item comes back with the narrower type.
+   * @param test Returns whether to take the item. If it's a type guard, such
+   *   as `(item): item is Digit => …`, the item comes back with the narrower
+   *   type.
+   * @typeParam Narrow The type the item comes back with.
    */
   consume<Narrow extends Item>(
     test: (item: Item) => item is Narrow,
   ): Narrow | undefined;
   /**
-   * Consumes the next item and returns it, if
-   * there is one and it passes `test`. Otherwise consumes nothing and returns
-   * `undefined`.
+   * Takes the next item and returns it, if there is one and it passes `test`.
+   * Otherwise it takes nothing and returns `undefined`. The reader then moves
+   * on to the item after the one it took.
+   *
+   * @param test Returns whether to take the item. Without a test, any item is
+   *   taken.
    */
   consume(test?: (item: Item) => boolean): Item | undefined;
   /**
-   * The gap before the next item in the source
-   * being read, counting from 0 before the first item.
+   * Where the reader is now: the number of items before the next one. It
+   * counts within the list being parsed, so inside a numerator it counts from
+   * the start of that numerator.
    *
-   * A parselet about to parse a nested source can read this before consuming
-   * the item that holds it, and use it in the step it passes to
-   * {@link Reader.parseChild}.
+   * It's useful for {@link Reader.giveRange} and {@link Reader.givePair}. When
+   * an item holds a nested list, get this before consuming the item, and use
+   * it in the step you pass to {@link Reader.parseChild}.
    */
   readonly gap: number;
   /**
-   * Parses `items`, a source nested in the one
-   * being read, such as a slot of a bead, and returns the result. Returns
-   * `undefined` unless all of `items` parses.
+   * Parses a list of items that's nested inside one of the items, such as the
+   * numerator of a fraction, and returns the result. Returns `undefined`
+   * unless the whole nested list parses.
    *
-   * Ranges of results inside it are in `items`, and their path is this
-   * source's path with `step` added. A step can be any value that says which
-   * nested source this is, such as a slot's name and the gap of the bead it's
-   * in. Use plain data: two steps with the same JSON count as the same step.
+   * If it doesn't parse, an issue is recorded for you. It's `empty` for an
+   * empty list, and `unexpected` for the item that parsing stopped at. If a
+   * parselet inside declined with an issue of its own, that one is used.
    *
-   * When `items` doesn't parse, the issue recorded is `empty` for an empty
-   * source and `unexpected` for the item the parse stopped at, unless a
-   * parselet inside it declined with an issue of its own.
+   * @param items The nested list to parse.
+   * @param step A label for this nested list, so that ranges inside it can say
+   *   where they are. It's added to the `path` of each {@link SourceRange}
+   *   inside. It can be any plain data that says which list this is, such as a
+   *   slot's name and the index of the bead that has the slot. Two steps with
+   *   the same JSON count as the same step.
    */
   parseChild(items: readonly Item[], step: unknown): Result | undefined;
   /**
-   * Parses an operand from the next item on, along
-   * with every infix, postfix and juxtaposition that binds tighter than
-   * `options.bindingPower`, and returns it. Returns `undefined` if no operand
-   * starts here.
+   * Parses the value that comes next and returns it, or `undefined` if there
+   * isn't one. Use it to get what's after an operator or an opening bracket.
    *
-   * The binding power defaults to the calling parselet's own, which gives a
-   * prefix or infix parselet exactly its operand. A leaf parselet has no
-   * binding power, so by default it gets everything that follows. A
-   * right-associative infix parselet also takes operators at its own binding
-   * power.
+   * With no options, it takes the right amount for most parselets:
+   *
+   * - A prefix or infix parselet gets its operand, along with any operators
+   *   that hold tighter than it does. After the `+` of `2 + 3 × 4 + 5`, that's
+   *   `3 × 4`.
+   * - An infix parselet whose associativity is `"right"` also gets operators
+   *   at its own binding power. After the first `^` of `a ^ b ^ c`, that's
+   *   `b ^ c`.
+   * - A leaf parselet has no binding power, so it gets everything that follows,
+   *   up to something that doesn't parse, such as a closing bracket.
+   *
+   * @param options How much to take, when the usual amount isn't right.
    */
   parseRight(options?: ParseRightOptions): Result | undefined;
   /**
-   * Records a source range for `node`, a node this
-   * parselet built inside its result, such as the negation built for `− b` in
-   * `a − b`.
+   * Records which items a part of your result came from. You need it only when
+   * a parselet builds an object inside its result. For example, a parselet for
+   * `a − b` might build "a plus negative b", and would use this to record that
+   * "negative b" came from `− b`.
    *
-   * The parser records the range of every parselet's result by itself. This
-   * is for the nodes inside a result that it can't see. The range starts
-   * where this parselet's result starts and ends at the current gap, unless
-   * `range` says otherwise. For a parselet with a result on its left, the
-   * result starts where the left one does.
+   * The range of the whole result is recorded for you. These ranges end up in
+   * {@link ParseResult.sourceMap}, which lets an app highlight the items
+   * behind part of a result.
    *
-   * Giving a range to the parselet's own result replaces the one the parser
-   * would record, which is how a bracket parselet records `inner`, the range
-   * inside its brackets. Ranges given by a parselet that then declines are
-   * dropped.
+   * You can also give a range for the whole result, which replaces the one the
+   * parser would record. A parselet for brackets does this to add `inner`, the
+   * range between its brackets. If the parselet then declines, the ranges it
+   * gave are dropped.
+   *
+   * @param node The object to record a range for.
+   * @param range Where it came from. By default, it starts where this
+   *   parselet's result starts and ends at the current {@link Reader.gap}. For
+   *   a parselet with a value on its left, the result starts where that value
+   *   does.
    */
   giveRange(node: Result, range?: GivenRange): void;
   /**
-   * Reports that two items of the source being read
-   * go together, such as an opening bracket and its closing one, by their
-   * indexes: the gaps before them.
+   * Reports that two items go together, such as an opening bracket and its
+   * closing one. It's for whatever draws the items, such as a math input that
+   * stretches brackets to fit what's between them. It doesn't change what
+   * anything means, and other parselets don't see it.
    *
-   * It says nothing about what the items mean, and no other parselet sees it.
-   * It's for whatever shows the source, such as an input that stretches
-   * brackets to what's between them. So it's kept even if this parselet then
-   * declines, as a bracket parselet does for `(1+)`, unless what the source
-   * parses to pairs either item differently.
+   * The pair is kept even if this parselet then declines. In `(1+)`, the
+   * brackets still belong together, though what's between them isn't complete.
+   * It's dropped only if the parsed result pairs either item differently.
+   * Pairs are returned as {@link ParseResult.pairs}.
+   *
+   * @param open The index of the first item. That's the same number as the
+   *   {@link Reader.gap} just before consuming it.
+   * @param close The index of the second item.
    */
   givePair(open: number, close: number): void;
   /**
-   * Moves to the next item that passes `test`,
-   * without consuming it, and returns whether there is one. Items inside
-   * pairs that other parselets report are passed over, so a bracket parselet
-   * finds its own closing bracket, not one nested deeper.
+   * Moves ahead to the next item that passes `test`, without consuming it, and
+   * returns whether there is one.
    *
-   * It's for a parselet whose inside didn't parse to find where it ends, to
-   * report the pair before it declines. What's skipped isn't parsed into
-   * anything, so a parselet that calls this should then decline.
+   * It's for finding a closing bracket when what's inside the brackets didn't
+   * parse, so you can report the two with {@link Reader.givePair}. It passes
+   * over items inside pairs that other parselets report, so it finds the
+   * bracket that closes this one and not one nested deeper.
+   *
+   * What it skips isn't parsed into anything, so a parselet that calls this
+   * should then decline.
+   *
+   * @param test Returns whether to stop at an item.
    */
   skipTo(test: (item: Item) => boolean): boolean;
   /**
-   * Proposes an issue of the given kind, covering
-   * what this parselet has consumed, and returns `undefined` so a parselet can
-   * write `return reader.decline("missingOperand")`.
+   * Says what's wrong when this parselet recognized its notation but couldn't
+   * finish, such as a `+` with nothing after it. It always returns
+   * `undefined`, so you can write `return reader.decline("missingOperand")`.
    *
-   * The issue is kept only if the parselet then does decline and no parselet
-   * nested deeper inside it proposed an issue of its own. It's reported only
-   * if the parse gets stuck at this point.
+   * If the notation isn't there at all, return a plain `undefined` instead.
+   * That isn't a problem, since another parselet may recognize what's next.
+   *
+   * The issue covers the items this parselet has consumed. It's reported only
+   * if no other parselet can parse what's here, and no parselet nested deeper
+   * gave an issue of its own.
+   *
+   * @param kind What's wrong. It's one of the built-in kinds listed under
+   *   {@link IssueKind}, or any string of your own.
    */
   decline(kind: IssueKind): undefined;
   /**
-   * The value of `scope` here: the value set by the
-   * nearest enclosing {@link Reader.withScope}, or the scope's `initial`
-   * value if none set it.
+   * Returns the current value of a {@link Scope}, which is a value that an
+   * outer parselet can set for the ones inside it. If no parselet around this
+   * one has set it, it's the scope's `initial` value.
+   *
+   * @param scope The scope to look up, made with {@link defineScope}.
+   * @typeParam Value The type of the value the scope holds.
    */
   scope<Value>(scope: Scope<Value>): Value;
   /**
-   * Calls `parse` with `scope` set to `value`, and
-   * returns what it returns.
+   * Sets a {@link Scope} while a function runs, so the parselets it calls can
+   * look the value up with {@link Reader.scope}. For example, a parselet for
+   * brackets can count how many are open around what it parses. The scope gets
+   * its earlier value back afterward.
    *
-   * Everything parsed during the call through {@link Reader.parseRight} or
-   * {@link Reader.parseChild} sees the value, except inside a nested source
-   * when the scope's `reachesNestedSources` is `false`. Once `parse` returns,
-   * the scope has its earlier value again.
+   * @param scope The scope to set, made with {@link defineScope}.
+   * @param value The value to give it.
+   * @param parse The function to run. Everything it parses with
+   *   {@link Reader.parseRight} or {@link Reader.parseChild} sees the value. If
+   *   the scope's `reachesNestedSources` is `false`, nested lists don't.
+   * @returns What `parse` returns.
+   * @typeParam Value The type of the value the scope holds.
+   * @typeParam Returned The type `parse` returns.
    */
   withScope<Value, Returned>(
     scope: Scope<Value>,
@@ -156,17 +238,23 @@ export interface Reader<Item, Result, Context> {
 }
 
 /**
- * What kind of problem an {@link Issue} is. Any
- * string is allowed, so parselets can add their own kinds, and these are
- * built in:
+ * An `IssueKind` says what kind of problem stopped something from parsing. Use
+ * it to choose what to tell the user, such as "something is missing after the
+ * plus sign". It's the `kind` of an {@link Issue}.
  *
- * - `empty`: an empty source where something is needed. The parser records
- *   it for an empty source or nested source.
- * - `missingOperand`: an operator with nothing on one side.
- * - `unmatchedBracket`: a bracket without its partner.
- * - `unexpected`: an item nothing parses. The parser records it when it gets
- *   stuck and no parselet declined with an issue.
- * - `unsupported`: an item that's recognized but can't be parsed yet.
+ * These kinds are built in:
+ *
+ * - `empty`: nothing is written where something is needed, such as an empty
+ *   numerator.
+ * - `missingOperand`: an operator has nothing on one side, as in `2+`.
+ * - `unmatchedBracket`: a bracket has no partner, as in `(x`.
+ * - `unexpected`: no parsing rule fits what's here, and none gave a more
+ *   specific reason.
+ * - `unsupported`: this is something the parser recognizes but can't parse,
+ *   such as a LaTeX command it has no rule for.
+ *
+ * Any other string is allowed too, because parselets (parsing rules) can add
+ * kinds of their own. Handle an unknown kind with a general message.
  */
 export type IssueKind =
   | "empty"
@@ -177,8 +265,9 @@ export type IssueKind =
   | (string & {});
 
 /**
- * The range passed to {@link Reader.giveRange}, in
- * gaps of the source being read. Every field is optional.
+ * The range passed to {@link Reader.giveRange}. Its numbers are gaps, which are
+ * positions between items, counted from 0 before the first item. Every field
+ * is optional.
  */
 export interface GivenRange {
   /**
@@ -192,8 +281,7 @@ export interface GivenRange {
    */
   end?: number;
   /**
-   * The range inside the brackets the node is
-   * written in, for a node written in brackets.
+   * For something written in brackets, the range between the brackets.
    */
   inner?: { start: number; end: number };
 }
@@ -201,27 +289,26 @@ export interface GivenRange {
 /** Options for {@link Reader.parseRight}. */
 export interface ParseRightOptions {
   /**
-   * Take only the infix, postfix and juxtaposition
-   * parselets that bind tighter than this. Defaults to the calling
-   * parselet's own binding power.
+   * How much to take: only operators with a higher binding power than this are
+   * included. Pass a lower number to take more, or `Infinity` to take a single
+   * value with no operators. Defaults to the calling parselet's own binding
+   * power.
    */
   bindingPower?: number;
   /**
-   * Parse the operand as if it were written right
-   * after a complete one, so the parselets that try to start it see
-   * {@link Reader.juxtaposed} as `true`. For a parselet that itself takes
-   * operands written side by side, such as a function name taking `2x` in
-   * `sin 2x`. Defaults to `false`.
+   * Whether to treat the value as written right after another one, so the
+   * parselets that try to start it see {@link Reader.juxtaposed} as `true`.
+   * It's for a parselet that takes several values written side by side, such as
+   * a function name that takes the `x` after the `2` in `sin 2x`. Defaults to
+   * `false`.
    */
   juxtaposed?: boolean;
   /**
-   * Parse only the items before this gap of the
-   * source being read. The items from it on are out of sight while the
-   * operand is parsed, as if the source ended there, and come back into
-   * sight once it's parsed. For a parselet that finds where its operand ends
-   * by looking ahead, such as an integral sign taking everything up to its
-   * `dx`. A nested source parsed inside the operand is read whole. Defaults
-   * to the end of the source.
+   * Where to stop, as a {@link Reader.gap}. The value is parsed as if the items
+   * ended there, and the rest are available again afterward. It's for a
+   * parselet that finds the end by looking ahead, such as an integral sign
+   * taking everything up to its `dx`. Lists nested inside the value are still
+   * parsed whole. Defaults to the end of the items.
    */
   end?: number;
 }

@@ -57,14 +57,23 @@ export const sumShorthands: readonly Shorthand[] = [
 export const sumLimitKeyHandlers = emptyLimitKeyHandlers(sum.name);
 
 /**
- * The plugin that brings the sum bead type, the
- * `sum` shorthand that makes one, and Backspace and Delete that remove an
- * empty limit and keep the sign.
+ * Lets people type sums written with ∑. Typing `sum` makes the sign with empty
+ * limits below and above it, and puts the caret in the lower one, ready for
+ * something like `n = 1`. What's being added up is typed after the sign.
  *
- * A sum is drawn as ∑ with its limits above and below, and read as MathSpeak
- * does: "sigma summation Underscript n equals 1 Overscript 10 Endscripts".
- * The default grammar's `sumsGrammar` reads it, with the product after it, as
- * a sum. Its styles are in `@bamboo-math/input/dom/sums.css`.
+ * Pressing Backspace or Delete in an empty limit removes that limit and keeps
+ * the sign, for a sum written with only a lower limit or with neither.
+ *
+ * You already have this plugin if you use `defaults()`. In your own list of
+ * plugins, also import its stylesheet, `@bamboo-math/input/dom/sums.css`.
+ *
+ * The default grammar includes `sumsGrammar`, so an input understands a sum
+ * that has both limits, with the lower one written like `n = 1`. A sum covers
+ * what's multiplied together just after the sign, so ∑ 2n + 1 means (∑ 2n) + 1.
+ * A sum without both limits can be typed and drawn, but not parsed.
+ *
+ * Screen readers hear "sigma summation Underscript n equals 1 Overscript 10
+ * Endscripts", the wording of MathSpeak, a standard for speaking math.
  */
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],

@@ -60,15 +60,21 @@ export type BeadRender<T extends BeadType = BeadType> = (
 
 // Input ADR 0042.
 /**
- * What part a bead plays among the beads beside it
- * in its strand, which decides how much `/` takes into a numerator:
+ * Tells an input how a structure behaves when the user types `/` after it.
+ * Pressing `/` makes a fraction, and turns what's just before the caret into
+ * its numerator. The role says whether to take the structure into the numerator
+ * or stop there.
  *
- * - `"operand"`: something with a value, or part of it, such as a digit, a
- *   root or an exponent. `/` takes it.
- * - `"operator"`: something that applies to what's after it or on both sides
- *   of it, such as `+`, `=`, `,` or `∑`. `/` stops after it.
- * - `"opening"` and `"closing"`: brackets. `/` takes a pair whole, and stops
- *   after an opening bracket that isn't closed yet.
+ * - `"operand"`: `/` takes it. This suits anything that has a value or is part
+ *   of one, such as a digit, a root or an exponent.
+ * - `"operator"`: `/` stops after it. This suits anything that applies to
+ *   what's around it, such as `+`, `=`, `,` or ∑.
+ * - `"opening"` and `"closing"`: a bracket. `/` takes a matching pair whole,
+ *   with everything inside. It stops after an opening bracket that hasn't been
+ *   closed yet.
+ *
+ * You give a role in the `role` option of {@link defineBead}. Most structures
+ * are operands, which is the default.
  */
 export type BeadRole = "operand" | "operator" | "opening" | "closing";
 
@@ -78,9 +84,20 @@ export type BeadRoleOf<T extends BeadType = BeadType> = (
 ) => BeadRole;
 
 /**
- * A bead type together with how its beads are drawn
- * and read aloud, as made by {@link defineBead}. It can be used anywhere a
- * plain {@link BeadType} can.
+ * A `BeadDefinition` describes one kind of thing that can appear in a math
+ * input, such as a fraction: what it's called, where the user can type in it,
+ * how it's drawn, and how it's read aloud. Bamboo calls each thing in an input
+ * a "bead", so this is the definition of a kind of bead.
+ *
+ * You get one from {@link defineBead}, and pass it in the `beads` of a plugin.
+ * You can also use it anywhere that takes a {@link BeadType}, such as
+ * `bead(…)`, which makes a bead of that kind.
+ *
+ * @typeParam Name - The bead's name, as a string literal type.
+ * @typeParam Properties - The type of the schema for the bead's extra data, or
+ *   `undefined` if it has none.
+ * @typeParam Layout - The type of the bead's layout, which TypeScript uses to
+ *   check slot names.
  */
 export interface BeadDefinition<
   Name extends string = string,
@@ -88,38 +105,50 @@ export interface BeadDefinition<
     PropertiesSchema | undefined,
   Layout extends LayoutNode = LayoutNode,
 > extends BeadType<Name, Properties, Layout> {
-  /** Draws a bead of this type. */
+  /** Draws a bead of this kind, as described on {@link defineBead}. */
   render: BeadRender<BeadType<Name, Properties, Layout>>;
-  /** How a bead of this type is read aloud. */
+  /**
+   * Says how a bead of this kind is read aloud: the names of its parts and, if
+   * there's a `speech` function, the words to say.
+   */
   read: BeadReading<BeadType<Name, Properties, Layout>>;
   /**
-   * What part a bead of this type plays among the
-   * beads beside it, `"operand"` by default.
+   * How a bead of this kind behaves when the user types `/` after it: one
+   * {@link BeadRole}, or a function that picks one for each bead. Defaults to
+   * `"operand"`, which `/` takes into the numerator.
    */
   role?: BeadRole | BeadRoleOf<BeadType<Name, Properties, Layout>>;
 }
 
 /**
- * Defines a bead type along with how its beads are
- * drawn and read aloud, ready to put in a plugin's `beads`.
+ * Creates a new kind of thing that can appear in a math input, such as a bar
+ * drawn over an expression. Bamboo calls each item in an input a "bead": a
+ * plain character is a bead, and so is a whole fraction.
  *
- * `name`, `properties` and `layout` are the same as for
- * {@link defineBeadType}. `render` draws a bead and `read` says how it's read
- * aloud. How a bead is written as text, in formats such as LaTeX, is up to
- * format pieces, which go in the plugin's `formatPieces` beside it. TypeScript
- * checks the slot names and properties used in all of them
- * against the layout and the properties schema.
+ * You describe four main things:
  *
- * `role` says what part a bead plays among the beads beside it, which decides
- * how much `/` takes into a numerator. Leave it out for something with a
- * value, such as a root. Give `"operator"` for a sign that applies to the
- * beads after it, as `∑` does, so that `/` after `∑ n` takes only the `n`. An
- * operator between two operands that your grammar piece reads with an infix
- * parselet that has an `operator` test needs no role: the grammar's word is
- * taken over the role.
+ * - `name`: a unique name for this kind of bead
+ * - `layout`: the places inside it where the user can type, called "slots". A
+ *   fraction has two: its numerator and denominator.
+ * - `render`: how it looks on the page
+ * - `read`: how a screen reader says it
  *
- * @throws The same errors as {@link defineBeadType}, for a layout that reuses
- *   a name or is otherwise malformed.
+ * To use the bead in an input, add it to a plugin with {@link definePlugin}. To
+ * support copying it as LaTeX or plain text, also give the plugin
+ * `formatPieces`, as in the example below. To let people type it, give the
+ * plugin a shorthand ({@link defineShorthand}) or a key handler
+ * ({@link defineKeyHandler}) that inserts it.
+ *
+ * TypeScript checks the slot and property names you use in each of these
+ * against the layout and properties you gave.
+ *
+ * @param definition - The description of the bead.
+ *
+ * @returns The definition, ready for a plugin's `beads`. It also works as a
+ *   bead type, so you can make one of these beads with `bead(overline)`.
+ *
+ * @throws The same errors as {@link defineBeadType}, for a layout that reuses a
+ *   name or is otherwise malformed.
  *
  * @example
  * ```ts
@@ -127,16 +156,18 @@ export interface BeadDefinition<
  * import {
  *   defineBead,
  *   definePlugin,
+ *   defineShorthand,
  *   h,
  *   readSlot,
  *   renderSlot,
  * } from "@bamboo-math/input";
  * import { definePlainTextPiece } from "@bamboo-math/plain-text";
- * import { row, slot } from "@bamboo-math/strands";
+ * import { bead, row, slot } from "@bamboo-math/strands";
  *
  * const overline = defineBead({
  *   name: "overline",
  *   layout: row(slot("body")),
+ *   // Your CSS draws the bar, such as with `border-top`.
  *   render: () => h("span", { class: "overline" }, renderSlot("body")),
  *   read: {
  *     name: "overline",
@@ -145,12 +176,14 @@ export interface BeadDefinition<
  *   },
  * });
  *
+ * // How to write it as LaTeX: \overline{x}
  * const overlineLatex = defineLatexPiece("overline", () => ({
  *   writers: {
  *     overline: (_, write) => ["\\overline{", write("body"), "}"],
  *   },
  * }));
  *
+ * // How to write it as plain text: bar(x)
  * const overlinePlainText = definePlainTextPiece("overline", () => ({
  *   writers: {
  *     overline: (_, write) => ({
@@ -163,6 +196,14 @@ export interface BeadDefinition<
  * const overlines = definePlugin("overlines", () => ({
  *   beads: [overline],
  *   formatPieces: [overlineLatex(), overlinePlainText()],
+ *   // Typing "bar" makes one, with the caret inside it.
+ *   shorthands: [
+ *     defineShorthand({
+ *       match: "bar",
+ *       replace: [bead(overline)],
+ *       caret: { path: [{ bead: 0, slot: "body" }], gap: 0 },
+ *     }),
+ *   ],
  * }));
  * ```
  */
@@ -171,11 +212,76 @@ export function defineBead<
   Properties extends PropertiesSchema | undefined = undefined,
   Layout extends LayoutNode = RowNode<[]>,
 >(definition: {
+  /**
+   * A unique name for this kind of bead, such as `"overline"`. If you publish
+   * your plugin, put a name of your own in front, as in `"acme/overline"`, so
+   * it can't clash with anyone else's.
+   */
   name: Name;
+  /**
+   * A schema for extra data that each bead carries, such as which separator a
+   * piecewise function is drawn with. It can come from any library that
+   * supports Standard Schema, such as Zod. Leave it out if there's no extra
+   * data. What the user types goes in slots, not here.
+   */
   properties?: Properties;
+  /**
+   * The places inside the bead where the user can type, called slots, and how
+   * they're arranged, so that the arrow keys know where to go. Build it with
+   * functions from `@bamboo-math/strands`:
+   *
+   * - `row(slot("body"))` has one slot.
+   * - `col(slot("numerator"), slot("denominator"))` has one above the other.
+   * - `optional("index")` makes a slot that can be missing.
+   *
+   * Leave it out for something with nothing to type in, such as a special
+   * symbol.
+   */
   layout?: Layout;
+  /**
+   * Draws the bead. Return an element made with {@link h}, or with a helper
+   * such as {@link stack}, {@link beside}, {@link cells} or {@link mark}. Put
+   * {@link renderSlot} wherever a slot goes, and the input fills in what the
+   * user has typed there.
+   *
+   * The function receives an object with the bead's `type` (its name),
+   * `properties` and `slots`. `slots` says which slots there are, but not
+   * what's in them: `true` or `false` for a single slot, the number of items
+   * for a list of slots, and `{ rows, cols }` for a grid.
+   */
   render: NoInfer<BeadRender<BeadType<Name, Properties, Layout>>>;
+  /**
+   * Says how a screen reader reads the bead. It's an object with these entries:
+   *
+   * - `name`: what the bead is called, such as `"fraction"`.
+   * - `slots`: a spoken name for each slot, such as
+   *   `{ numerator: { name: "numerator", short: "num" } }`. `short` is for
+   *   users who choose to hear less detail, and can be left out. Every slot
+   *   needs a name.
+   * - `arrays`: for each list or grid of slots, what one item is called, such
+   *   as `{ rows: { item: "row" } }`.
+   * - `speech`: a function that returns the words to say, as an array of
+   *   strings with {@link readSlot} wherever a slot's contents are read. It
+   *   receives the bead and a context whose `verbosity` says how much detail
+   *   the user wants.
+   *
+   * Without `speech`, the bead is read using its names, as in "Start ratio,
+   * antecedent, 1, consequent, x, End ratio".
+   */
   read: NoInfer<BeadReading<BeadType<Name, Properties, Layout>>>;
+  /**
+   * How this bead behaves when the user types `/` after it. Pressing `/` turns
+   * what's just before the cursor into a numerator, and `role` tells it where
+   * to stop. Most beads can leave this out. Use `"operator"` for symbols like
+   * `∑`, so that typing `/` after `∑ n` puts only the `n` in the numerator. See
+   * {@link BeadRole} for the other values. Pass a function if it depends on the
+   * bead.
+   *
+   * You don't need a role for an operator that goes between two things, such as
+   * `+`, if your input's grammar already reads it that way, using an infix
+   * parselet with an `operator` test. The grammar's answer is used instead of
+   * the role.
+   */
   role?: NoInfer<BeadRole | BeadRoleOf<BeadType<Name, Properties, Layout>>>;
 }): BeadDefinition<NoInfer<Name>, NoInfer<Properties>, NoInfer<Layout>> {
   // The return type is NoInfer: inside a plugin's `beads`, the contextual

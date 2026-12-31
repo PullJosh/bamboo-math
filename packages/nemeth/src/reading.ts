@@ -16,7 +16,19 @@ import {
 import type { Level } from "./parts.js";
 import { comparisons, operations } from "./table.js";
 
-/** A parselet that reads Nemeth's cells and builds the beads they write. */
+/**
+ * A `NemethParselet` is one rule for turning Nemeth braille into math, such as
+ * "this cell starts a fraction". You write one when you add notation of your
+ * own with {@link defineNemethPiece}. Naming this type is only useful if you
+ * define the rule outside that call, so that TypeScript knows what its `reader`
+ * is.
+ *
+ * Make one with a function such as `defineLeafParselet` from
+ * `@bamboo-math/parse`. Its `parse` gets a `reader` that moves through the
+ * braille cells, and returns the beads they stand for: a list of characters and
+ * structures such as fractions. It returns `undefined` if the cells aren't its
+ * notation, and the next rule is tried.
+ */
 export type NemethParselet = Parselet<BrailleToken, Strand, FormatReadContext>;
 
 /** The level being read, which the baseline isn't on when it's not empty. */
@@ -76,10 +88,20 @@ export function takePrefixed(
 }
 
 /**
- * Reads what's next as the contents of a slot: everything up to a cell that
- * can't go on in it, such as the indicator that ends the slot. It's empty if
- * the sign for an empty slot is there, or nothing is. Read the indicator that
- * ends the slot yourself afterwards.
+ * Reads the math inside a piece of Nemeth braille notation, such as what's
+ * under a bar. Use it in a parsing rule of your own, right after you've taken
+ * the cells that start the notation. {@link defineNemethPiece} has a full
+ * example.
+ *
+ * It reads as far as it can, and stops at the first cell that can't be part of
+ * the math, which should be the one that ends your notation. Check for that
+ * cell yourself afterwards, with `take` from `@bamboo-math/braille`.
+ *
+ * It returns the math as a list of beads: characters, and structures such as
+ * fractions. The list is empty if there's nothing to read, or if the next cell
+ * is Nemeth's sign for an empty place.
+ *
+ * @param reader The reader your parsing rule was given.
  */
 export const parseNemethSlot = (reader: BrailleReader): Strand =>
   parseIn(reader, "slot");

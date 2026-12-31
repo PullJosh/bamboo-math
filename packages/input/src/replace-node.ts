@@ -20,17 +20,16 @@ import type { Snapshot } from "./state.js";
 /** Options for {@link replaceNode}. */
 export interface ReplaceNodeOptions {
   /**
-   * The struct that `path` starts from. Defaults to
-   * the root of the complete parse result. Pass a fragment's root when the
-   * contents didn't parse as a whole.
+   * The struct that `path` starts from. Defaults to `parsed.result`. When the
+   * math as a whole has no result, because it's incomplete, pass the root of
+   * one of the pieces in `parsed.fragments`.
    */
   root?: Node;
   /**
-   * Whether the sign before the node may change to
-   * absorb the replacement's sign. With it, replacing the 3 in `2+3` with
-   * −1 gives `2−1` rather than `2+−1`, and replacing the 3 in `2−3` with −1
-   * gives `2+1`. When the sign can't change, the replacement is written as
-   * it is. Defaults to `false`.
+   * Whether a `+` or `−` before the part can change to match the replacement's
+   * sign. With it, replacing the 3 in `2+3` with −1 gives `2−1` instead of
+   * `2+−1`, and replacing the 3 in `2−3` with −1 gives `2+1`. When the sign
+   * can't change, the replacement is written as it is. Defaults to `false`.
    */
   flipOperator?: boolean;
 }

@@ -31,23 +31,39 @@ import type { Shorthand } from "../shorthand.js";
 // (`dom/fractions.css`), and `dom/defaults.css` has them all.
 
 /**
- * The preset of every built-in plugin, which an
- * input uses when it's given no plugins.
+ * Gives a math input all of Bamboo's built-in features, such as typing, editing
+ * keys, fractions, exponents, Greek letters and screen reader support. An input
+ * uses it automatically when you don't give it a list of plugins.
  *
- * Its options take each plugin by name: `false` leaves it out, `true` keeps
- * it as it is, and an object configures it. Every plugin is on except
- * `bracketDepth`. `greek`, `radicals` and `symbols` need `typing`, so
- * leaving out `typing` is an error unless those are left out too.
+ * Call it yourself when you want to change a feature, or to add plugins of your
+ * own beside the built-in ones. Its options are named after the plugins it
+ * contains: `false` leaves a plugin out, `true` includes it, and an object is
+ * passed to that plugin as its options.
  *
- * The help screen lists the plugins' shortcuts in this order: structures,
- * then Greek letters, then symbols. Its stylesheet is
- * `@bamboo-math/input/dom/defaults.css`.
+ * Every plugin is on to begin with except {@link bracketDepth}. Leaving out
+ * `typing` is an error unless you also leave out `greek`, `radicals` and
+ * `symbols`, which need it. {@link matrixResizing} and
+ * {@link scrubbableDecimals} aren't included at all, so add those to the list
+ * separately.
+ *
+ * Import `@bamboo-math/input/dom/defaults.css` for the styles. The input's help
+ * screen lists what can be typed in the order structures, Greek letters,
+ * symbols.
  *
  * @example
  * ```ts
- * import { defaults } from "@bamboo-math/input";
+ * import { defaults, matrixResizing } from "@bamboo-math/input";
  *
- * const plugins = [defaults({ greek: false, bracketDepth: true })];
+ * const plugins = [
+ *   // No Greek letters, colored brackets, and `/` types a slash.
+ *   defaults({
+ *     greek: false,
+ *     bracketDepth: true,
+ *     fractions: { slashKey: false },
+ *   }),
+ *   // A plugin that isn't one of the defaults.
+ *   matrixResizing(),
+ * ];
  * ```
  */
 export const defaults = definePreset(

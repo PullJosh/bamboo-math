@@ -59,28 +59,64 @@ const writerFor = (
     closed: true,
   }));
 
-/** Sum beads, written `sum_(i=1)^n`. `∑` reads as one too. */
+/**
+ * Converts sums to and from plain text, with their limits: `sum_(i=1)^n` is the
+ * sum from i = 1 to n. It's one of the pieces that make up
+ * {@link defaultPlainText}, which {@link plainText} uses by default, so you
+ * only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), sumsPlainText()])`.
+ *
+ * The sign `∑` is read the same way as the word. The word has to stand apart
+ * from other letters, so `sum_i x` is a sum and `sumx` is four letters.
+ */
 export const sumsPlainText = definePlainTextPiece("sums", () => ({
   parselets: [parseletFor(["sum", "∑"], sum)],
   words: { sum: "alone" },
   writers: { sum: writerFor("sum", sum) },
 }));
 
-/** Product beads, written `prod_(i=1)^n`. `∏` reads as one too. */
+/**
+ * Converts products to and from plain text, with their limits: `prod_(i=1)^n`
+ * is the product from i = 1 to n. It's one of the pieces that make up
+ * {@link defaultPlainText}, which {@link plainText} uses by default, so you
+ * only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), productsPlainText()])`.
+ *
+ * The sign `∏` is read the same way as the word. The word has to stand apart
+ * from other letters, so `prod_i x` is a product and `prodx` is five letters.
+ */
 export const productsPlainText = definePlainTextPiece("products", () => ({
   parselets: [parseletFor(["prod", "∏"], product)],
   words: { prod: "alone" },
   writers: { product: writerFor("prod", product) },
 }));
 
-/** Integral beads, written `int_0^1`. `∫` reads as one too. */
+/**
+ * Converts integrals to and from plain text, with their limits: `int_0^1` is
+ * the integral from 0 to 1. It's one of the pieces that make up
+ * {@link defaultPlainText}, which {@link plainText} uses by default, so you
+ * only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), integralsPlainText()])`.
+ *
+ * The sign `∫` is read the same way as the word. The word has to stand apart
+ * from other letters, so `int x` is an integral and `intx` is four letters.
+ */
 export const integralsPlainText = definePlainTextPiece("integrals", () => ({
   parselets: [parseletFor(["int", "∫"], integral)],
   words: { int: "alone" },
   writers: { integral: writerFor("int", integral) },
 }));
 
-/** Limit beads, written `lim_(x->0)`. */
+/**
+ * Converts limits to and from plain text: `lim_(x->0)` is the limit as x
+ * approaches 0. It's one of the pieces that make up {@link defaultPlainText},
+ * which {@link plainText} uses by default, so you only need it if you're
+ * choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), limitsPlainText()])`.
+ *
+ * The word has to stand apart from other letters, so `lim x` is a limit and
+ * `limx` is four letters.
+ */
 export const limitsPlainText = definePlainTextPiece("limits", () => ({
   parselets: [parseletFor(["lim"], limit)],
   words: { lim: "alone" },

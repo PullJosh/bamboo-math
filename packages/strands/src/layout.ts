@@ -2,174 +2,272 @@ import type { SlotAddress } from "./position.js";
 import type { Strand } from "./strand.js";
 
 /**
- * A slot in a layout, as {@link slot} and
- * {@link optional} make it.
+ * A `SlotNode` is what {@link slot} and {@link optional} return: one place in a
+ * bead that holds more math, such as a fraction's numerator. You pass it
+ * straight into a layout function such as {@link row}, and only need this type
+ * if you write code that inspects layouts.
+ *
+ * @typeParam Name The slot's name, as a literal type such as `"numerator"`.
+ * @typeParam Optional `true` for a slot from `optional`, `false` for one from
+ *   `slot`.
  */
 export interface SlotNode<
   Name extends string = string,
   Optional extends boolean = boolean,
 > {
-  /** Always `"slot"`. */
+  /**
+   * Always `"slot"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "slot";
   /**
-   * The slot's name, the key of its strand in a
-   * bead's `slots`.
+   * The slot's name. A bead's `slots` object holds the slot's math under this
+   * key.
    */
   name: Name;
   /**
-   * Whether the slot may be absent, in which case
-   * its contents are `null`.
+   * Whether a bead can go without the slot. When it does, the slot's contents
+   * are `null`.
    */
   optional: Optional;
 }
 
-/** The side a row, or a row slot array, is read from. */
+/**
+ * `"left"` starts with the leftmost and goes right. `"right"` starts with the
+ * rightmost and goes left.
+ */
 export type RowReadFrom = "left" | "right";
 
-/** The side a column, or a column slot array, is read from. */
+/**
+ * `"top"` starts at the top and goes down. `"bottom"` starts at the bottom and
+ * goes up.
+ */
 export type ColReadFrom = "top" | "bottom";
 
-/** The corner a grid is read from. */
+/**
+ * The first word says whether reading starts with the top or the bottom row,
+ * and the second whether it starts from the left or the right.
+ */
 export type GridReadFrom =
   "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
-/** Whether a grid is read a row at a time or a column at a time. */
+/**
+ * `"rows"` finishes a row before going to the next. `"columns"` finishes a
+ * column before going to the next.
+ */
 export type GridReadBy = "rows" | "columns";
 
 // Reading order: input ADR 0014.
 /**
- * Layout children arranged left to right, as
- * {@link row} makes them.
+ * A `RowNode` is what {@link row} returns: parts of a bead arranged side by
+ * side, such as a root's index and the math under the root sign. You use it as
+ * a bead type's layout or inside another layout. You only need this type if you
+ * write code that inspects layouts.
+ *
+ * @typeParam Children The types of the parts, as a tuple in order from left to
+ *   right.
  */
 export interface RowNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
-  /** Always `"row"`. */
+  /**
+   * Always `"row"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "row";
   /**
-   * The side the children are read from, as by a
-   * screen reader or when moving through the slots with the keyboard.
+   * Which side comes first when a screen reader reads the parts, or when
+   * someone moves through them with the keyboard.
    */
   readFrom: RowReadFrom;
-  /** The children, from left to right. */
+  /** The parts, in order from left to right. */
   children: Children;
 }
 
 /**
- * Layout children arranged top to bottom, as
- * {@link col} makes them.
+ * A `ColNode` is what {@link col} returns: parts of a bead stacked in a column,
+ * such as a fraction's numerator above its denominator. You use it as a bead
+ * type's layout or inside another layout. You only need this type if you write
+ * code that inspects layouts.
+ *
+ * @typeParam Children The types of the parts, as a tuple in order from top to
+ *   bottom.
  */
 export interface ColNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
-  /** Always `"col"`. */
+  /**
+   * Always `"col"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "col";
-  /** The side the children are read from. */
+  /**
+   * Which end comes first when a screen reader reads the parts, or when someone
+   * moves through them with the keyboard.
+   */
   readFrom: ColReadFrom;
-  /** The children, from top to bottom. */
+  /** The parts, in order from top to bottom. */
   children: Children;
 }
 
 /**
- * A slot array whose items are arranged left to
- * right, as {@link rowArray} makes it.
+ * A `RowArrayNode` is what {@link rowArray} returns: a group of slots that
+ * repeats from left to right, as many times as each bead needs. You use it as a
+ * bead type's layout or inside another layout. You only need this type if you
+ * write code that inspects layouts.
+ *
+ * @typeParam Name The group's name, as a literal type.
+ * @typeParam Template The type of the layout that each item has.
  */
 export interface RowArrayNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
-  /** Always `"rowArray"`. */
+  /**
+   * Always `"rowArray"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "rowArray";
   /**
-   * The array's name, the key of its items in a
-   * bead's `slots`.
+   * The group's name. A bead's `slots` object holds the array of items under
+   * this key.
    */
   name: Name;
-  /** The layout of each item. */
+  /** The layout that every item has. */
   template: Template;
-  /** The side the items are read from. */
+  /**
+   * Which side comes first when the items are read aloud or moved through with
+   * the keyboard.
+   */
   readFrom: RowReadFrom;
-  /** The fewest items the array may have. */
+  /** The fewest items a bead can have. */
   min: number;
-  /** The most items it may have, or `null` for no limit. */
+  /** The most items a bead can have, or `null` for no limit. */
   max: number | null;
 }
 
 /**
- * A slot array whose items are arranged top to
- * bottom, as {@link colArray} makes it.
+ * A `ColArrayNode` is what {@link colArray} returns: a group of slots that
+ * repeats from top to bottom, such as the equations of a system. You use it as
+ * a bead type's layout or inside another layout. You only need this type if you
+ * write code that inspects layouts.
+ *
+ * @typeParam Name The group's name, as a literal type such as `"equations"`.
+ * @typeParam Template The type of the layout that each item has.
  */
 export interface ColArrayNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
-  /** Always `"colArray"`. */
+  /**
+   * Always `"colArray"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "colArray";
   /**
-   * The array's name, the key of its items in a
-   * bead's `slots`.
+   * The group's name. A bead's `slots` object holds the array of items under
+   * this key.
    */
   name: Name;
-  /** The layout of each item. */
+  /** The layout that every item has. */
   template: Template;
-  /** The side the items are read from. */
+  /**
+   * Which end comes first when the items are read aloud or moved through with
+   * the keyboard.
+   */
   readFrom: ColReadFrom;
-  /** The fewest items the array may have. */
+  /** The fewest items a bead can have. */
   min: number;
-  /** The most items it may have, or `null` for no limit. */
+  /** The most items a bead can have, or `null` for no limit. */
   max: number | null;
 }
 
 /**
- * A slot array whose items form a rectangle of
- * rows and columns, as {@link grid} makes it.
+ * A `GridNode` is what {@link grid} returns: a group of slots that repeats in
+ * rows and columns, such as the cells of a matrix. You use it as a bead type's
+ * layout or inside another layout. You only need this type if you write code
+ * that inspects layouts.
+ *
+ * @typeParam Name The grid's name, as a literal type such as `"cells"`.
+ * @typeParam Template The type of the layout that each cell has.
  */
 export interface GridNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
-  /** Always `"grid"`. */
+  /**
+   * Always `"grid"`, which tells it apart from the other kinds of
+   * {@link LayoutNode}.
+   */
   kind: "grid";
   /**
-   * The grid's name, the key of its rows of items
-   * in a bead's `slots`.
+   * The grid's name. A bead's `slots` object holds the grid's rows under this
+   * key.
    */
   name: Name;
-  /** The layout of each item. */
+  /** The layout that every cell has. */
   template: Template;
-  /** The corner the items are read from. */
+  /**
+   * Which corner comes first when the cells are read aloud or moved through
+   * with the keyboard.
+   */
   readFrom: GridReadFrom;
-  /** Whether the items are read a row or a column at a time. */
+  /** Whether the cells are read a row at a time or a column at a time. */
   readBy: GridReadBy;
-  /** The fewest rows the grid may have. */
+  /** The fewest rows a bead can have. */
   minRows: number;
-  /** The most rows it may have, or `null` for no limit. */
+  /** The most rows a bead can have, or `null` for no limit. */
   maxRows: number | null;
-  /** The fewest columns the grid may have. */
+  /** The fewest columns a bead can have. */
   minCols: number;
-  /** The most columns it may have, or `null` for no limit. */
+  /** The most columns a bead can have, or `null` for no limit. */
   maxCols: number | null;
 }
 
 /**
- * A bead type's layout: how its slots and slot
- * arrays are arranged into rows, columns and grids, and the order they are
- * read in. Keyboard navigation and reading aloud follow it, but it doesn't
- * say how the bead is drawn. Build one with {@link row}, {@link col},
- * {@link slot}, {@link optional}, {@link rowArray}, {@link colArray} and
- * {@link grid}.
+ * A `LayoutNode` describes the places inside a kind of bead where math can go,
+ * and how they're arranged. A bead is one item in typed math, such as a
+ * fraction, and each place inside it is called a slot. A fraction's layout is a
+ * column of two slots, with the numerator on top.
  *
- * How a layout is arranged doesn't change the shape of the beads it
- * stores, so rearranging a bead type's layout doesn't affect beads that are
- * already stored.
+ * You need a layout when you create your own notation with
+ * {@link defineBeadType}. Build it from these functions, which can go inside
+ * each other:
+ *
+ * - {@link slot} and {@link optional} make a single place for math.
+ * - {@link row} and {@link col} arrange parts side by side or stacked.
+ * - {@link rowArray}, {@link colArray} and {@link grid} repeat a part as many
+ *   times as each bead needs, such as the cells of a matrix.
+ *
+ * The arrangement decides how the arrow keys move between slots and the order a
+ * screen reader reads them in. It doesn't decide how the bead looks, which is
+ * up to the code that draws it.
+ *
+ * You can rearrange a layout later without breaking saved math, as long as the
+ * names stay the same, because beads store their slots by name.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineBeadType,
+ *   optional,
+ *   row,
+ *   slot,
+ *   type LayoutNode,
+ * } from "@bamboo-math/strands";
+ *
+ * // A root: a small optional index, then the math under the root sign.
+ * const layout = row(optional("index"), slot("radicand")) satisfies LayoutNode;
+ *
+ * const root = defineBeadType({ name: "root", layout });
+ * ```
  */
 export type LayoutNode =
   SlotNode | RowNode | ColNode | RowArrayNode | ColArrayNode | GridNode;
 
 /**
- * A layout that can go inside a slot array's
- * template. It is any layout without slot arrays, since slot arrays can't
- * be nested.
+ * Any layout without a repeating group in it, because one repeating group can't
+ * go inside another.
  */
 export type TemplateNode =
   | SlotNode
@@ -177,8 +275,13 @@ export type TemplateNode =
   | ColNode<readonly TemplateNode[]>;
 
 /**
- * The layout of each item in a slot array. It's a
- * {@link TemplateNode}, but can't be an optional slot on its own.
+ * An `ArrayTemplate` is the layout of one item in a repeating group, such as
+ * one cell of a matrix. You pass it as the second argument of {@link rowArray},
+ * {@link colArray} or {@link grid}.
+ *
+ * It can be a single {@link slot}, or a {@link row} or {@link col} with several
+ * parts. Two things aren't allowed: an {@link optional} slot on its own, though
+ * one inside a row or column is fine, and another repeating group.
  */
 export type ArrayTemplate =
   | SlotNode<string, false>
@@ -186,8 +289,27 @@ export type ArrayTemplate =
   | ColNode<readonly TemplateNode[]>;
 
 /**
- * A required slot named `name`. Every bead of the
- * type has it, though its strand may be empty.
+ * Makes a place inside a bead that holds more math, such as the numerator of a
+ * fraction. Use it in the layout of your own kind of bead, which you create
+ * with {@link defineBeadType}.
+ *
+ * Every bead of that kind has this slot, though it can be empty. For a part
+ * that might not be there at all, such as the index of a root, use
+ * {@link optional}.
+ *
+ * @param name What to call the slot, such as `"numerator"`. You'll use the name
+ *   to fill in the slot and to get its contents from a bead. It must be unique
+ *   within the layout.
+ *
+ * @example
+ * ```ts
+ * import { col, defineBeadType, slot } from "@bamboo-math/strands";
+ *
+ * const binomial = defineBeadType({
+ *   name: "binomial",
+ *   layout: col(slot("total"), slot("chosen")),
+ * });
+ * ```
  */
 export function slot<const Name extends string>(
   name: Name,
@@ -196,9 +318,40 @@ export function slot<const Name extends string>(
 }
 
 /**
- * An optional slot named `name`. A bead may leave
- * it out, and then its contents are `null`, which is different from an
- * empty strand. An optional slot can't be a slot array's whole template.
+ * Makes a place for math that a bead can go without, such as the small index of
+ * a root: ∛x has one and √x doesn't. Use it in the layout of your own kind of
+ * bead, which you create with {@link defineBeadType}.
+ *
+ * When a bead doesn't have the slot, its contents are `null`. That's different
+ * from an empty strand, which means that the slot is there with nothing typed
+ * in it yet.
+ *
+ * An optional slot can't be the only thing in each item of a repeating group,
+ * such as {@link colArray}. Put it in a {@link row} or {@link col} with
+ * something else.
+ *
+ * @param name What to call the slot, such as `"index"`. You'll use the name to
+ *   fill in the slot and to get its contents from a bead. It must be unique
+ *   within the layout.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   bead,
+ *   chars,
+ *   defineBeadType,
+ *   optional,
+ *   row,
+ *   slot,
+ * } from "@bamboo-math/strands";
+ *
+ * const root = defineBeadType({
+ *   name: "root",
+ *   layout: row(optional("index"), slot("radicand")),
+ * });
+ *
+ * bead(root, {}, { radicand: chars("x") }).slots.index; // → null
+ * ```
  */
 export function optional<const Name extends string>(
   name: Name,
@@ -208,32 +361,56 @@ export function optional<const Name extends string>(
 
 /** Options for {@link row}. */
 export interface RowOptions {
-  /** The side the children are read from. Defaults to `"left"`. */
+  /**
+   * Which side comes first when a screen reader reads the parts, or when
+   * someone moves through them with the keyboard. Defaults to `"left"`.
+   */
   readFrom?: RowReadFrom;
 }
 
 /** Options for {@link col}. */
 export interface ColOptions {
-  /** The side the children are read from. Defaults to `"top"`. */
+  /**
+   * Which end comes first when a screen reader reads the parts, or when someone
+   * moves through them with the keyboard. Defaults to `"top"`.
+   */
   readFrom?: ColReadFrom;
 }
 
 /**
- * Arranges layout children left to right. They
- * are read from the left unless an options object, given before the
- * children, says otherwise.
+ * Arranges the parts of a bead side by side, such as the index of a root and
+ * the math under the root sign. Use it to describe the layout of your own kind
+ * of bead, which you create with {@link defineBeadType}.
+ *
+ * The order you list the parts in is how they sit from left to right. That's
+ * also the order that the keyboard and screen readers go through them, unless
+ * you say otherwise in an options object before the first part.
+ *
+ * @param children The parts, from left to right. Each is a {@link slot}, an
+ *   {@link optional} slot, or another row, column or repeating group.
  *
  * @example
  * ```ts
- * import { optional, row, slot } from "@bamboo-math/strands";
+ * import { defineBeadType, optional, row, slot } from "@bamboo-math/strands";
  *
- * // A root's index, then its radicand.
- * const layout = row(optional("index"), slot("radicand"));
+ * // A root's index, then the math under the root sign.
+ * const root = defineBeadType({
+ *   name: "root",
+ *   layout: row(optional("index"), slot("radicand")),
+ * });
  * ```
  */
 export function row<const Children extends readonly LayoutNode[]>(
   ...children: Children
 ): RowNode<Children>;
+/**
+ * Arranges the parts of a bead side by side. It takes an options object first,
+ * to change where reading starts.
+ *
+ * @param options Where reading starts. Leave it out for the usual left to
+ *   right.
+ * @param children The parts, from left to right.
+ */
 export function row<const Children extends readonly LayoutNode[]>(
   options: RowOptions,
   ...children: Children
@@ -244,21 +421,42 @@ export function row(...args: unknown[]): RowNode {
 }
 
 /**
- * Arranges layout children top to bottom. They
- * are read from the top unless an options object, given before the
- * children, says otherwise.
+ * Stacks the parts of a bead in a column, such as the numerator and denominator
+ * of a fraction. Use it to describe the layout of your own kind of bead, which
+ * you create with {@link defineBeadType}.
+ *
+ * The order you list the parts in is how they sit from top to bottom. That's
+ * also the order that the keyboard and screen readers go through them, unless
+ * you say otherwise in an options object before the first part.
+ *
+ * @param children The parts, from top to bottom. Each is a {@link slot}, an
+ *   {@link optional} slot, or another row, column or repeating group.
  *
  * @example
  * ```ts
- * import { col, optional } from "@bamboo-math/strands";
+ * import { col, optional, slot } from "@bamboo-math/strands";
  *
- * // Limits above and below a big operator, read lower limit first.
- * const layout = col({ readFrom: "bottom" }, optional("upper"), optional("lower"));
+ * const fraction = col(slot("numerator"), slot("denominator"));
+ *
+ * // The limits of a ∑ sign, where the lower one is read first.
+ * const limits = col(
+ *   { readFrom: "bottom" },
+ *   optional("upper"),
+ *   optional("lower"),
+ * );
  * ```
  */
 export function col<const Children extends readonly LayoutNode[]>(
   ...children: Children
 ): ColNode<Children>;
+/**
+ * Stacks the parts of a bead in a column. It takes an options object first, to
+ * change where reading starts.
+ *
+ * @param options Where reading starts. Leave it out for the usual top to
+ *   bottom.
+ * @param children The parts, from top to bottom.
+ */
 export function col<const Children extends readonly LayoutNode[]>(
   options: ColOptions,
   ...children: Children
@@ -277,72 +475,105 @@ function splitOptions<O>(args: unknown[]): [O, LayoutNode[]] {
   return [{} as O, args as LayoutNode[]];
 }
 
-/**
- * How many items a {@link rowArray} or
- * {@link colArray} may have.
- */
+/** How many items a {@link rowArray} or {@link colArray} can have. */
 export interface ArrayLimits {
   /**
-   * The fewest items. A new bead starts with this
-   * many. Defaults to 1.
+   * The fewest items a bead can have. A new bead starts with this many. A math
+   * input stops people from removing more. Defaults to 1.
    */
   min?: number;
-  /** The most items. No limit when left out. */
+  /**
+   * The most items a bead can have. A math input stops people from adding more.
+   * There's no limit if you leave it out.
+   */
   max?: number;
 }
 
 /** Options for {@link rowArray}. */
 export interface RowArrayOptions extends ArrayLimits {
-  /** The side the items are read from. Defaults to `"left"`. */
+  /**
+   * Which side comes first when the items are read aloud or moved through with
+   * the keyboard. Defaults to `"left"`.
+   */
   readFrom?: RowReadFrom;
 }
 
 /** Options for {@link colArray}. */
 export interface ColArrayOptions extends ArrayLimits {
-  /** The side the items are read from. Defaults to `"top"`. */
+  /**
+   * Which end comes first when the items are read aloud or moved through with
+   * the keyboard. Defaults to `"top"`.
+   */
   readFrom?: ColReadFrom;
 }
 
 /** How many rows and columns a {@link grid} may have. */
 export interface GridLimits {
   /**
-   * The fewest rows. A new bead starts with this
-   * many. Defaults to 1.
+   * The fewest rows a bead can have. A new bead starts with this many. A math
+   * input stops people from removing more. Defaults to 1.
    */
   minRows?: number;
-  /** The most rows. No limit when left out. */
+  /**
+   * The most rows a bead can have. A math input stops people from adding more.
+   * There's no limit if you leave it out.
+   */
   maxRows?: number;
   /**
-   * The fewest columns. A new bead starts with
-   * this many. Defaults to 1.
+   * The fewest columns a bead can have. A new bead starts with this many. A
+   * math input stops people from removing more. Defaults to 1.
    */
   minCols?: number;
-  /** The most columns. No limit when left out. */
+  /**
+   * The most columns a bead can have. A math input stops people from adding
+   * more. There's no limit if you leave it out.
+   */
   maxCols?: number;
 }
 
 /** Options for {@link grid}. */
 export interface GridOptions extends GridLimits {
-  /** The corner the items are read from. Defaults to `"top-left"`. */
+  /**
+   * Which corner comes first when the cells are read aloud or moved through
+   * with the keyboard. Defaults to `"top-left"`.
+   */
   readFrom?: GridReadFrom;
   /**
-   * Whether the items are read a row or a column
-   * at a time. Defaults to `"rows"`.
+   * Whether the cells are read a row at a time or a column at a time. Defaults
+   * to `"rows"`.
    */
   readBy?: GridReadBy;
 }
 
 /**
- * A slot array named `name` whose items are
- * arranged left to right, each laid out by `template`. The number of items
- * is part of each bead's contents, between `min` and `max`.
+ * Repeats a part of a bead from left to right, as many times as each bead
+ * needs. Use it for your own kind of bead, created with {@link defineBeadType},
+ * when the number of places for math can change. For a fixed number, use
+ * {@link row}.
+ *
+ * In a bead, the group is an array with one object per item, which holds that
+ * item's math by slot name.
+ *
+ * @param name What to call the whole group, such as `"entries"`. A bead's
+ *   `slots` holds the items under this name.
+ * @param template The layout of one item: a {@link slot}, or a {@link row} or
+ *   {@link col} of several.
+ * @param options How many items are allowed, and which side is read first. By
+ *   default there's at least one, with no upper limit, read from the left.
  *
  * @example
  * ```ts
- * import { rowArray, slot } from "@bamboo-math/strands";
+ * import { bead, chars, defineBeadType, rowArray, slot } from "@bamboo-math/strands";
  *
- * // A list of two to five entries side by side.
- * const layout = rowArray("entries", slot("entry"), { min: 2, max: 5 });
+ * // Two to five entries side by side.
+ * const list = defineBeadType({
+ *   name: "list",
+ *   layout: rowArray("entries", slot("entry"), { min: 2, max: 5 }),
+ * });
+ *
+ * const pair = bead(list, {}, {
+ *   entries: [{ entry: chars("x") }, { entry: chars("y") }],
+ * });
  * ```
  */
 export function rowArray<
@@ -364,16 +595,42 @@ export function rowArray<
 }
 
 /**
- * A slot array named `name` whose items are
- * arranged top to bottom, each laid out by `template`. The number of items
- * is part of each bead's contents, between `min` and `max`.
+ * Repeats a part of a bead from top to bottom, as many times as each bead
+ * needs, such as the equations of a system or the cases of a piecewise
+ * function. Use it for your own kind of bead, created with
+ * {@link defineBeadType}, when the number of lines can change. For a fixed
+ * number, use {@link col}.
+ *
+ * In a bead, the group is an array with one object per item, which holds that
+ * item's math by slot name.
+ *
+ * @param name What to call the whole group, such as `"cases"`. A bead's `slots`
+ *   holds the items under this name.
+ * @param template The layout of one item: a {@link slot}, or a {@link row} or
+ *   {@link col} of several.
+ * @param options How many items are allowed, and which end is read first. By
+ *   default there's at least one, with no upper limit, read from the top.
  *
  * @example
  * ```ts
- * import { colArray, row, slot } from "@bamboo-math/strands";
+ * import {
+ *   bead,
+ *   chars,
+ *   colArray,
+ *   defineBeadType,
+ *   row,
+ *   slot,
+ * } from "@bamboo-math/strands";
  *
- * // The cases of a piecewise function, each a value and a condition.
- * const layout = colArray("cases", row(slot("value"), slot("condition")));
+ * // Lines of a proof, each with a statement and a reason.
+ * const proof = defineBeadType({
+ *   name: "proof",
+ *   layout: colArray("steps", row(slot("statement"), slot("reason"))),
+ * });
+ *
+ * const oneStep = bead(proof, {}, {
+ *   steps: [{ statement: chars("a=b"), reason: chars("1") }],
+ * });
  * ```
  */
 export function colArray<
@@ -395,16 +652,35 @@ export function colArray<
 }
 
 /**
- * A slot array named `name` whose items form a
- * rectangle of rows and columns, each laid out by `template`. The number of
- * rows and columns is part of each bead's contents. In a bead, the grid's
- * items are stored as an array of rows.
+ * Repeats a part of a bead in rows and columns, such as the cells of a matrix.
+ * Use it for your own kind of bead, created with {@link defineBeadType}, when
+ * it holds a table whose size can change. For ordinary matrices, use the
+ * built-in {@link matrix}.
+ *
+ * In a bead, the grid is an array of rows. Each row is an array with one object
+ * per cell, which holds that cell's math by slot name.
+ *
+ * @param name What to call the whole grid, such as `"cells"`. A bead's `slots`
+ *   holds the rows under this name.
+ * @param template The layout of one cell: usually a {@link slot}, or a
+ *   {@link row} or {@link col} of several.
+ * @param options How many rows and columns are allowed, and the order that
+ *   cells are read in. By default there's at least one of each, with no upper
+ *   limit, read a row at a time from the top left.
  *
  * @example
  * ```ts
- * import { grid, slot } from "@bamboo-math/strands";
+ * import { bead, chars, defineBeadType, grid, slot } from "@bamboo-math/strands";
  *
- * const layout = grid("cells", slot("entry"), { maxRows: 10, maxCols: 10 });
+ * const table = defineBeadType({
+ *   name: "table",
+ *   layout: grid("cells", slot("entry"), { maxRows: 10, maxCols: 10 }),
+ * });
+ *
+ * // One row with two cells
+ * const row = bead(table, {}, {
+ *   cells: [[{ entry: chars("1") }, { entry: chars("2") }]],
+ * });
  * ```
  */
 export function grid<
@@ -516,15 +792,29 @@ function claim(names: Set<string>, name: string): void {
 }
 
 /**
- * One item of a slot array: the strand in each of
- * the template's slots, keyed by slot name.
+ * A `SlotArrayItem` is one item of a repeating part of a bead, such as one cell
+ * of a matrix or one case of a piecewise function. It's an object that holds
+ * the item's math by slot name. A matrix cell is `{ entry: strand }`, and a
+ * case is `{ value: strand, condition: strand }`.
+ *
+ * An optional slot that isn't there is `null`.
  */
 export type SlotArrayItem = Record<string, Strand | null>;
 
 /**
- * What a bead's `slots` holds under one name: a
- * strand for a slot, `null` for an absent optional slot, an array of items
- * for a row or column slot array, or an array of rows of items for a grid.
+ * `SlotContents` is the type of each value in a {@link Bead}'s `slots`, which
+ * holds the math inside the bead. It takes one of four forms:
+ *
+ * - A {@link Strand}, for a single place such as a fraction's numerator.
+ * - `null`, for an optional place that isn't there, such as the index of a
+ *   plain square root.
+ * - An array of items, for a part that repeats in a line, such as the cases of
+ *   a piecewise function.
+ * - An array of rows, each an array of items, for a part that repeats in a
+ *   grid, such as the cells of a matrix.
+ *
+ * You need to tell these apart only when you handle beads of any kind. For a
+ * kind you know, {@link BeadOf} gives each slot its exact type.
  */
 export type SlotContents = Strand | null | SlotArrayItem[] | SlotArrayItem[][];
 

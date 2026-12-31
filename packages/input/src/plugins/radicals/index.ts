@@ -116,13 +116,21 @@ export const radicalShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * The plugin that brings the radical bead type and
- * the `sqrt`, `cbrt` and `root` shorthands that make one.
+ * Lets people type square roots and other roots. Typing `sqrt` makes a square
+ * root, `cbrt` makes a cube root, and `root` makes a root with an empty space
+ * for its index, the small number in front of the sign.
  *
- * A root is read as MathSpeak does, "StartRoot x EndRoot", and with an index
- * "RootIndex 3 StartRoot x EndRoot", never "cube root". The index of a root
- * made with `cbrt` is an ordinary 3 the user can edit. Its styles are in
- * `@bamboo-math/input/dom/radicals.css`. It needs the `typing` plugin.
+ * These replacements happen as soon as the word is complete. The 3 in a cube
+ * root is ordinary text that the user can change.
+ *
+ * You already have this plugin if you use `defaults()`. In your own list of
+ * plugins, it needs {@link typing} beside it and its stylesheet,
+ * `@bamboo-math/input/dom/radicals.css`.
+ *
+ * Screen readers hear a square root as "StartRoot x EndRoot". A root with an
+ * index says the index first, as in "RootIndex 3 StartRoot x EndRoot", and is
+ * never shortened to "cube root". These phrases come from MathSpeak, a standard
+ * for speaking math.
  */
 export const radicals = definePlugin("radicals", () => ({
   beads: [radicalBead],

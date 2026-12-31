@@ -1,25 +1,35 @@
 import type { FormatTokenizeContext, FormatToken } from "@bamboo-math/strands";
 
-/** One token of plain text math, which plain text parselets read. */
+/**
+ * A `PlainTextToken` is one item of plain text math: a number, a word, a
+ * symbol, or a run of raised or lowered characters. The text `2 pi` has two,
+ * `2` and `pi`. You get them from the {@link PlainTextReader} when you write a
+ * parsing rule of your own.
+ */
 export interface PlainTextToken extends FormatToken {
   /**
+   * What kind of item it is:
+   *
    * - `number`: digits, with at most one decimal point.
-   * - `word`: a word one of the format's pieces lists, such as `pi` or `sin`.
-   * - `script`: a run of raised or lowered characters, such as `⁻¹` or `₁₀`.
-   * - `symbol`: anything else: a letter, an operator or a bracket.
+   * - `word`: a word that one of the format's pieces lists in its `words`, such
+   *   as `pi` or `sin`. Any other word is one `symbol` for each letter.
+   * - `script`: a run of small raised or lowered characters, such as `⁻¹` or
+   *   `₁₀`.
+   * - `symbol`: anything else, such as a letter, an operator or a bracket.
    */
   readonly kind: "number" | "word" | "script" | "symbol";
-  /** The token as written. */
+  /** The item exactly as it was typed, such as `"<="`. */
   readonly value: string;
-  /** The offset of its first character. */
+  /** Where it starts in the text, as the index of its first character. */
   readonly start: number;
-  /** The offset just after it. */
+  /** Where it ends in the text, as the index just after its last character. */
   readonly end: number;
-  /** Whether whitespace comes before it. */
+  /** Whether there was a space, or other whitespace, right before it. */
   readonly spaced: boolean;
   /**
-   * For a bracket or bar that has a partner, the partner's index among the
-   * tokens. One without a partner is a character like any other.
+   * For a bracket or an absolute value bar, the index of the one it pairs with,
+   * counted in tokens rather than characters. It's left out for a bracket or
+   * bar that has no match, which is then treated as an ordinary character.
    */
   partner?: number;
 }

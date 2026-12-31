@@ -8,22 +8,29 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // `dom/`, is a separate import that colors parameters by their index.
 
 /**
- * The plugin that tags every bound variable with
- * its position among its binder's parameters, so a stylesheet can color
- * parameters.
+ * Lets your CSS color the parameters of a function, so that every `x` in f(x,
+ * y) = x² + y² is one color and every `y` is another. That helps a reader see
+ * where each one is used.
  *
- * A binder is a function definition, a lambda, a limit or a set-builder. Each
- * symbol it binds gets `data-bamboo-param="<index>"`, counting from 0, both
- * where it's bound and where it's used: in `f(x, y) = x² + y²` every `x` is
- * tagged 0 and every `y` 1. A free variable isn't tagged, even if a bound one
- * elsewhere has the same name, and neither is a letter in a subscript that's
- * part of a name, such as the `x` in `v_max`. The subscript of a variable the
- * structs context declares as indexed isn't part of its name, so a parameter
- * there is tagged.
+ * The plugin is included in `defaults()`, but nothing is colored until you
+ * import `@bamboo-math/input/dom/parameter-colors.css`, which `defaults.css`
+ * leaves out. To choose the colors yourself, set `--bamboo-param-0-color`,
+ * `--bamboo-param-1-color` and so on, or write your own rules.
  *
- * `defaults.css` doesn't draw the tag. Import
- * `@bamboo-math/input/dom/parameter-colors.css` to color parameters by
- * index.
+ * For your own rules, each parameter is marked with `data-bamboo-param` and its
+ * position, counting from 0. In the example above, `x` gets
+ * `data-bamboo-param="0"` and `y` gets `data-bamboo-param="1"`, both in f(x, y)
+ * and where they're used.
+ *
+ * Function definitions aren't the only math with parameters. Anything that
+ * gives a variable its values within an expression counts, such as the n of a
+ * sum. A variable that gets its value from elsewhere isn't marked, even if it
+ * has the same name as a parameter in another part of the math.
+ *
+ * A letter that's part of a longer name isn't marked either, such as the x in
+ * v_max. In a variable declared as indexed in the input's `structsContext`, the
+ * subscript is a value and not part of the name, so a parameter there is
+ * marked.
  */
 export const parameters = definePlugin("parameters", () => ({
   semanticStyles: ({ parsed, structsContext }) =>

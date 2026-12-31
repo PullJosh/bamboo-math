@@ -27,8 +27,18 @@ const radicalParselet: NemethParselet = defineLeafParselet({
 });
 
 /**
- * Radical beads, written `>x]`, or `<3>x]` with an index. One inside others
- * has a dot before its indicators for each, as in `>.>x.]]`.
+ * Converts square roots and other roots to and from Nemeth braille. It's one of
+ * the pieces that make up {@link defaultNemeth}, which {@link nemeth} uses by
+ * default, so you only need it if you're choosing the pieces yourself, as in
+ * `nemeth([symbolsNemeth(), radicalsNemeth()])`.
+ *
+ * The square root of x is `⠜⠭⠻`. That's `>x]` in Braille ASCII, which spells
+ * each braille cell as a keyboard character: `>` starts the root and `]` ends
+ * it. A cube root is `<3>x]`, with the 3 between `<` and `>`.
+ *
+ * A root inside another has a `.` before each of its signs, and one more for
+ * each root around it, so the square root of √x is `>.>x.]]`. When reading, the
+ * dots can be missing.
  */
 export const radicalsNemeth = defineNemethPiece("radicals", () => ({
   parselets: [radicalParselet],

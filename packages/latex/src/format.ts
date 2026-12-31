@@ -6,9 +6,14 @@ import {
 import { tokenizeLatex } from "./tokens.js";
 
 /**
- * What a LaTeX writer returns: text, or a list of parts written one after
- * another, such as `["\\overline{", write("body"), "}"]`. A space is added
- * wherever a command would run into a letter after it.
+ * A `LatexPart` is a bit of LaTeX being written. It's either text, or a list of
+ * parts to put one after another, such as
+ * `["\\overline{", write("body"), "}"]`.
+ *
+ * It's what a writer returns when you add LaTeX notation of your own with
+ * {@link defineLatexPiece}. You don't need to add spaces after commands. When a
+ * letter comes right after a command, a space is added for you, so `\pi`
+ * followed by `r` becomes `\pi r`.
  */
 export type LatexPart = string | readonly LatexPart[];
 
@@ -68,9 +73,25 @@ export const latexFormat = defineFormat("latex", {
 });
 
 /**
- * Defines a piece of LaTeX, with the parselets that read a construct into
- * beads and the writers that write its beads back, and returns the piece's
- * factory. Call the factory to make the piece, even when it takes no options.
+ * Adds support for a LaTeX command or environment that Bamboo doesn't handle,
+ * such as `\overline`. You usually need it when you've made a structure of your
+ * own with `defineBeadType` and want to convert it to and from LaTeX.
+ *
+ * It takes a name for the piece and a function that returns what the piece
+ * does. Both parts are optional:
+ *
+ * - `parselets` are the parsing rules that turn the LaTeX into _beads_, which
+ *   are the characters and structures in typed math. {@link isCommand} and
+ *   {@link parseArgument} help you write them.
+ * - `writers` turn beads back into LaTeX. There's one for each kind of bead,
+ *   under the bead type's name. A writer gets the bead and a `write` function.
+ *   Call `write` with the name of a slot (a place in the bead that holds more
+ *   math) to get the LaTeX for what's in it.
+ *
+ * What you get back is a function that makes the piece. Call it, even if it has
+ * no options, and put the result after `defaultLatex()` in the list you give to
+ * {@link latex}. The piece's own function receives any options you call it
+ * with.
  *
  * @example
  * ```ts
@@ -106,20 +127,86 @@ export const latexFormat = defineFormat("latex", {
  *
  * const format = latex([defaultLatex(), overlineLatex()]);
  * const { result } = format.read("\\overline{x+1}");
+ * if (result) format.write(result).result; // → "\\overline{x+1}"
  * ```
  */
 export const defineLatexPiece = latexFormat.definePiece;
 
 /**
- * Defines a piece of LaTeX made of other pieces, in the order they're listed.
- * Its options have one key per piece: `false` leaves that piece out, and
- * anything else is passed to the piece's factory.
+ * Bundles several pieces of LaTeX support into one, so they can be added
+ * together. {@link defaultLatex} is a bundle like this. It's useful when you
+ * publish a set of your own pieces. If you're only using them in your app, you
+ * can list them in {@link latex} directly.
+ *
+ * It takes a name for the bundle and a list of pieces made with
+ * {@link defineLatexPiece}. List the pieces without calling them. When two
+ * pieces handle the same thing, the later one is used. A third argument can
+ * give default options.
+ *
+ * What you get back is a function that makes the bundle. It takes an object
+ * with a key for each piece, named after it. `false` leaves that piece out, and
+ * an object is passed to the piece as its options.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineLatexPreset,
+ *   fractionsLatex,
+ *   groupsLatex,
+ *   latex,
+ *   scriptsLatex,
+ *   symbolsLatex,
+ * } from "@bamboo-math/latex";
+ *
+ * // Supports only symbols, fractions and exponents.
+ * const basicLatex = defineLatexPreset("basicLatex", [
+ *   groupsLatex,
+ *   symbolsLatex,
+ *   fractionsLatex,
+ *   scriptsLatex,
+ * ]);
+ *
+ * latex([basicLatex()]).read("\\frac{x^2}{3}").issues; // → []
+ * latex([basicLatex({ fractions: false })]).read("\\frac{x^2}{3}").issues;
+ * // → [{ kind: "unsupported", … }]
+ * ```
  */
 export const defineLatexPreset = latexFormat.definePreset;
 
 /**
- * Defines a LaTeX writer for the beads of one bead type, so that the bead's
- * properties and the slots it writes are checked against the type.
+ * Gives you type checking while you write the code that turns one kind of bead
+ * into LaTeX. A _bead_ is one item of typed math, such as a character or a whole
+ * fraction, and that code is called a writer. You use writers in
+ * {@link defineLatexPiece}.
+ *
+ * It takes the bead type and your writer, and returns the writer. A plain
+ * function works as a writer too. With this, TypeScript knows which properties
+ * and slots the bead has, so a misspelled slot name is an error.
+ *
+ * The writer gets the bead and a `write` function. Call `write` with the name
+ * of a slot (a place in the bead that holds more math) to get the LaTeX for
+ * what's in it.
+ *
+ * @example
+ * ```ts
+ * import { defineBeadType, row, slot } from "@bamboo-math/strands";
+ * import { defineLatexPiece, defineLatexWriter } from "@bamboo-math/latex";
+ *
+ * const overline = defineBeadType({
+ *   name: "overline",
+ *   layout: row(slot("body")),
+ * });
+ *
+ * const overlineLatex = defineLatexPiece("overline", () => ({
+ *   writers: {
+ *     overline: defineLatexWriter(overline, (bead, write) => [
+ *       "\\overline{",
+ *       write("body"), // `write("boddy")` would be a type error
+ *       "}",
+ *     ]),
+ *   },
+ * }));
+ * ```
  */
 export const defineLatexWriter = latexFormat.defineWriter;
 

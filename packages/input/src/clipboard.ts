@@ -21,11 +21,8 @@ import type { Snapshot } from "./state.js";
 
 // Root ADR 0003.
 /**
- * The contents of the clipboard, as strings keyed by
- * MIME type, the same shape `DataTransfer` uses.
- *
- * The input writes and reads its own bead format and the types its `clipboard`
- * option lists. Other types pass through untouched.
+ * The contents of a clipboard: text keyed by MIME type (the clipboard's names
+ * for kinds of content), such as `{ "text/plain": "1/2" }`.
  */
 export type ClipboardContent = Readonly<Record<string, string>>;
 

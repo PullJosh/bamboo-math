@@ -2,7 +2,7 @@
   "name": "@bamboo-math/braille",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "Braille cells as Unicode braille and Braille ASCII, shared by Bamboo's braille formats.",
+  "description": "Tools for working with braille text: conversion between Unicode braille and Braille ASCII, and helpers for building braille math formats.",
   "keywords": [
     "math",
     "experimental"

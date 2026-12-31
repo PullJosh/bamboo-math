@@ -2,7 +2,7 @@
   "name": "@bamboo-math/input",
   "version": "0.2.0",
   "license": "MIT AND OFL-1.1 AND LPPL-1.3c",
-  "description": "Customizable math inputs for the browser.",
+  "description": "Math inputs for web pages: text boxes where people can type fractions, exponents, square roots and other math.",
   "keywords": [
     "math",
     "experimental"

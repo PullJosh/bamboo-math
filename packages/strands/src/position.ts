@@ -2,11 +2,18 @@ import type { SlotArrayItem } from "./layout.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
- * One step down into the contents: the index of a
- * bead in its strand, and which of the bead's slots to enter. A slot in a
- * slot array is named by the array, the item (or the row and column, in a
- * grid) and the slot's name in the array's template. It is a
- * {@link SlotAddress} with the bead's index added.
+ * A `PathStep` is one step from a piece of typed math into the math nested
+ * inside it, such as "go into the denominator of the item at index 2". A list
+ * of steps, called a path, leads to math at any depth. You'll see paths in a
+ * {@link Position}, and you can follow one with {@link strandAt}.
+ *
+ * A step has the index of a bead, which is an item in the typed math, and the
+ * name of the slot to enter, which is a place inside that bead.
+ *
+ * Some beads repeat a group of slots, such as the cells of a matrix. The step
+ * then also names that group, as `array`, and says which one of the group to
+ * enter: an `item` index, or a `row` and `col` in a grid. All indexes start at
+ * 0.
  *
  * @example
  * ```ts
@@ -15,7 +22,15 @@ import type { Bead, Strand } from "./strand.js";
  * // Into the denominator of the fraction at index 2.
  * const intoDenominator: PathStep = { bead: 2, slot: "denominator" };
  *
- * // Into the entry in row 0, column 1 of the matrix at index 0.
+ * // Into the condition of the second case of the piecewise function at index 0.
+ * const intoCondition: PathStep = {
+ *   bead: 0,
+ *   array: "cases",
+ *   item: 1,
+ *   slot: "condition",
+ * };
+ *
+ * // Into the entry in the first row, second column of the matrix at index 0.
  * const intoCell: PathStep = {
  *   bead: 0,
  *   array: "cells",
@@ -31,29 +46,73 @@ export type PathStep =
   | { bead: number; array: string; row: number; col: number; slot: string };
 
 /**
- * A gap before, between or after the beads of one
- * strand, anywhere in the contents. A caret sits at a position, and a
- * selection runs between two. Positions are plain data, so they are compared
- * by their `path` and `gap` rather than with `===`.
+ * A `Position` is a place where the cursor could go in typed math. That's
+ * always a gap: before, between or after the items of one {@link Strand},
+ * either the outermost one or one nested inside, such as a numerator.
+ *
+ * In a math input, the caret is at one position, and a selection runs between
+ * two. Problems found by {@link parseStructs} also use positions to say which
+ * part of the math they're about.
+ *
+ * Positions are plain data, so two that mean the same place aren't `===`.
+ * Compare their `gap` numbers, and their paths with {@link samePath}.
+ *
+ * @example
+ * ```ts
+ * import { bead, chars, fraction, type Position } from "@bamboo-math/strands";
+ *
+ * // x+1/2, with the 1/2 as a fraction
+ * const root = [
+ *   ...chars("x+"),
+ *   bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+ * ];
+ *
+ * // Between the x and the +
+ * const afterX: Position = { path: [], gap: 1 };
+ *
+ * // In the numerator, after the 1
+ * const afterOne: Position = { path: [{ bead: 2, slot: "numerator" }], gap: 1 };
+ * ```
  */
 export interface Position {
   /**
-   * The steps from the root strand down to the
-   * strand the gap is in. Empty for the root strand.
+   * The steps from the outermost strand down to the strand the gap is in. It's
+   * empty when the gap is in the outermost strand.
    */
   path: PathStep[];
   /**
-   * Which gap of the strand: 0 is before the first
-   * bead, and the strand's length is after the last.
+   * Which gap in that strand: 0 is before the first bead, 1 is after it, and so
+   * on. The strand's length is the gap after the last bead.
    */
   gap: number;
 }
 
 /**
- * Which slot of a bead: a slot's name, or for a
- * slot in a slot array, the array's name, the item (or the row and column,
- * in a grid) and the slot's name in the template. A {@link PathStep} is a
- * slot address with the bead's index added.
+ * A `SlotAddress` says which of a bead's slots you mean. A bead is an item in
+ * typed math, such as a fraction, and its slots are the places inside it that
+ * hold more math, such as the numerator.
+ *
+ * For most slots it's only a name. Some beads repeat a group of slots, such as
+ * the cells of a matrix. For those, the address also names the group, as
+ * `array`, and says which one: an `item` index, or a `row` and `col` in a grid.
+ * Indexes start at 0.
+ *
+ * You'll use one when you write a bead's slots as text, with {@link WriteSlot},
+ * or parse them, with {@link parseSlot}. To say which bead as well, use a
+ * {@link PathStep}, which is a slot address with the bead's index added.
+ *
+ * @example
+ * ```ts
+ * import type { SlotAddress } from "@bamboo-math/strands";
+ *
+ * const numerator: SlotAddress = { slot: "numerator" };
+ *
+ * // The condition of a piecewise function's second case
+ * const condition: SlotAddress = { array: "cases", item: 1, slot: "condition" };
+ *
+ * // The top left cell of a matrix
+ * const corner: SlotAddress = { array: "cells", row: 0, col: 0, slot: "entry" };
+ * ```
  */
 export type SlotAddress =
   | { slot: string }
@@ -61,12 +120,32 @@ export type SlotAddress =
   | { array: string; row: number; col: number; slot: string };
 
 /**
- * The strand at the end of `path`, starting from
- * `root`. An empty path returns `root` itself. The strand returned is the
- * one inside the contents, not a copy.
+ * Gets the piece of typed math that a path leads to, such as the numerator of a
+ * certain fraction. Use it when you have a {@link Position}, such as where the
+ * caret is, and want the math around it.
  *
- * @throws {Error} If a step names a bead that isn't there, or a slot that
- * the bead doesn't have or that is an absent optional slot.
+ * @param root The whole of the math, which the path starts from.
+ * @param path The steps to follow, usually a position's `path`. An empty path
+ *   gives you `root` itself.
+ * @returns The strand at the end of the path. It's the one inside `root`, not a
+ *   copy, so changing it changes `root`.
+ *
+ * @throws {Error} If the path doesn't fit the math: a step names a bead that
+ *   isn't there, a slot the bead doesn't have, or an optional slot that's
+ *   absent.
+ *
+ * @example
+ * ```ts
+ * import { bead, chars, fraction, strandAt } from "@bamboo-math/strands";
+ *
+ * // x+12/y, with the 12/y as a fraction
+ * const root = [
+ *   ...chars("x+"),
+ *   bead(fraction, {}, { numerator: chars("12"), denominator: chars("y") }),
+ * ];
+ *
+ * strandAt(root, [{ bead: 2, slot: "numerator" }]); // the strand for 12
+ * ```
  */
 export function strandAt(root: Strand, path: readonly PathStep[]): Strand {
   let strand = root;
@@ -182,7 +261,24 @@ export function sharedDepth(
   return depth;
 }
 
-/** Whether two paths lead to the same strand. */
+/**
+ * Checks whether two paths lead to the same place in typed math, such as the
+ * same numerator. Paths are arrays, so `===` can't tell you.
+ *
+ * To check whether two {@link Position}s are the same, compare their `gap` as
+ * well.
+ *
+ * @param a A path, such as a position's `path`.
+ * @param b The path to compare it with.
+ *
+ * @example
+ * ```ts
+ * import { samePath, type Position } from "@bamboo-math/strands";
+ *
+ * const samePosition = (a: Position, b: Position) =>
+ *   a.gap === b.gap && samePath(a.path, b.path);
+ * ```
+ */
 export function samePath(
   a: readonly PathStep[],
   b: readonly PathStep[],

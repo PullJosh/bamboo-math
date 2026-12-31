@@ -5,10 +5,59 @@ import { toUnicodeBraille } from "@bamboo-math/braille";
 // and whether it starts a line. So writers say only what they write, as parts,
 // and the text is worked out from the whole tree of them at the end.
 
-/** The level of a script, as a path from the baseline: `^`, `;`, `^^` and so on. */
+/**
+ * A `Level` says how far above or below the main line of the math something
+ * stands in Nemeth braille. The main line is `""`, a superscript is `"^"`, and
+ * a subscript is `";"`. They add up, so `"^^"` is a superscript on a
+ * superscript.
+ *
+ * Nemeth marks each change of level with cells, and the format works those out
+ * for you. No function you can call takes or returns a `Level`, so you're
+ * unlikely to need it.
+ */
 export type Level = string;
 
-/** Part of what a Nemeth writer returns, besides plain cells. */
+/**
+ * A `NemethMark` stands for a piece of Nemeth braille whose exact cells depend
+ * on what's around it. For example, a fraction gets extra cells when there's
+ * another fraction inside it. You only need marks if you're writing notation of
+ * your own with {@link defineNemethPiece}, and even then, plain cells are often
+ * enough.
+ *
+ * Say what you want with `kind`, and the format works out the cells. Where a
+ * mark has `cells`, they're in Braille ASCII, which spells each braille cell as
+ * a keyboard character. Numerators, limits and other math inside a mark are
+ * what `write` returned for them.
+ *
+ * - `number`: digits, with at most one decimal point, such as `"12.5"`. The
+ *   sign that starts a number is added where it's needed. Set `apart` to `true`
+ *   if it follows a letter and isn't its subscript, since x₁ is written `x1`.
+ * - `point`: a decimal point with no digit after it.
+ * - `comparison`: a sign such as = or <, with its spaces.
+ * - `ellipsis`: the three dots of 1, …, n, with their spaces.
+ * - `comma`: a comma, and a space if something follows it. Set `inList` to
+ *   `true` between the items of a list in brackets, where numbers don't need
+ *   the sign that starts them.
+ * - `space`: the space after a function's name. It's left out if nothing
+ *   follows.
+ * - `separator`: cells between two parts of a row, such as a value and its
+ *   condition.
+ * - `break`: keeps what's before it and after it from being read as one symbol.
+ * - `scripts`: a subscript, a superscript or both, on what comes before.
+ *   `short` leaves out the cell that starts a subscript, as in x₁. The format
+ *   sets it for ordinary subscripts, so pass `false`.
+ * - `modified`: a sign with something directly under it, over it or both, such
+ *   as the limits of a sum.
+ * - `fraction`: a numerator and a denominator. `mixed` is for the fraction of a
+ *   mixed number, such as 2½.
+ * - `radical`: a root, with its index if it has one.
+ * - `rows`: the rows of a matrix or something like it, each between the cells
+ *   `open` and `close`. `closed` says which rows get their closing cells:
+ *   `"each"`, only the `"last"`, or `"none"`. With `"none"`, the last row still
+ *   gets them if more math follows.
+ * - `raw`: text to keep exactly as it is.
+ * - `empty`: the sign for a place with nothing in it.
+ */
 export type NemethMark =
   /** A numeral. `apart` keeps it from being a subscript of what's before. */
   | { kind: "number"; cells: string; apart: boolean }
@@ -70,10 +119,27 @@ export type NemethMark =
   /** The sign for an empty slot. */
   | { kind: "empty" };
 
-/** Part of what a Nemeth writer returns: Braille ASCII cells, or a mark. */
+/**
+ * A `NemethPart` is one item in the list you return when you write your own
+ * notation as Nemeth braille, with {@link defineNemethPiece}.
+ *
+ * Most are plain strings of braille cells, in Braille ASCII, which spells each
+ * cell as a keyboard character, such as `"?"` for ⠹. The rest are
+ * {@link NemethMark}s, for things whose cells depend on what's around them,
+ * such as numbers and fractions.
+ */
 export type NemethPart = string | NemethMark;
 
-/** What a Nemeth writer returns, and what its `write` returns for a slot. */
+/**
+ * A `NemethText` is a stretch of Nemeth braille that isn't finished yet, as a
+ * list of {@link NemethPart}s. When you write your own notation with
+ * {@link defineNemethPiece}, it's what your writer returns, and what `write`
+ * gives you for the math inside. Since it's a list, spread it into yours:
+ * `['"', ...write("body"), "<:]"]`.
+ *
+ * It stays a list until the whole expression is written, because in Nemeth the
+ * cells for one thing can depend on everything around it.
+ */
 export type NemethText = readonly NemethPart[];
 
 /**

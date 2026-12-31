@@ -24,29 +24,41 @@ const openers = new WeakMap<
 >();
 
 /**
- * The plugin that gives an input a menu of its own on right-click: undo and
- * redo, the clipboard, the editing modes and help, or what the `groups` option
- * chooses. It isn't in `defaults()`. Import its stylesheet beside it,
- * `@bamboo-math/context-menu/context-menu.css`.
+ * Adds a right-click menu to a math input, with undo and redo, cut, copy and
+ * paste, a choice of how to edit the math (such as LaTeX), and help. The
+ * browser's own menu is of little use there, since it treats the math as
+ * ordinary text on the page.
  *
- * It also opens with the keyboard's menu key, Shift+F10 (on a Mac too), a long
- * press where the browser has one, and {@link openContextMenu}. Shift with a
- * right-click still opens the browser's own menu.
+ * It's a plugin, which is how features are added to an input. The default
+ * plugins don't include it, so add it to the input's `plugins` next to
+ * `defaults()`, and import its stylesheet,
+ * `@bamboo-math/context-menu/context-menu.css`. To change what's in the menu,
+ * use the `groups` option (see {@link ContextMenuOptions}).
  *
- * It's a menu to screen readers, with its items, choices and shortcuts. The
- * arrow keys, Home, End and typing an item's first letters move through it,
- * Enter and Space choose, and Escape and Tab close it. Focus then goes back to
- * the input with the selection as it was.
+ * **Opening it.** Besides a right-click, the menu opens with the keyboard's
+ * menu key, with Shift+F10 (on a Mac too), and with a long press in browsers
+ * that support that. Some people can't do any of these, so you can also open it
+ * from a button, with {@link openContextMenu}. Holding Shift while
+ * right-clicking still opens the browser's own menu.
  *
- * Style it with the classes `bamboo-menu`, `bamboo-menu-group`,
- * `bamboo-menu-heading`, `bamboo-menu-item`, `bamboo-menu-label` and
- * `bamboo-menu-keys`. The stylesheet's rules have no specificity, so any rule
- * of yours overrides them, and its colors and sizes are `--bamboo-menu-*`
- * custom properties.
+ * **Using it.** Screen readers present it as a menu, and read out its items,
+ * choices and shortcuts. The arrow keys, Home and End move through it, as does
+ * typing the first letters of an item. Enter or Space chooses an item, and
+ * Escape or Tab closes the menu. Focus then goes back to the input, with the
+ * same math selected, or to the button that opened the menu if nothing was
+ * chosen.
+ *
+ * **Styling it.** For different colors or corners, set the stylesheet's
+ * `--bamboo-menu-*` custom properties, such as `--bamboo-menu-background`, on
+ * `.bamboo-menu`. For more, write rules for the classes `bamboo-menu`,
+ * `bamboo-menu-group`, `bamboo-menu-heading`, `bamboo-menu-item`,
+ * `bamboo-menu-label` and `bamboo-menu-keys`. Yours always win, because the
+ * stylesheet's own rules have no specificity.
  *
  * @example
  * ```ts
  * import { contextMenu } from "@bamboo-math/context-menu";
+ * import "@bamboo-math/context-menu/context-menu.css";
  * import { defaults } from "@bamboo-math/input";
  * import { createInput } from "@bamboo-math/input/dom";
  *
@@ -71,10 +83,19 @@ export const contextMenu = definePlugin(
 );
 
 /**
- * Opens the menu of an input that has the {@link contextMenu} plugin, as a
- * button beside the input does, for those who can't right-click or don't know
- * to. Returns whether it opened: it doesn't without the plugin, with no items
- * to show, or while the input is disabled.
+ * Opens an input's right-click menu from your own code. Use it to put a menu
+ * button beside the input, for people who can't right-click or don't know that
+ * they can.
+ *
+ * The input needs the {@link contextMenu} plugin, which is what adds the menu.
+ *
+ * @param input - The input whose menu to open, as `createInput` returns it.
+ * With the React and Svelte components, it's what `ref` or `bind:input` gives
+ * you.
+ * @param options - Where to open the menu. Without this, it opens at the
+ * input's caret.
+ * @returns Whether the menu opened. It doesn't if the input lacks the plugin or
+ * is disabled, or if there are no items to show.
  *
  * @example
  * ```ts

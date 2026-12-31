@@ -44,16 +44,31 @@ import { isApply } from "./polynomial.js";
 // `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`.
 
 /**
- * What {@link solveSet} returns: either the
- * `set` of solutions, or the `problem` that kept the equation from being
- * solved, and always the conditions in `where`. Check `problem` first.
+ * A `SetSolving` is what {@link solveSet} returns: either the `set` of
+ * solutions, or a `problem` that says why they couldn't be found. Check
+ * `problem` first.
+ *
+ * - `set` holds every solution. It can be a finite set such as `{−2, 2}`, a
+ *   rule for endless solutions such as `{kπ | k ∈ ℤ}` (`kπ` for every whole
+ *   number `k`), an interval such as `[2, ∞)`, or several of these joined
+ *   together. If there are no solutions, it's the empty set.
+ * - `where` lists the conditions on other letters under which the set is right.
+ *   For example, `ax = 1` gives `{1/a}` where `a ≠ 0`. It's often empty.
+ *
+ * The `kind` of a `problem` is one of these, or one of those listed at
+ * {@link SolveProblem}:
+ *
+ * - `endless`: an inequality switches between true and false forever, as
+ *   `sin x < ½` does, so its solutions can't be listed as intervals.
+ * - `otherSymbols`: an inequality has letters besides the variable, as `ax < 1`
+ *   does. Its solutions depend on their values.
  */
 export type SetSolving = (
   | {
       /**
-       * Every solution, as a set node: a finite
-       * set, possibly empty, a set-builder over the integers, or a union of
-       * these.
+       * Every solution, as a set. It can be a finite set, an interval, a
+       * set-builder over the integers such as `{kπ | k ∈ ℤ}`, or a union of
+       * these, and it's empty when there are no solutions.
        */
       readonly set: Node;
       readonly problem?: undefined;
@@ -61,14 +76,9 @@ export type SetSolving = (
   | {
       readonly set?: undefined;
       /**
-       * Why the equation or inequality couldn't
-       * be solved: a {@link SolveProblem} from solving it, or one of its
-       * boundaries, as an equation, or one of an inequality's own:
-       *
-       * - `endless`: the inequality's boundary points go on forever, as
-       *   `sin x < ½`'s do, so its solutions can't be listed as intervals.
-       * - `otherSymbols`: the inequality has symbols besides the variable,
-       *   as `ax < 1` does, on which its solutions depend.
+       * Why the equation or inequality couldn't be solved. For an inequality, a
+       * {@link SolveProblem} can come from solving for one of the points where
+       * it changes between true and false.
        */
       readonly problem:
         | SolveProblem
@@ -77,10 +87,9 @@ export type SetSolving = (
     }
 ) & {
   /**
-   * The conditions on symbols other than the
-   * variable under which `set` is the equation's solutions. For example
-   * `ax = 1` gives `{1/a}` where `a ≠ 0`. Conditions on a set-builder's
-   * integer are in the set-builder itself, not here.
+   * The conditions on the other letters under which `set` is right, as in
+   * `ax = 1` giving `{1/a}` where `a ≠ 0`. A condition on the whole number in a
+   * set-builder is inside the set, not here.
    */
   readonly where: readonly Condition[];
 };
@@ -122,62 +131,64 @@ function unionOf(sets: readonly Node[]): Node {
 }
 
 /**
- * Solves an equation or inequality for `variable`
- * and returns all of its solutions as one set, including the endless
- * solutions of a trigonometric equation. For example `x² = 4` gives
- * `{−2, 2}`, `cos x = 0` gives `{π/2 + kπ | k ∈ ℤ}` and `x² ≥ 4` gives
+ * Finds every solution of an equation or inequality, and returns them as one
+ * set. For example, `x² = 4` gives `{−2, 2}`, and `x² ≥ 4` gives
  * `(−∞, −2] ∪ [2, ∞)`.
  *
- * It solves what {@link solveFor} solves, giving a finite set, and also:
+ * Use it for inequalities, for equations that {@link solveFor} can't handle,
+ * and whenever you want the solutions as a set. An equation such as `cos x = 0`
+ * has endless solutions, so its set is a rule: `{π/2 + kπ | k ∈ ℤ}` means
+ * `π/2 + kπ` for every whole number `k`. Pass the set to
+ * {@link elementsBetween} to list the solutions in a range. To rearrange a
+ * formula, `solveFor` is simpler.
+ *
+ * **Equations.** It solves everything `solveFor` does, and also:
  *
  * - `sin u = c`, `cos u = c` and `tan u = c`, where `c` doesn't contain the
- *   variable, as a set-builder over the integers. Any condition the integer
- *   needs goes in the set-builder, so `sin(x²) = 0` gives
- *   `{±√(kπ) | k ∈ ℤ, k ≥ 0}`.
- * - `|u| = 0`, and `ⁿ√u = 0` or `uⁿ = 0` for a positive `n`, by solving
- *   `u = 0`. A root `ⁿ√u = 0` whose index is `0`, negative, or contains the
- *   variable has no solutions.
- * - `u/w = 0`, by solving `u = 0`, and a product equal to `0`, as the union
- *   of the solutions of each factor equal to `0`.
- * - An equation whose two sides' difference {@link factor} factors into
- *   more than one factor with the variable in it, by solving each factor
- *   equal to `0`, so `x³ = x` gives `{−1, 0, 1}` from `x(x − 1)(x + 1)`.
- * - An equation of numbers alone that's false, as `1 = 0`, which has no
- *   solutions. One that's true, as `1 = 1`, is a `noVariable` problem.
+ *   variable
+ * - equations that factor, such as `x³ = x`, which gives `{−1, 0, 1}`
+ * - products, fractions, roots, positive powers and absolute values equal to
+ *   `0`, such as `x sin x = 0`
  *
- * In each case `u` must be something {@link solveFor} can solve. Solutions
- * where the equation has no value are left out, so `x²/x = 0` gives the empty
- * set and `sin x / x = 0` gives `{kπ | k ∈ ℤ, k ≠ 0}`. A finite set's
- * numbers are in increasing order, with any that aren't real after them. The set-builder's integer is named `k`, or `k₁`, `k₂` and so on when
- * the equation already uses `k`. To list the solutions in a range, pass the
- * set to {@link elementsBetween}.
+ * In each case, `u` and the factors must be something it can solve in turn.
+ * Solutions where the equation has no value are left out, so `x²/x = 0` gives
+ * the empty set.
  *
- * An inequality, or a chain with an inequality in it such as
- * `1 < 2x + 3 ≤ 7`, is solved by where it can change from true to false:
- * where each link's sides are equal, solved as an equation, where a side's
- * {@link restrictions} start or stop holding, and where a `sign` jumps.
- * Between those boundary points it holds everywhere or nowhere, so
- * {@link holds} is tested at each one and once between each pair, and the
- * set is the union, in increasing order, of the intervals and lone points
- * where it holds: `ℝ`, `∅`, intervals with `∞` or `−∞` as an open end, and
- * finite sets of one point. Its solutions can be listed only when it has
- * no symbols besides `variable` and finitely many boundary points, so
- * `ax < 1` and `sin x < ½` are problems.
+ * **Inequalities.** It solves an inequality, a `≠`, or a chain such as
+ * `1 < 2x + 3 ≤ 7`. It does this by finding every point where the statement
+ * could change between true and false, then testing the points and the gaps
+ * between them. So it needs to be able to solve for those points, there can
+ * only be finitely many, and the variable must be the only letter. `ax < 1` and
+ * `sin x < ½` give a `problem`.
  *
- * The conditions on the other symbols under which the set is right come
- * back in `where`, as in `ax = 1` giving `{1/a}` where `a ≠ 0`.
+ * A few details to know about:
  *
- * Like {@link solveFor}, it doesn't check that solutions are real, so
- * `x² + 1 = 0` gives `{√(−1), −√(−1)}`. {@link elementsBetween} leaves such
- * solutions out.
+ * - Numbers in a finite set are in increasing order.
+ * - Solutions aren't checked to be real, so `x² + 1 = 0` gives
+ *   `{√(−1), −√(−1)}`. Any like these come after the real ones, and
+ *   `elementsBetween` leaves them out.
+ * - The whole number in a rule is named `k`, or `k₁`, `k₂` and so on if the
+ *   equation already uses `k`. Rules can have conditions of their own:
+ *   `sin x / x = 0` gives `{kπ | k ∈ ℤ, k ≠ 0}`.
+ * - An equation that's always false, such as `1 = 0`, gives the empty set. One
+ *   where the variable cancels out or is missing, such as `1 = 1` or
+ *   `x + 1 = x + 2`, gives a `noVariable` problem.
  *
- * @param variable - The variable to solve for, as a symbol or its name.
+ * @param equation - The equation or inequality, as a struct (an object that
+ *   describes what math means).
+ * @param variable - The variable to solve for, usually as its name, such as
+ *   `"x"`.
+ * @returns The `set` of solutions, or a `problem`. Check `problem` first.
  *
  * @example
  * ```ts
  * import { elementsBetween, solveSet } from "@bamboo-math/compute";
- * import { call, constants, eq } from "@bamboo-math/structs";
+ * import { call, constants, eq, ge, power } from "@bamboo-math/structs";
  *
+ * // x² ≥ 4
+ * solveSet(ge(power("x", 2), 4), "x").set; // → (−∞, −2] ∪ [2, ∞)
+ *
+ * // cos x = 0
  * const { set } = solveSet(eq(call(constants.cos, "x"), 0), "x");
  * // set → {π/2 + kπ | k ∈ ℤ}
  * if (set) elementsBetween(set, {}, -4, 4)?.map((e) => e.exact);
@@ -531,15 +542,20 @@ function solveAll(equation: Node, v: SymbolNode): SetSolving {
   }
   return unsolved;
 }
-/** One element of a set, from {@link elementsBetween}. */
+/**
+ * A `SetElement` is one number from a set, given both as a JavaScript number
+ * and in exact form. You get these from {@link elementsBetween}.
+ */
 export interface SetElement {
-  /** The element's value, as a float. */
+  /**
+   * The number as an ordinary JavaScript number, such as `1.5707963267948966`.
+   * Use it for calculating or for placing a point on a graph.
+   */
   readonly at: number;
   /**
-   * The element as a node, with any set-builder
-   * integer replaced by its value. It's written as {@link evaluateExact}
-   * writes an exact number when it has an exact value, so `π/2 + kπ` at
-   * `k = 1` is `3π/2`. Otherwise the arithmetic is done as far as it goes.
+   * The same number in exact form, as a struct, such as `π/2`. Use it for
+   * display. If it has no exact value that {@link evaluateExact} can write,
+   * it's an expression with its arithmetic done as far as possible.
    */
   readonly exact: Node;
 }
@@ -579,21 +595,41 @@ function familyElement(set: SetBuilder, k: number, scope: Scope): Node {
 }
 
 /**
- * Lists the elements of a set of numbers that lie
- * between `from` and `to`, inclusive, in increasing order and without
- * repeats. The set's symbols are valued by `scope`.
+ * Lists the numbers in a set that fall within a range, from smallest to
+ * largest.
  *
- * It handles the sets {@link solveSet} gives: finite sets, unions, and
- * set-builders whose element is evenly spaced in one integer, such as
- * `{π/2 + kπ | k ∈ ℤ}`, leaving out the integers a set-builder's
- * conditions rule out, as `k ≠ 0` does 0 from `{kπ | k ∈ ℤ, k ≠ 0}`.
- * Elements with no real value, such as `arcsin 2`, are left out.
+ * It's made for the sets {@link solveSet} returns. The solutions of `cos x = 0`
+ * go on forever, as `{π/2 + kπ | k ∈ ℤ}` (`π/2 + kπ` for every whole number
+ * `k`). This tells you which of them are between, say, `−4` and `4`.
  *
- * Returns `undefined` when the elements can't be listed: for a set-builder
- * that isn't evenly spaced, such as `{±√(kπ) | k ∈ ℤ}`, for any other kind
- * of set, or when there are more than `limit` elements in the range.
+ * It works on finite sets, on rules like the one above whose numbers are evenly
+ * spaced, and on several of these joined together. Each number is listed once,
+ * and any that aren't real, such as `arcsin 2`, are left out.
  *
- * @param limit - The most elements to list. Defaults to 4096.
+ * It returns `undefined` when it can't list them:
+ *
+ * - when the numbers aren't evenly spaced, as in `{±√(kπ) | k ∈ ℤ}`
+ * - when the set has whole intervals in it, as the solutions of an inequality
+ *   do
+ * - when there are more than `limit` numbers in the range
+ *
+ * @param set - The set, usually `set` from the result of `solveSet`.
+ * @param scope - The values of any other letters in the set, such as
+ *   `{ a: 2 }`. Pass `{}` if there are none.
+ * @param from - The start of the range, which is included.
+ * @param to - The end of the range, which is included.
+ * @param limit - The most numbers to list. Defaults to 4096.
+ *
+ * @example
+ * ```ts
+ * import { elementsBetween, solveSet } from "@bamboo-math/compute";
+ * import { call, constants, eq } from "@bamboo-math/structs";
+ *
+ * // cos x = 0
+ * const { set } = solveSet(eq(call(constants.cos, "x"), 0), "x");
+ * if (set) elementsBetween(set, {}, -4, 4);
+ * // → [{ at: −1.57…, exact: −π/2 }, { at: 1.57…, exact: π/2 }]
+ * ```
  */
 export function elementsBetween(
   set: Node,

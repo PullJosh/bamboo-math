@@ -3,17 +3,41 @@ import { keyOf } from "./key.js";
 import type { Node, Relation, SymbolNode } from "./node.js";
 
 /**
- * One step of a path through a tree: a property
- * name such as `"args"`, or an index into an array. The path `["args", 1]`
- * leads from an {@link Apply} to its second argument.
+ * A `PathStep` is one step on the way from a piece of math to something inside
+ * it. It's either a field's name, such as `"args"`, or a position in a list,
+ * such as 1.
+ *
+ * You'll meet it as part of a path, which is an array of steps. In `x + 5`, the
+ * path to the 5 is `["args", 1]`: take the sum's `args`, then the item at
+ * position 1. {@link visit} and {@link children} give you paths, and
+ * {@link nodeAt} and {@link replaceAt} use them.
  */
 export type PathStep = string | number;
 
 /**
- * The direct children of `node`, in order, each
- * with the path from `node` to it. A path is more than one step when a
- * child is in an array: `add(1, 2)` has children at `["args", 0]` and
- * `["args", 1]`.
+ * Lists the pieces directly inside some math, and where each one is. For
+ * `x + 5`, they're `x` and 5. It works the same way for every kind of math, so
+ * your code doesn't have to know which fields each kind has.
+ *
+ * Each item is a pair of the piece and its path, which is the list of steps
+ * that leads to it. To go all the way down instead of one level, use
+ * {@link visit}.
+ *
+ * @param node - The math to look inside.
+ *
+ * @returns The pieces with their paths, in order. It's empty for math with
+ * nothing inside it, such as a number.
+ *
+ * @example
+ * ```ts
+ * import { add, children } from "@bamboo-math/structs";
+ *
+ * for (const [child, path] of children(add("x", 5))) {
+ *   console.log(child.kind, path);
+ * }
+ * // symbol ["args", 0]
+ * // rational ["args", 1]
+ * ```
  */
 export function children(node: Node): [Node, PathStep[]][] {
   const list = (key: string, nodes: readonly Node[]): [Node, PathStep[]][] =>
@@ -107,9 +131,28 @@ export function children(node: Node): [Node, PathStep[]][] {
 }
 
 /**
- * Calls `visitor` on every node in the tree,
- * parents before children, with each node's path from `root`. Return
- * `false` from `visitor` to skip a node's children.
+ * Calls a function on a piece of math and on everything inside it, at every
+ * depth. Use it to search an expression, or to collect things from it.
+ *
+ * The outer math comes before what's inside it. To change the math as you go,
+ * use {@link mapNodes}. To find which variables an expression uses, there's
+ * {@link freeSymbols}.
+ *
+ * @param root - The math to go through.
+ * @param visitor - The function to call. It gets each piece of math and its
+ * path from `root`, such as `["args", 1]`, which is empty for `root` itself.
+ * Return `false` to skip what's inside that piece.
+ *
+ * @example
+ * ```ts
+ * import { add, multiply, visit } from "@bamboo-math/structs";
+ *
+ * const numbers: string[] = [];
+ * visit(add(multiply(2, "x"), 5), (node) => {
+ *   if (node.kind === "rational") numbers.push(node.numerator);
+ * });
+ * numbers; // → ["2", "5"]
+ * ```
  */
 export function visit(
   root: Node,
@@ -124,8 +167,22 @@ export function visit(
 }
 
 /**
- * The node at `path` from `root`, or `undefined`
- * if the path doesn't lead to a node.
+ * Gets the piece of math at a certain place inside a larger one. In `x + 5`,
+ * the place `["args", 1]` holds the 5.
+ *
+ * @param root - The math to look inside.
+ * @param path - The steps from `root` to the piece: field names, and positions
+ * in lists. You get paths from functions such as {@link visit}. An empty path
+ * gives `root` itself.
+ *
+ * @returns The piece, or `undefined` if the path doesn't lead to one.
+ *
+ * @example
+ * ```ts
+ * import { add, nodeAt } from "@bamboo-math/structs";
+ *
+ * nodeAt(add("x", 5), ["args", 1]); // the number 5
+ * ```
  */
 export function nodeAt(
   root: Node,
@@ -142,17 +199,38 @@ export function nodeAt(
 }
 
 /**
- * Rebuilds `root` from the bottom up, calling
- * `transform` on every node after its children have been transformed. Each
- * node `transform` returns takes the place of the one it was given.
+ * Makes a changed copy of some math, by calling your function on every piece of
+ * it. Whatever your function returns takes that piece's place.
  *
- * Return the node unchanged to leave it alone. A node none of whose
- * children changed is passed to `transform` as the same object, so parts of
- * the tree nothing touches stay identical.
+ * To replace a variable with a value, use {@link substitute} instead. It knows
+ * to leave alone an `n` that only counts the steps of a sum such as
+ * `∑_{n=1}^5 n²`, and this doesn't.
  *
- * The rebuilt nodes aren't put back in canonical shape, so pass any
- * {@link Apply} you rebuild through {@link canonicalShape}. To replace
- * symbols, use {@link substitute}, which respects binders.
+ * It works from the inside out, so by the time your function gets a sum, the
+ * terms have already been changed. The original math isn't touched, and any
+ * part where nothing changed is reused as the same object.
+ *
+ * If your function changes the insides of an operation such as a sum, pass the
+ * result through {@link canonicalShape}, which stores it the way the rest of
+ * Bamboo expects. The same goes for an operation around something you replaced:
+ * replacing `x` with a sum in `x + 1` leaves a sum inside a sum.
+ *
+ * @param root - The math to change.
+ * @param transform - The function to call on each piece. It also gets the
+ * piece's path from `root`, such as `["args", 1]`. Return the piece unchanged
+ * to keep it.
+ *
+ * @example
+ * ```ts
+ * import { add, integer, mapNodes } from "@bamboo-math/structs";
+ *
+ * // Change every 2 to a 3.
+ * mapNodes(add("x", 2), (node) =>
+ *   node.kind === "rational" && node.numerator === "2" && node.denominator === "1"
+ *     ? integer(3)
+ *     : node,
+ * ); // x + 3
+ * ```
  */
 export function mapNodes(
   root: Node,
@@ -222,9 +300,25 @@ export function replaceEach(node: Node, changes: readonly Change[]): Node {
 }
 
 /**
- * A copy of `root` with the node at `path`
- * replaced by `replacement`. Only the nodes along the path are copied; the
- * rest are shared with `root`. The path must lead to an existing node.
+ * Makes a copy of some math with one piece swapped for another. In `x + 5`,
+ * replacing what's at `["args", 1]` with 7 gives `x + 7`. The original isn't
+ * changed, and the copy shares the parts that stay the same.
+ *
+ * To replace a variable everywhere it's used, see {@link substitute}.
+ *
+ * @param root - The math to copy.
+ * @param path - The steps from `root` to the piece to replace: field names, and
+ * positions in lists. It has to lead to a piece that exists, which isn't
+ * checked. You get paths from functions such as {@link visit}.
+ * @param replacement - What to put there. A plain number or name has to go
+ * through {@link toNode} first.
+ *
+ * @example
+ * ```ts
+ * import { add, integer, replaceAt } from "@bamboo-math/structs";
+ *
+ * replaceAt(add("x", 5), ["args", 1], integer(7)); // x + 7
+ * ```
  */
 export function replaceAt(
   root: Node,
@@ -365,18 +459,34 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
 }
 
 /**
- * The symbols that occur free in `root`, each
- * once, in order of first appearance. A symbol isn't free where a binder
- * binds it: in a lambda's body for its parameters, in a set-builder for its
- * variables, in a limit's or a sigma sum's body for its variable, and in a function
- * definition `f(x) = …` for its parameters. A derivative's variables are
- * free.
+ * Finds the variables that an expression needs values for. For `x + y`, they're
+ * `x` and `y`. For a sum such as `∑_{n=1}^5 (a · n)`, there's only `a`, because
+ * the sum itself gives `n` its values. A variable that still needs a value from
+ * outside is called free, and one like `n` is called bound.
+ *
+ * You get each symbol once, in the order they first appear. That includes the
+ * names of functions such as `f`, but not constants such as π or `sin`. For
+ * `xₙ`, you get both `xₙ` and the `n` in its subscript.
+ *
+ * These are bound, so they're left out:
+ *
+ * - the variable of a limit, of a sum or product with an index, or of an
+ *   integral with bounds, inside the expression it applies to
+ * - the inputs of a function such as `x ↦ x²`, or of a definition such as
+ *   `f(x) = x²`
+ * - the variables of a set such as `{x | x > 0}`
+ *
+ * The variable of a derivative or of an integral without bounds is free,
+ * because the answer depends on it.
+ *
+ * @param root - The expression to look through.
  *
  * @example
  * ```ts
- * import { add, freeSymbols, lambda } from "@bamboo-math/structs";
+ * import { add, freeSymbols, multiply, summation } from "@bamboo-math/structs";
  *
- * freeSymbols(lambda(["x"], add("x", "y"))); // → [y]
+ * freeSymbols(add("x", "y")); // → [x, y]
+ * freeSymbols(summation(multiply("a", "n"), "n", 1, 5)); // → [a]
  * ```
  */
 export function freeSymbols(root: Node): SymbolNode[] {
@@ -408,36 +518,53 @@ export function freeSymbols(root: Node): SymbolNode[] {
 }
 
 /**
- * Where a symbol is bound, as {@link bindingAt}
- * finds it.
+ * A `Binding` tells you which part of an expression gives a variable its
+ * values. In `∑_{n=1}^5 n²`, that's the sum, which runs `n` from 1 to 5. A
+ * variable like this is called bound. You get a `Binding` by asking
+ * {@link bindingAt} about a variable.
  */
 export interface Binding {
   /**
-   * The path from the root to the binder: the
-   * lambda, set-builder, limit, sum, definite integral or function definition that binds the
-   * symbol.
+   * Where to find the math that gives the variable its values: the steps from
+   * the whole expression to it. It's empty if that's the whole expression. Pass
+   * it to {@link nodeAt} to get the math itself, which can be a sum or product
+   * with an index, a limit, an integral with bounds, a function such as
+   * `x ↦ x²`, a set such as `{x | x > 0}`, or a definition such as `f(x) = x²`.
    */
   binder: PathStep[];
   /**
-   * Which of the binder's symbols it is: the
-   * index of a lambda's parameter or a set-builder's binding. Always 0 for a
-   * limit, a sum or an integral.
+   * Which of that math's variables this is, counting from 0. It matters for a
+   * function with several inputs, such as `(x, y) ↦ x + y`, where `y` is 1, and
+   * for a set with several variables. Otherwise it's 0.
    */
   index: number;
 }
 
 /**
- * The binder of the symbol at `path` in `root`,
- * or `undefined` if that symbol is free or there's no symbol there. When
- * more than one binder binds the same name, the innermost wins. A binder's
- * own parameter, such as the `x` in `x ↦ x²`, counts as bound by it.
+ * Finds what gives a variable its values, if anything in the expression does.
+ * In `∑_{n=1}^5 n²`, the `n` in `n²` gets its values from the sum. An editor
+ * could use this to highlight the two together.
+ *
+ * A variable like this is called bound. One that needs a value from outside the
+ * expression is called free, and {@link freeSymbols} lists those.
+ *
+ * When the same name is bound twice, as in a sum inside a sum, the innermost
+ * one counts. The `n` in `n=1` counts as bound by the sum too.
+ *
+ * @param root - The whole expression.
+ * @param path - The steps from `root` to the variable, such as
+ * `["body", "args", 0]`. You get paths from functions such as {@link visit}.
+ *
+ * @returns Where the variable is bound, or `undefined` if it's free or there's
+ * no variable at `path`.
  *
  * @example
  * ```ts
- * import { add, bindingAt, lambda } from "@bamboo-math/structs";
+ * import { bindingAt, power, summation } from "@bamboo-math/structs";
  *
- * bindingAt(lambda(["x"], add("x", 1)), ["body", "args", 0]);
- * // → { binder: [], index: 0 }
+ * // The n of n² gets its values from the sum, which is the whole expression.
+ * const sum = summation(power("n", 2), "n", 1, 5);
+ * bindingAt(sum, ["body", "args", 0]); // → { binder: [], index: 0 }
  * ```
  */
 export function bindingAt(

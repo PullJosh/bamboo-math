@@ -5,6 +5,7 @@
 // it and links to that page, so each declaration is documented once.
 
 import type {
+  Comment,
   DeclarationReflection,
   Reflection,
   ReflectionSymbolId,
@@ -21,6 +22,13 @@ export interface Site {
   packages: SitePackage[];
   /** The page and anchor that document a reflection, if any. */
   urlFor(reflection: Reflection): string | undefined;
+  /**
+   * The page and anchor for a name as a comment writes it, such as
+   * `createInput` or `Input.act`. A comment can name an export its file
+   * doesn't import, which TypeDoc can't resolve. Gives nothing for a name
+   * that several exports share.
+   */
+  urlForName(name: string): string | undefined;
   urlForSymbol(symbolId: ReflectionSymbolId): string | undefined;
 }
 
@@ -30,6 +38,8 @@ export interface SitePackage {
 }
 
 export interface SiteEntryPoint {
+  /** The entry file's own comment, which introduces its page. */
+  comment: Comment | undefined;
   entryPoint: EntryPoint;
   /** The exports this entry point documents on pages of its own. */
   pages: ExportPage[];
@@ -91,8 +101,8 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
 
   const pageByKey = new Map<string, ExportPage>();
   const pageByReflection = new Map<Reflection, ExportPage>();
-  const sitePackages: SitePackage[] = extracted.map(({ pkg }) => ({
-    entryPoints: pkg.entryPoints.map((entryPoint) => {
+  const sitePackages: SitePackage[] = extracted.map(({ entryPoints, pkg }) => ({
+    entryPoints: entryPoints.map(({ comment, entryPoint }) => {
       const own = [...canonical.values()].filter(
         (occurrence) => occurrence.entryPoint === entryPoint,
       );
@@ -121,7 +131,7 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
         };
       });
       pages.forEach((page, i) => pageByKey.set(own[i]!.key, page));
-      return { entryPoint, pages, reexports: [], url };
+      return { comment, entryPoint, pages, reexports: [], url };
     }),
     pkg,
   }));
@@ -167,9 +177,27 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
     return `${parentUrl}#${anchor(reflection.name)}`;
   }
 
+  const pagesByName = new Map<string, ExportPage[]>();
+  for (const page of pageByKey.values()) {
+    const named = pagesByName.get(page.name) ?? [];
+    pagesByName.set(page.name, [...named, page]);
+  }
+
+  function urlForName(name: string): string | undefined {
+    const [exported, member, ...rest] = name.replace(/\(\)$/, "").split(".");
+    const pages = pagesByName.get(exported!) ?? [];
+    if (pages.length !== 1 || rest.length > 0) return undefined;
+    const { reflection, url } = pages[0]!;
+    if (member === undefined) return url;
+    return reflection.children?.some((child) => child.name === member)
+      ? `${url}#${anchor(member)}`
+      : undefined;
+  }
+
   return {
     packages: sitePackages,
     urlFor,
+    urlForName,
     urlForSymbol: (symbolId) => pageByKey.get(keyFromSymbolId(symbolId))?.url,
   };
 }

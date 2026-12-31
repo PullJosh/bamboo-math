@@ -41,9 +41,19 @@ const matrixParselet: NemethParselet = defineLeafParselet({
 });
 
 /**
- * Matrix beads, written on one line with each row in its own enlarged
- * brackets: `@,(#1 #2@,) @,(#3 #4@,)`. Rows on lines of their own, or in one
- * pair of brackets with `⣍` between them, read as them too.
+ * Converts matrices to and from Nemeth braille. It's one of the pieces that
+ * make up {@link defaultNemeth}, which {@link nemeth} uses by default, so you
+ * only need it if you're choosing the pieces yourself, as in
+ * `nemeth([symbolsNemeth(), matricesNemeth()])`.
+ *
+ * A matrix is written on one line, with each row in its own large brackets and
+ * a space between entries. The matrix with rows 1 2 and 3 4 is
+ * `⠈⠠⠷⠼⠂⠀⠼⠆⠈⠠⠾⠀⠈⠠⠷⠼⠒⠀⠼⠲⠈⠠⠾`. In Braille ASCII, which spells each braille cell
+ * as a keyboard character, that's `@,(#1 #2@,) @,(#3 #4@,)`. Putting it all on
+ * one line is Bamboo's own convention, and may change.
+ *
+ * It can also read a matrix with each row on its own line, or with one pair of
+ * brackets around all the rows and `⣍` between them.
  */
 export const matricesNemeth = defineNemethPiece("matrices", () => ({
   parselets: [matrixParselet],

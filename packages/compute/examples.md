@@ -1,14 +1,16 @@
 ---
-description: Examples of every compute function at work.
+description: "Examples of Bamboo doing algebra and calculus: simplifying, solving, factoring, differentiating, integrating, evaluating and graphing."
 ---
 
 # Compute examples
 
-What each compute function does to a struct. Each example shows the input and the result as math, where strands can write them, then the code and the JSON it returns. Every block of code is run when the docs are built, so the results are exactly what compute returns.
+The compute package works out math that's stored as structs, the objects Bamboo uses to describe what math means. These pages show what each function does, from simplifying a sum to preparing a graph.
+
+Each example shows the math that goes in and what comes out, with the code and the JSON it returns. The code is run whenever the docs are built, so the results are always what you'd get yourself.
 
 ## Arithmetic
 
-`simplifyArithmetic` evaluates numbers and drops trivial parts.
+`simplifyArithmetic` works out the numbers in an expression and removes parts that do nothing, such as adding 0 or multiplying by 1. It doesn't do any algebra: to turn 3x + 2x into 5x, see [Combining like terms](/reference/compute/examples/combining-like-terms).
 
 ### Numbers and identities
 
@@ -24,7 +26,7 @@ const input = eq(add("x", 0), subtract(5, rational(-2)));
 simplifyArithmetic(input);
 ```
 
-Every subexpression is simplified, so both sides of a relation are.
+Every part of the math is simplified, so both sides of the equation are.
 
 ### Signs of terms
 
@@ -33,7 +35,7 @@ const input = subtract(add("x", rational(-3)), negate("y"));
 simplifyArithmetic(input);
 ```
 
-Adding a negative becomes subtracting, and subtracting a negative becomes adding.
+Adding a negative number becomes subtraction, and subtracting a negative becomes addition.
 
 ### Keeps how numbers were written
 
@@ -42,7 +44,7 @@ const input = multiply.dot(decimal("0.5"), 3, grouped(add("y", 1), "square"));
 simplifyArithmetic(input);
 ```
 
-The product stays a decimal and the untouched bracketed sum keeps its node and style.
+The input has a decimal, so the product is a decimal too. The sum in square brackets has nothing to simplify, so it stays exactly as it was.
 
 ### Only inside at
 
@@ -51,6 +53,8 @@ const input = eq(add("x", 0), add("y", 0));
 simplifyArithmetic(input, { at: ["operands", 1] });
 ```
 
+`at` limits the work to one part of the math. It's a path, the list of property names and indexes that leads there. This one leads to the equation's right side.
+
 ### Nothing to do
 
 ```ts run
@@ -58,11 +62,11 @@ const input = add(multiply.implicit(2, "x"), 1);
 simplifyArithmetic(input);
 ```
 
-The same node comes back.
+When there's nothing to simplify, you get back the same object you passed in, so you can check with `===`.
 
 ## Combining like terms
 
-`combineLikeTerms` combines terms whose variable parts match, and puts the terms in descending degree.
+`combineLikeTerms` adds up the terms that have the same variables and powers, so 3x + 2x becomes 5x. It also puts the terms in order, with the highest power first.
 
 ### Integer coefficients
 
@@ -106,7 +110,7 @@ const input = add(
 combineLikeTerms(input);
 ```
 
-xy and yx are like terms: variables are compared, not written order.
+xy and yx count as like terms, because the order of the variables doesn't matter.
 
 ### Opaque parts
 
@@ -118,7 +122,7 @@ const input = add(
 combineLikeTerms(input);
 ```
 
-sin x isn't a polynomial, so it is treated as one atom, and 3 sin x and 2 sin x still combine.
+sin x can't be broken down any further, so it's treated as if it were a single variable, and 3 sin x and 2 sin x combine.
 
 ### Terms that cancel
 
@@ -130,7 +134,7 @@ const input = subtract(
 combineLikeTerms(input);
 ```
 
-Terms that cancel are dropped.
+Terms that add up to 0 are left out.
 
 ### Nothing to do
 
@@ -139,9 +143,11 @@ const input = add("x", "y", 1);
 combineLikeTerms(input);
 ```
 
+No two terms are alike and they're already in order, so the sum comes back unchanged.
+
 ## Expanding
 
-`expand` multiplies out products and powers of sums, then combines like terms. The whole polynomial expression around a product of sums is multiplied out together.
+`expand` multiplies out brackets, so (x + 2)(x − 3) becomes x² − x − 6. It works on products and powers of sums, and then combines like terms. `factor` does the reverse.
 
 ### Product of binomials
 
@@ -163,7 +169,7 @@ const input = multiply.implicit(
 expand(input, { combine: false });
 ```
 
-combine: false keeps every partial product, in the order multiplying out gives them.
+With `combine: false`, you see every term from the multiplication, in the order they come up, before like terms are combined.
 
 ### Power of a sum
 
@@ -191,7 +197,7 @@ const input = multiply.implicit(
 expand(input);
 ```
 
-The inner product expands first, then the outer one.
+The product inside is expanded first, and then the one around it.
 
 ### Both sides of an equation
 
@@ -213,9 +219,11 @@ const input = eq(
 expand(input, { at: ["operands", 1] });
 ```
 
+`at` is a path to the part to expand. This one leads to the equation's right side, so the left side stays as it is.
+
 ## Collecting
 
-`collect` groups terms by powers of the variable it is given. Every other symbol is part of a coefficient.
+`collect` groups terms by the powers of one variable, so ax + bx becomes (a + b)x. You choose the variable, and every other letter is treated as part of a coefficient.
 
 ### By x
 
@@ -248,11 +256,15 @@ const input = add(multiply.implicit("x", "y"), multiply.implicit(3, "y"));
 collect(input, "y");
 ```
 
-Collecting by x instead would leave this unchanged.
+This collects the terms with y in them. Collecting by x would change nothing, since only one term has an x.
 
 ## Solving
 
-`solveFor` solves an equation for a variable when it is linear or quadratic in it, or has only one power of it, or of it plus something, treating every other symbol as a number. It returns the solved equation, variable = …, each value with no ±, and a problem when it can't solve.
+`solveFor` rearranges an equation to get one variable on its own, as in y = 2 − 2x/3. It treats every other letter as a number.
+
+It can solve an equation that's linear or quadratic in the variable. It can also solve one where the variable only appears once as a power, such as y³, or (y + 1)³.
+
+The result has the solved equation in `solved`, and each solution separately, with no ±, in `solutions`. When the equation can't be solved, `problem` says why. For equations with endlessly many solutions, such as cos x = 0, use `solveSet` instead.
 
 ### Linear
 
@@ -268,6 +280,8 @@ const input = eq(add(multiply.implicit("x", "y"), "y"), 1);
 solveFor(input, "y").solved;
 ```
 
+The two terms with y are combined into (x + 1)y, so the solution divides by x + 1.
+
 ### A square root
 
 ```ts run
@@ -282,7 +296,7 @@ const input = eq(add(power("x", 3), power("y", 3)), 1);
 solveFor(input, "y").solved;
 ```
 
-An odd power has one real root, so there's no ±.
+Every number has exactly one real cube root, so there's no ± here.
 
 ### The quadratic formula
 
@@ -298,6 +312,8 @@ const input = eq(add(power("y", 2), multiply.implicit(3, "y"), 2), 0);
 solveFor(input, "y").solutions;
 ```
 
+`solutions` lists the solutions one by one, which is easier to use in code than an equation with ±.
+
 ### A problem
 
 ```ts run
@@ -305,11 +321,15 @@ const input = eq(add(power("y", 3), "y"), "x");
 solveFor(input, "y").problem;
 ```
 
-Solving for x instead works: x = y³ + y.
+This has both y³ and y, which `solveFor` can't handle. It could solve the same equation for x, since x = y³ + y.
 
 ## Solution sets
 
-`solveSet` solves an equation for every value of a variable, as a set: a finite set for what `solveFor` solves, and set-builders over the integers for the endless solutions of sin, cos and tan. It reduces |u| = 0, √u = 0, uⁿ = 0 and a product equal to 0 first. `elementsBetween` lists a set's elements in a range, in order and each once.
+`solveSet` finds every value of a variable that makes an equation true, and gives them as a set. That lets it solve equations with endlessly many solutions, such as cos x = 0.
+
+What `solveFor` can solve becomes a list of values, such as {−2, 2}. The endless solutions of sin, cos and tan become a rule, such as “π/2 + kπ for every integer k”. When it can't solve the equation, `problem` says why.
+
+`elementsBetween` lists the members of a set within a range, from lowest to highest, for example to mark them on a graph.
 
 ### A finite set
 
@@ -318,7 +338,7 @@ const input = eq(power("x", 2), 4);
 solveSet(input, "x").set;
 ```
 
-What `solveFor` solves, as a set.
+These are the same two solutions that `solveFor` finds, given as a set.
 
 ### Endless solutions
 
@@ -327,7 +347,7 @@ const input = eq(call(constants.cos, "x"), 0);
 solveSet(input, "x").set;
 ```
 
-A set-builder over the integers, the existing set-builder struct with k bound to ℤ.
+The set is described by a rule, with k standing for any integer.
 
 ### Two families
 
@@ -336,7 +356,7 @@ const input = eq(call(constants.sin, "x"), fraction(1, 2));
 solveSet(input, "x").set;
 ```
 
-sin u = c has two families of solutions, joined with a union. arcsin ½ isn't worked out to π/6 yet.
+There are two groups of solutions, each repeating every 2π, so the result is the union of two sets. arcsin ½ is left as it is, and isn't turned into π/6 yet.
 
 ### Inside a function
 
@@ -345,7 +365,7 @@ const input = eq(call(constants.cos, multiply.implicit(2, "x")), 0);
 solveSet(input, "x").set;
 ```
 
-What's inside is solved with `solveFor`, with k as one more parameter.
+First cos is solved for what's inside it, 2x, and then `solveFor` solves that for x.
 
 ### A product equal to 0
 
@@ -354,7 +374,7 @@ const input = eq(multiply.implicit("x", call(constants.sin, "x")), 0);
 solveSet(input, "x").set;
 ```
 
-Each factor with x in it, equal to 0. |u| = 0, √u = 0 and uⁿ = 0 become u = 0 the same way.
+A product is 0 when any of its factors is, so each factor is solved separately. In the same way, |u| = 0, √u = 0 and uⁿ = 0 are all solved as u = 0.
 
 ### A problem
 
@@ -363,7 +383,7 @@ const input = eq(call(constants.sin, add(power("x", 3), "x")), 0);
 solveSet(input, "x").problem;
 ```
 
-x³ + x = kπ is past what `solveFor` solves.
+sin is 0 when x³ + x = kπ, and `solveFor` can't solve that for x.
 
 ### Elements in a range
 
@@ -373,7 +393,7 @@ const { set } = solveSet(input, "x");
 elementsBetween(set, {}, -5, 5).map((e) => e.exact);
 ```
 
-Each element exactly, with an integer put in for k. Each also has its value as a float, at.
+`exact` is each solution as a struct, with an integer put in for k. `at` has the same solution as an ordinary JavaScript number.
 
 ### Values from the scope
 
@@ -383,7 +403,7 @@ const { set } = solveSet(input, "x");
 elementsBetween(set, { a: 1 }, 0, 7).map((e) => e.at);
 ```
 
-Elements are valued with a scope, here a = 1.
+The second argument is a scope: an object with the value of each name the set depends on. Here a is 1.
 
 ### Can't be listed
 
@@ -393,11 +413,13 @@ const { set } = solveSet(input, "x");
 elementsBetween(set, {}, -4, 4);
 ```
 
-x = ±√(kπ) isn't evenly spaced in k, so there's no way to tell which k are in range. Nothing comes back, as it also does for more than 4096 elements.
+The solutions, x = ±√(kπ), aren't evenly spaced, so there's no direct way to tell which values of k are in range. The result is `undefined`, as it is when the range has more than 4096 elements.
 
 ## Greatest common factor
 
-`factor` takes out the greatest common factor first, numeric and variable. A negative leading coefficient gives a negative GCF, and rational coefficients a rational one, unless turned off with `negativeGcf` or `rationalGcf`.
+`factor` starts by taking out everything that all the terms share, both numbers and variables. So 6x³ + 9x² becomes 3x²(2x + 3).
+
+If the first term is negative, it takes out a negative factor. If there are fractions, it takes out a fraction, to leave whole numbers inside. Turn these off with the options `negativeGcf` and `rationalGcf`.
 
 ### Numeric and variable
 
@@ -426,6 +448,8 @@ const input = add(
 factor(input);
 ```
 
+Taking out −2x instead of 2x leaves a sum that starts with a positive term.
+
 ### Negative GCF turned off
 
 ```ts run
@@ -443,7 +467,7 @@ const input = add(multiply.implicit(fraction(1, 2), "x"), fraction(1, 3));
 factor(input);
 ```
 
-The GCF is the gcd of the numerators over the lcm of the denominators.
+Taking out 1/6 leaves only whole numbers inside. It's the greatest common factor of the numerators over the least common multiple of the denominators.
 
 ### Rational GCF turned off
 
@@ -452,9 +476,13 @@ const input = add(multiply.implicit(fraction(1, 2), "x"), fraction(1, 3));
 factor(input, { rationalGcf: false });
 ```
 
+There's nothing else to take out, so the sum comes back unchanged.
+
 ## Squares
 
-`factor` recognizes differences of squares and perfect-square trinomials. A polynomial that fits no pattern comes back as the same node.
+`factor` recognizes two patterns made from squares. A difference of squares, such as x² − 9, becomes (x − 3)(x + 3). A perfect square, such as x² + 6x + 9, becomes (x + 3)².
+
+If an expression matches no pattern that `factor` knows, it comes back unchanged.
 
 ### Difference of squares
 
@@ -504,9 +532,11 @@ const input = add(power("x", 2), 9);
 factor(input);
 ```
 
+This doesn't factor using real numbers, so the same object comes back.
+
 ## Trinomials
 
-`factor` factors a trinomial ax² + bx + c over the integers, for any leading coefficient a: two numbers that multiply to ac and add to b give both factors.
+`factor` factors expressions of the form ax² + bx + c, such as x² + 5x + 6, when the factors have whole-number coefficients. It looks for two numbers that multiply to ac and add to b, as you would by hand.
 
 ### x² + bx + c
 
@@ -550,9 +580,11 @@ const input = add(power("x", 2), "x", 1);
 factor(input);
 ```
 
+No two whole numbers multiply to 1 and add to 1, so the expression comes back unchanged.
+
 ## Cubes and grouping
 
-`factor` recognizes sums and differences of cubes, and factors four-term polynomials by grouping the first two terms and the last two.
+`factor` recognizes sums and differences of cubes, such as x³ − 8. It also factors expressions with four terms by grouping: it factors the first two terms and the last two separately, and then takes out what they share.
 
 ### Difference of cubes
 
@@ -580,6 +612,8 @@ const input = add(
 factor(input);
 ```
 
+The pairs are x²(x + 2) and 3(x + 2), which share x + 2.
+
 ### A grouping that fails
 
 ```ts run
@@ -592,9 +626,11 @@ const input = add(
 factor(input);
 ```
 
+The two pairs have no factor in common here, so the expression comes back unchanged.
+
 ## Factoring completely
 
-`factor` applies its methods in textbook order (GCF, then special patterns and trinomials, then grouping) to every polynomial in a node, and repeats on each new factor.
+`factor` keeps going until nothing factors any further. It works in the order most textbooks teach: first it takes out the greatest common factor, then it tries special patterns and trinomials, and then grouping. It does this for every expression inside the math you give it, and again for each factor it finds.
 
 ### GCF, then a difference of squares
 
@@ -647,6 +683,8 @@ const input = subtract(power("x", 4), 1);
 factor(input);
 ```
 
+x⁴ − 1 is (x² − 1)(x² + 1), and x² − 1 is another difference of squares.
+
 ### Both sides of an equation
 
 ```ts run
@@ -667,6 +705,8 @@ const input = eq(
 factor(input, { at: ["operands", 1] });
 ```
 
+`at` is a path to the part to factor. This one leads to the equation's right side, so the left side stays as it is.
+
 ### Prime
 
 ```ts run
@@ -674,11 +714,13 @@ const input = add(power("x", 2), 1);
 factor(input);
 ```
 
-Nothing factors over the integers, so the same node comes back.
+This can't be factored using whole numbers, so the same object comes back.
 
 ## Cancelling
 
-`cancel` divides out the common factors of each fraction: both sides are factored completely, as `factor` does, and factors on both sides cancel, as do common numbers. A factor cancels with its opposite too, leaving −1. What remains is left factored.
+`cancel` simplifies fractions, so (x² − 1)/(x − 1) becomes x + 1. It factors the top and bottom completely, as `factor` does, and removes what they share. The result is left in factored form.
+
+Factors that are opposites cancel too, such as 1 − x and x − 1, which leave −1.
 
 ### A monomial
 
@@ -722,7 +764,7 @@ const input = divide(subtract("x", 1), power(grouped(subtract(1, "x")), 2));
 cancel(input);
 ```
 
-The minus sign goes on the numerator.
+x − 1 cancels with one of the two factors of 1 − x on the bottom. That leaves a minus sign, which goes on the top.
 
 ### Numbers
 
@@ -734,7 +776,7 @@ const input = divide(
 cancel(input);
 ```
 
-Common numbers cancel to lowest terms.
+The numbers are reduced to lowest terms along with the variables.
 
 ### A sum of cubes
 
@@ -746,7 +788,7 @@ const input = divide(
 cancel(input);
 ```
 
-x³ + 1 is (x + 1)(x² − x + 1).
+x³ + 1 factors into (x + 1)(x² − x + 1), so the bottom cancels completely.
 
 ### Two variables
 
@@ -768,7 +810,7 @@ const input = divide(
 cancel(input);
 ```
 
-Anything `factor` treats as an atom, such as sin x, cancels like a symbol.
+sin x can't be broken down any further, so it cancels as if it were a variable.
 
 ### Nothing in common
 
@@ -777,6 +819,8 @@ const input = divide(add("x", 1), add("x", 2));
 cancel(input);
 ```
 
+The top and bottom share the variable x, but no factor, so the fraction comes back unchanged.
+
 ### Inside an expression
 
 ```ts run
@@ -784,7 +828,7 @@ const input = add(1, divide(power("x", 2), "x"));
 cancel(input);
 ```
 
-Every fraction is cancelled, innermost first. Pass at to cancel only one.
+Every fraction in the expression is simplified, starting with the innermost. To simplify only one, pass its path as `at`.
 
 ### Cancelling widens the domain
 
@@ -793,11 +837,15 @@ const input = divide(power("x", 2), "x");
 [cancel(input), ...restrictions(input, {}, "x")];
 ```
 
-x²/x has no value at 0, but x does. restrictions on the original says what it excluded.
+x²/x has no value at 0, but x does, so cancelling loses that detail. Call `restrictions` on the original to find out which values it rules out.
 
 ## Differentiating
 
-`differentiate` takes the derivative of an expression with respect to a variable, by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's dependent; in an equation, every other symbol is dependent unless you say which are. The result has its arithmetic done, like terms combined and a quotient's numerator multiplied out, but isn't factored or cancelled. Given no variable, it carries out the derivatives written in a tree; `compileFloat`, `evaluateExact` and `evaluationProblems` do the same.
+`differentiate` finds the derivative of an expression with respect to a variable. It knows the sum, product, quotient, power and chain rules, and the derivatives of the built-in functions such as sin and ln. The result is tidied up, but not factored, and its fractions aren't cancelled.
+
+Other letters are treated as constants. In an equation they're treated as depending on the variable instead, as in implicit differentiation. Use the `dependent` option to say which ones do.
+
+If you leave out the variable, `differentiate` works out the derivatives that are already written in the math, such as d/dx x³. `compileFloat`, `evaluateExact` and `evaluationProblems` do that for you, so you can evaluate math with derivatives in it directly.
 
 ### A polynomial
 
@@ -816,7 +864,7 @@ const input = power(add(power("x", 2), 1), 3);
 differentiate(input, "x");
 ```
 
-3(x² + 1)² times the derivative of the inside, 2x, with the numbers multiplied in front.
+This is 3(x² + 1)² times the derivative of the inside, 2x, with the numbers multiplied together in front.
 
 ### The product rule
 
@@ -825,7 +873,7 @@ const input = multiply.implicit(power("x", 2), call.bare(constants.sin, "x"));
 differentiate(input, "x");
 ```
 
-Each factor is differentiated in its place.
+Each term has the derivative of one factor, in the place where that factor was.
 
 ### The quotient rule
 
@@ -834,7 +882,7 @@ const input = divide(add(power("x", 2), 1), subtract("x", 1));
 differentiate(input, "x");
 ```
 
-The numerator is multiplied out and its like terms combined.
+The top of the result is multiplied out, with its like terms combined.
 
 ### A known function, inside another
 
@@ -857,7 +905,7 @@ const input = power("x", "x");
 differentiate(input, "x");
 ```
 
-A variable base and exponent: x^x = e^(x ln x).
+The variable is in both the base and the exponent, so xˣ is differentiated as e^(x ln x).
 
 ### Numbers reduced
 
@@ -866,7 +914,7 @@ const input = sqrt(add(power("x", 2), 1));
 differentiate(input, "x");
 ```
 
-2x/(2√(x² + 1)) with its 2s cancelled.
+The chain rule gives 2x/(2√(x² + 1)), and the 2s cancel.
 
 ### A defined function
 
@@ -875,7 +923,7 @@ const input = call(symbol("f"), multiply.implicit(3, "x"));
 differentiate(input, "x", { scope: { f: lambda(["t"], power("t", 2)) } });
 ```
 
-f(3x) = 9x², so 18x.
+The scope says what f is, here f(t) = t². So f(3x) is 9x², and its derivative is 18x.
 
 ### A function with no definition
 
@@ -884,7 +932,7 @@ const input = call(symbol("f"), power("x", 2));
 differentiate(input, "x");
 ```
 
-The chain rule with f′, a function derivative.
+Nothing says what f is, so the chain rule leaves its derivative as f′.
 
 ### Other symbols are constants
 
@@ -893,6 +941,8 @@ const input = multiply.implicit("a", power("x", 2));
 differentiate(input, "x");
 ```
 
+a doesn't depend on x, so it's treated like a number.
+
 ### Implicit differentiation
 
 ```ts run
@@ -900,7 +950,7 @@ const input = eq(add(power("x", 2), power("y", 2)), 25);
 differentiate(input, "x");
 ```
 
-Both sides of an equation are differentiated, and every symbol in it besides x depends on x, so y has derivative dy/dx.
+Both sides of the equation are differentiated. y is assumed to depend on x, so its derivative is written as dy/dx.
 
 ### A parameter in an equation
 
@@ -909,7 +959,7 @@ const input = eq("y", multiply.implicit("a", "x"));
 differentiate(input, "x", { dependent: ["y"] });
 ```
 
-Naming the dependent symbols keeps the rest constant: without `dependent`, a would depend on x too.
+In an equation, a would be assumed to depend on x, as y does. Listing only y as `dependent` keeps a constant.
 
 ### Carrying out a derivative
 
@@ -918,7 +968,7 @@ const input = derivative(power("x", 3), "x", "x");
 differentiate(input);
 ```
 
-With no variable, the derivatives written in the tree are carried out: here, the second.
+With no variable given, the derivative written in the math is worked out. This one is a second derivative.
 
 ### A function's derivative
 
@@ -927,7 +977,7 @@ const input = call(functionDerivative(symbol("f")), 2);
 differentiate(input, { scope: { f: lambda(["t"], power("t", 3)) } });
 ```
 
-f′(2) with f(t) = t³ is 3 · 2².
+The scope says that f(t) = t³, so f′(2) is 3 · 2².
 
 ### dy/dx stays as written
 
@@ -936,7 +986,7 @@ const input = derivative("y", "x");
 differentiate(input);
 ```
 
-The derivative of a lone symbol names a quantity, so it's left as it is.
+Nothing says what y is, so dy/dx is left as it is.
 
 ### A sum over an index
 
@@ -950,7 +1000,7 @@ const input = summation(
 differentiate(input, "x");
 ```
 
-Each term is differentiated in its place. The first term here is a constant, so the sum starts one later.
+Each term of the sum is differentiated. The first term here is a constant, whose derivative is 0, so the new sum starts at 1.
 
 ### Evaluating a derivative
 
@@ -960,7 +1010,7 @@ const slope = compileFloat(input, {}, "x");
 [1, 2, 3].map(slope);
 ```
 
-`compileFloat` carries out a derivative before compiling it.
+You don't have to differentiate first. `compileFloat` does it, and gives you a function for the slope at any x.
 
 ### Restrictions see through it
 
@@ -969,7 +1019,7 @@ const input = derivative(call.bare(constants.ln, "x"), "x");
 restrictions(input, {}, "x");
 ```
 
-ln x needs x > 0, and its derivative, 1/x, needs x ≠ 0.
+The derivative of ln x is 1/x, which needs x ≠ 0. But ln x only has a value where x > 0, so its derivative does too.
 
 ### No derivative
 
@@ -978,11 +1028,15 @@ const input = factorial("x");
 differentiate(input, "x");
 ```
 
-A factorial has no derivative by these rules, nor does a limit yet: differentiate throws.
+`differentiate` throws an error when it has no rule for something. It has none for factorials, and none for limits yet.
 
 ## Limits
 
-`findLimit` finds the limit of an expression as a variable approaches a point, from both sides or one, by the algebra of limits: each part's limit, combined, cancelling and then L'Hôpital's rule where that meets 0/0 or ∞/∞. Values are exact where they can be; what the rules can't decide is estimated from nearby values and comes back approximate. When there's no limit, a problem says why. It also finds a written limit, and `compileFloat`, `evaluateExact` and `evaluationProblems` use it.
+`findLimit` finds what an expression approaches as a variable gets closer to a point, or goes to infinity. It can approach from both sides or only one.
+
+It works as you would by hand. It puts the point in, and where that gives 0/0 or ∞/∞, it cancels common factors or uses L'Hôpital's rule. The answer is exact when these rules can find it. When they can't, it's estimated from nearby values and marked as approximate. When there's no limit, `problem` says why.
+
+It also works out limits that are already written in the math. `compileFloat`, `evaluateExact` and `evaluationProblems` do that for you.
 
 ### By putting the point in
 
@@ -991,12 +1045,16 @@ const input = power("x", 2);
 findLimit(input, "x", 3).value;
 ```
 
+Nothing goes wrong at x = 3, so the limit is just the value there.
+
 ### A hole, by cancelling
 
 ```ts run
 const input = divide(subtract(power("x", 2), 1), subtract("x", 1));
 findLimit(input, "x", 1).value;
 ```
+
+Putting in 1 gives 0/0. Cancelling x − 1 leaves x + 1, which is 2 there.
 
 ### sin x / x
 
@@ -1005,7 +1063,7 @@ const input = divide(call.bare(constants.sin, "x"), "x");
 findLimit(input, "x", 0).value;
 ```
 
-0/0, so L'Hôpital's rule: cos x / 1, which is exactly 1 at 0.
+Putting in 0 gives 0/0. L'Hôpital's rule turns this into cos x / 1, which is 1 at 0.
 
 ### L'Hôpital twice
 
@@ -1014,6 +1072,8 @@ const input = divide(subtract(1, call.bare(constants.cos, "x")), power("x", 2));
 findLimit(input, "x", 0).value;
 ```
 
+Using the rule once still gives 0/0, so it's used again.
+
 ### 0 · ∞
 
 ```ts run
@@ -1021,7 +1081,7 @@ const input = multiply.implicit("x", call.bare(constants.ln, "x"));
 findLimit(input, "x", 0, { side: "right" }).value;
 ```
 
-Rewritten as ln x / (1/x), which is ∞/∞.
+Near 0, x goes to 0 while ln x goes to −∞. The product is rewritten as ln x / (1/x), so that L'Hôpital's rule applies.
 
 ### 1^∞
 
@@ -1030,7 +1090,7 @@ const input = power(add(1, divide(1, "x")), "x");
 findLimit(input, "x", constants.infinity).value;
 ```
 
-As e^(x ln(1 + 1/x)), whose exponent goes to 1.
+This is rewritten as e^(x ln(1 + 1/x)). Its exponent goes to 1, so the limit is e.
 
 ### A rational function at ∞
 
@@ -1042,7 +1102,7 @@ const input = divide(
 findLimit(input, "x", constants.infinity).value;
 ```
 
-The bottom is ∞ − ∞, settled by taking 2x² out.
+The bottom goes to ∞ − ∞, which could be anything. Taking 2x² out of it settles that.
 
 ### Growth rates
 
@@ -1051,12 +1111,16 @@ const input = divide(power(constants.e, "x"), power("x", 2));
 findLimit(input, "x", constants.infinity).value;
 ```
 
+eˣ grows faster than any power of x, so this goes to infinity.
+
 ### An exact value
 
 ```ts run
 const input = call.bare(constants.arctan, "x");
 findLimit(input, "x", constants.infinity).value;
 ```
+
+The limit is given exactly, and not as a decimal.
 
 ### Bounded over growing
 
@@ -1065,7 +1129,7 @@ const input = divide(call.bare(constants.sin, "x"), "x");
 findLimit(input, "x", constants.infinity).value;
 ```
 
-sin x has no limit at ∞, but it stays between −1 and 1, so over x it goes to 0.
+sin x never settles down, but it stays between −1 and 1. Dividing it by something that keeps growing gives 0.
 
 ### From one side
 
@@ -1077,6 +1141,8 @@ const input = divide(1, "x");
 ];
 ```
 
+`side` says which side to approach from. 1/x goes to −∞ from the left and to ∞ from the right.
+
 ### Sides that differ
 
 ```ts run
@@ -1084,7 +1150,7 @@ const input = divide(abs("x"), "x");
 findLimit(input, "x", 0).problem;
 ```
 
-Each side's limit comes with the problem.
+This is −1 to the left of 0 and 1 to the right, so it has no limit there. The problem includes the limit from each side.
 
 ### No value on one side
 
@@ -1093,7 +1159,7 @@ const input = sqrt("x");
 findLimit(input, "x", 0).problem;
 ```
 
-√x has no value left of 0. From the right, its limit is 0.
+√x has no value to the left of 0, so there's no limit from both sides. From the right, the limit is 0.
 
 ### Oscillating
 
@@ -1102,6 +1168,8 @@ const input = call(constants.sin, divide(1, "x"));
 findLimit(input, "x", 0).problem;
 ```
 
+Close to 0, sin(1/x) swings between −1 and 1 faster and faster, and never settles on a value.
+
 ### Estimated
 
 ```ts run
@@ -1109,7 +1177,7 @@ const input = subtract(sqrt(add(power("x", 2), "x")), "x");
 findLimit(input, "x", constants.infinity).value;
 ```
 
-∞ − ∞ the rules can't settle here, so it's estimated from values for large x, and comes back as an approximate number.
+This is ∞ − ∞, and the rules can't settle it here. It's estimated by trying large values of x, so the result is an approximate number.
 
 ### A written limit
 
@@ -1117,6 +1185,8 @@ findLimit(input, "x", constants.infinity).value;
 const input = limit(divide(call.bare(constants.sin, "x"), "x"), "x", 0);
 findLimit(input).value;
 ```
+
+The limit is already in the math, so you don't need to pass a variable or a point.
 
 ### Evaluating a written limit
 
@@ -1126,7 +1196,7 @@ const f = compileFloat(input, {}, "x");
 [1, 2, 3].map(f);
 ```
 
-lim_{t→x} t² is x², so `compileFloat` gives x² at each x.
+The limit of t² as t approaches x is x². `compileFloat` works that out, and gives you a function for its value at any x.
 
 ### A limit with no value
 
@@ -1135,9 +1205,18 @@ const input = limit(divide(1, "t"), "t", 0);
 evaluationProblems(input);
 ```
 
+1/t goes to −∞ on one side of 0 and to ∞ on the other, so there's nothing to evaluate. `evaluationProblems` reports that.
+
 ## Integrals
 
-`integrate` integrates an expression with respect to a variable. Without bounds it finds an antiderivative by the methods of a calculus course: a table of integrals, substitution, integration by parts, partial fractions and powers of trig functions. Each antiderivative is checked by differentiating it, so it may find none but never a wrong one, and it comes back with a constant of integration. With from and to it gives a definite integral, taking limits at infinite bounds and at breaks between them, and estimates one with no antiderivative to be found. When there's no value, a problem says why. It also integrates a written integral, and `compileFloat`, `evaluateExact` and `evaluationProblems` use it.
+`integrate` integrates an expression with respect to a variable.
+
+- **Without bounds**, it finds an antiderivative, and adds a constant of integration. It uses the methods of a calculus course: a table of integrals, substitution, integration by parts, partial fractions, and rules for powers of trig functions. It checks each answer by differentiating it, so it may find no answer, but it never gives a wrong one.
+- **With `from` and `to`**, it finds a definite integral. The bounds can be infinite. If it can't find an antiderivative, it estimates the value.
+
+When there's no answer, `problem` says why.
+
+It also works out integrals that are already written in the math. `compileFloat`, `evaluateExact` and `evaluationProblems` do that for you.
 
 ### A polynomial
 
@@ -1157,7 +1236,7 @@ const input = power("x", 2);
 integrate(input, "x").constant;
 ```
 
-C is an ordinary symbol, returned beside the value so an app can find it.
+C is an ordinary symbol. It's also returned on its own, so your code can find it in the answer.
 
 ### A fresh constant
 
@@ -1167,7 +1246,7 @@ const { value, constant } = integrate(input, "x");
 [value, constant];
 ```
 
-C is taken by the integrand, so the constant is C₁.
+The expression already uses C, so the constant is named C₁ instead.
 
 ### Without a constant
 
@@ -1176,6 +1255,8 @@ const input = power("x", 2);
 integrate(input, "x", { constant: false }).value;
 ```
 
+Pass `constant: false` to leave out the constant. The examples below do this to keep their answers short.
+
 ### 1/x
 
 ```ts run
@@ -1183,7 +1264,7 @@ const input = divide(1, "x");
 integrate(input, "x", { constant: false }).value;
 ```
 
-ln|x|, which has 1/x as its derivative on both sides of 0.
+The answer is ln|x|, with absolute value bars, so that it's right for negative values of x too.
 
 ### A linear inside
 
@@ -1199,7 +1280,7 @@ const input = multiply.implicit("x", power(constants.e, power("x", 2)));
 integrate(input, "x", { constant: false }).value;
 ```
 
-With u = x², x dx is du/2.
+This uses u = x², which makes x dx equal to du/2.
 
 ### Substitution for a log
 
@@ -1225,7 +1306,7 @@ const input = multiply.implicit(
 integrate(input, "x", { constant: false }).value;
 ```
 
-Integrating by parts twice gives the integral again, so it's solved for.
+Integrating by parts twice leads back to the same integral, so the equation is solved for it.
 
 ### Partial fractions
 
@@ -1233,6 +1314,8 @@ Integrating by parts twice gives the integral again, so it's solved for.
 const input = divide(add("x", 1), subtract(add(power("x", 2), "x"), 2));
 integrate(input, "x", { constant: false }).value;
 ```
+
+The fraction is split into two simpler ones, over x − 1 and x + 2, which are integrated separately.
 
 ### A quadratic with no real roots
 
@@ -1262,7 +1345,7 @@ const input = power(constants.e, power("x", 2));
 integrate(input, "x").problem;
 ```
 
-e^(x²) has no antiderivative written with the usual functions.
+No combination of the usual functions has e^(x²) as its derivative.
 
 ### A piecewise function
 
@@ -1271,7 +1354,7 @@ const input = piecewise([[1, gt("x", 0)]], 0);
 integrate(input, "x", { from: -1, to: 1 }).value;
 ```
 
-Each case is integrated where it holds. Without bounds, a piecewise function gives no antiderivative.
+Each case is integrated over the part of the range where it applies. This only works with bounds: without them, a piecewise function gives no answer.
 
 ### Definite
 
@@ -1287,12 +1370,16 @@ const input = divide(1, "x");
 integrate(input, "x", { from: 1, to: 2 }).value;
 ```
 
+The answer is given exactly, as a logarithm, and not as a decimal.
+
 ### Symbols for bounds
 
 ```ts run
 const input = symbol("x");
 integrate(input, "x", { from: "a", to: "b" }).value;
 ```
+
+The bounds can be letters or expressions, and the answer is written in terms of them.
 
 ### To ∞
 
@@ -1301,7 +1388,7 @@ const input = divide(1, power("x", 2));
 integrate(input, "x", { from: 1, to: constants.infinity }).value;
 ```
 
-An improper integral, as the limit of F at ∞.
+This is an improper integral. It's worked out as a limit, as the upper bound goes to infinity.
 
 ### Over the whole line
 
@@ -1320,7 +1407,7 @@ const input = divide(1, power("x", 2));
 integrate(input, "x", { from: -1, to: 1 }).problem;
 ```
 
-1/x² runs off to ∞ at 0, between the bounds.
+1/x² goes to infinity at 0, which is between the bounds, and the area under it is infinite.
 
 ### No values
 
@@ -1329,6 +1416,8 @@ const input = sqrt("x");
 integrate(input, "x", { from: -2, to: -1 }).problem;
 ```
 
+√x has no real value anywhere between −2 and −1.
+
 ### Estimated
 
 ```ts run
@@ -1336,7 +1425,7 @@ const input = power(constants.e, power("x", 2));
 integrate(input, "x", { from: 0, to: 1 }).value;
 ```
 
-With no antiderivative to be found, it's estimated numerically, and comes back as an approximate number.
+There's no antiderivative to use, so the area is estimated numerically. The result is an approximate number.
 
 ### A written integral
 
@@ -1345,6 +1434,8 @@ const input = integral(power("x", 2), "x", 0, 3);
 integrate(input).value;
 ```
 
+The variable and the bounds are already in the math, so you don't need to pass them.
+
 ### Integrals inside
 
 ```ts run
@@ -1352,7 +1443,7 @@ const input = integral(integral(multiply.implicit("x", "y"), "x"), "y");
 integrate(input).value;
 ```
 
-The inner integral is integrated first, without a constant of its own; the outer one adds C.
+The inner integral is worked out first. Only the outer one adds a constant.
 
 ### Evaluating a written integral
 
@@ -1362,7 +1453,7 @@ const f = compileFloat(input, {}, "x");
 [1, 2, 3].map(f);
 ```
 
-∫₀ˣ t² dt is x³/3.
+The integral of t² from 0 to x is x³/3. `compileFloat` works that out, and gives you a function for its value at any x.
 
 ### An indefinite integral has no value
 
@@ -1371,9 +1462,16 @@ const input = integral(power("x", 2), "x");
 evaluationProblems(input);
 ```
 
+Without bounds, an integral is a family of functions and not a number, so it can't be evaluated.
+
 ## Evaluating
 
-`evaluateExact` gives an expression's value as a struct, with the values of its symbols in a scope: exactly when it can, as a rational or a sum of rational multiples of π and square roots written one way however it was written (√8 is 2√2, ½π is π/2), and as an approximate number when not. `evaluateFloat` gives it as a JavaScript number. `compileFloat` turns an expression into a fast function of one variable, for evaluating at many points. `evaluationProblems` says why an expression has no value from a scope, so an app checks once and then evaluates as often as it needs.
+These functions find the value of an expression. If it has variables, you pass their values in a scope, which is an object such as `{ x: 2 }`.
+
+- `evaluateExact` gives the value as a struct, for showing to people. It's exact where possible, as with 1/3, √2 or π/2, and is an approximate number otherwise. Exact values are always written in the same way, so √8 comes back as 2√2.
+- `evaluateFloat` gives an ordinary JavaScript number, for calculating with.
+- `compileFloat` turns an expression into a fast JavaScript function, for evaluating it at many points, as in a graph.
+- `evaluationProblems` says why an expression has no value, such as a variable that's missing from the scope. You can check once, and then evaluate as often as you need.
 
 ### Exactly
 
@@ -1382,7 +1480,7 @@ const input = add(fraction(1, 3), fraction(2, 3), divide("x", 4));
 evaluateExact(input, { x: 2 });
 ```
 
-Exact rational arithmetic on bigints: 1/3 + 2/3 is exactly 1.
+The fractions are added without rounding, so 1/3 + 2/3 is exactly 1.
 
 ### Beyond floating point
 
@@ -1391,7 +1489,7 @@ const input = add(power(10, 20), 1);
 evaluateExact(input);
 ```
 
-A float can't hold 10²⁰ + 1; an exact rational can.
+An ordinary JavaScript number can't hold 10²⁰ + 1, but an exact number can be any size.
 
 ### Exact roots
 
@@ -1400,7 +1498,7 @@ const input = add(sqrt(fraction(4, 9)), power(-8, fraction(1, 3)));
 evaluateExact(input);
 ```
 
-Roots and rational powers are exact when the answer is rational, and odd roots of negatives are real.
+A root is exact when the answer is a fraction or a whole number. An odd root of a negative number is real, so the cube root of −8 is −2.
 
 ### Numbers in the scope
 
@@ -1409,7 +1507,7 @@ const input = multiply("x", 3);
 evaluateExact(input, { x: 0.1 });
 ```
 
-A number in the scope is read as it's written, so 0.1 is 1/10, not the float nearest it.
+A number in the scope means what it looks like, so 0.1 is exactly 1/10. JavaScript itself stores 0.1 as a slightly different number.
 
 ### π and square roots
 
@@ -1422,7 +1520,7 @@ const input = add(
 evaluateExact(input);
 ```
 
-Rational multiples of π and square roots are exact too, written one way: √2·√8 is 4, sin(π/4) is √2/2, and −½π is −π/2.
+Fractions of π and square roots stay exact too. Here √2·√8 is 4, sin(π/4) is √2/2, and −½π is −π/2.
 
 ### Inexact values
 
@@ -1431,7 +1529,7 @@ const input = add(1, root(2, 3));
 evaluateExact(input);
 ```
 
-Any other value (a cube root, e, sin 1), or one too large to work out exactly, comes back as an approximate number, with at most 15 significant digits: a double holds 15 to 17, and rounding can spoil the last.
+Other values, such as a cube root, e or sin 1, come back as an approximate number. So does an exact value that's too large to work out. They have at most 15 significant digits, which is about as many as a JavaScript number can be trusted for.
 
 ### No real value
 
@@ -1440,7 +1538,7 @@ const input = divide(1, subtract(2, 2));
 evaluateExact(input);
 ```
 
-Nothing comes back when there's no real value.
+The result is `undefined` when there's no real value, as when dividing by 0.
 
 ### In floating point
 
@@ -1449,7 +1547,7 @@ const input = add(1, sqrt(2));
 evaluateFloat(input);
 ```
 
-A JavaScript number, for code that computes with the value rather than shows it.
+Use this when your code needs to calculate with the value instead of showing it.
 
 ### Constants and functions
 
@@ -1458,7 +1556,7 @@ const input = call(constants.sin, divide(constants.pi, 6));
 evaluateFloat(input);
 ```
 
-Angles are in radians.
+Angles are always in radians.
 
 ### Infinity
 
@@ -1467,7 +1565,7 @@ const input = divide(-1, 0);
 evaluateFloat(input);
 ```
 
-Floating point throughout: 1/0 is ±Infinity, as in JavaScript, and NaN where there's no real value.
+Dividing by 0 gives `Infinity` or `-Infinity`, as in JavaScript. Where there's no real value, such as √−1, the result is `NaN`.
 
 ### Definitions in the scope
 
@@ -1480,7 +1578,7 @@ evaluateFloat(input, {
 });
 ```
 
-A scope value can be a node: an expression for a symbol, or a lambda for a function.
+Values in the scope can be math as well as numbers. Give a variable an expression, and a function a lambda.
 
 ### At many points
 
@@ -1490,7 +1588,7 @@ const f = compileFloat(input, {}, "x");
 [-2, -1, 0, 1, 2].map(f);
 ```
 
-`compileFloat` compiles once, then evaluates in plain numbers with no struct per point, so a graph can call it hundreds of times a frame. 1/0 is Infinity, as in JavaScript.
+The expression is prepared once, and the function you get back works in plain JavaScript numbers. It's fast enough to call hundreds of times for every frame of a graph.
 
 ### Several variables
 
@@ -1500,7 +1598,7 @@ const f = compileFloat(input, {}, ["x", "y"]);
 [f(5, 2), f(2, 5)];
 ```
 
-Given a list of variables, `compileFloat` compiles a function of all of them, taking their values in the same order.
+If you pass a list of variables, the function takes their values in the same order.
 
 ### What's missing from the scope
 
@@ -1509,7 +1607,7 @@ const input = add("a", call(symbol("f"), "x"));
 evaluationProblems(input, {}, { variables: ["x"] });
 ```
 
-variables names the symbols a compiled function will be given values for.
+Nothing says what a or f is. Use `variables` to list the names that will get their values later, as x would when you compile this, so they aren't reported.
 
 ### Circular definitions and wrong arity
 
@@ -1522,6 +1620,8 @@ evaluationProblems(input, {
 });
 ```
 
+This finds two problems. a is defined using b, which is defined using a. And f takes one argument, but it's given two.
+
 ### Sums and products over an index
 
 ```ts run
@@ -1529,7 +1629,7 @@ const input = summation(divide(1, "n"), "n", 1, 4);
 evaluateExact(input);
 ```
 
-∑ and ∏ are worked out term by term, so the bounds must come to whole numbers, with at most 10,000 terms between them.
+The terms are added one at a time. The start and end have to be whole numbers, with at most 10,000 terms.
 
 ### A graph of a sum
 
@@ -1539,7 +1639,7 @@ const f = compileFloat(input, { k: 10 }, "x");
 [0, 1, 2].map(f);
 ```
 
-The variable can be in a term or in a bound.
+You can evaluate a sum at many values of x, as you would any other expression. The variable can be in the terms, or in where the sum starts or ends.
 
 ### A sum to infinity
 
@@ -1548,7 +1648,7 @@ const input = summation(divide(1, power(2, "n")), "n", 0, constants.infinity);
 evaluateExact(input);
 ```
 
-A geometric sum to ∞ is its first term divided by 1 minus the ratio.
+Each term here is half of the one before, which makes this a geometric sum. Its value is the first term divided by 1 minus that ratio.
 
 ### A sum to infinity that diverges
 
@@ -1557,7 +1657,7 @@ const input = summation(power(2, "n"), "n", 0, constants.infinity);
 evaluationProblems(input);
 ```
 
-A geometric sum diverges unless its ratio is between −1 and 1.
+Each term is twice the one before, so the total grows forever. A geometric sum only has a value when its ratio is between −1 and 1.
 
 ### A sum to infinity that isn't geometric
 
@@ -1566,7 +1666,7 @@ const input = summation(divide(1, power("n", 2)), "n", 1, constants.infinity);
 evaluationProblems(input);
 ```
 
-Any other sum to ∞ has no value yet, even one that converges, as this one does. It's never estimated.
+This sum does have a value, but only geometric sums to infinity are supported so far. Others are reported as a problem, and never estimated.
 
 ### A piecewise function
 
@@ -1581,7 +1681,7 @@ const input = piecewise(
 [-3, 2, 9].map((x) => evaluateExact(input, { x }));
 ```
 
-The first case that holds gives the value, and `otherwise` gives it where none does.
+The first case whose condition is true gives the value. The last argument of `piecewise`, here 2, is the value when none of them is.
 
 ### A piecewise function with an undefined condition
 
@@ -1593,7 +1693,7 @@ const input = piecewise([
 evaluateExact(input, { x: 0 });
 ```
 
-A condition with an undefined side, as `1/x > 0` has at `0`, doesn't hold, so the next case is tried.
+At x = 0, 1/x has no value, so the condition 1/x > 0 doesn't count as true. The next case is tried instead.
 
 ### A piecewise function with no case that holds
 
@@ -1602,7 +1702,7 @@ const f = compileFloat(piecewise([[power("x", 2), gt("x", 0)]]));
 [2, -2].map(f);
 ```
 
-Without an `otherwise`, there's no value where no case holds.
+There's no case for x = −2 and no value for “otherwise”, so the result is `NaN`.
 
 ### Not a number
 
@@ -1611,16 +1711,16 @@ const input = eq("x", 1);
 evaluationProblems(input, { x: 1 });
 ```
 
-An equation, a set, i, or ± has no single real value.
+Only an expression with a single real value can be evaluated. Equations, sets, i and anything with ± don't have one.
 
 ### Why there's no exact value
 
 ```ts run
-const input = add(1, sqrt(2));
+const input = add(1, root(2, 3));
 evaluationProblems(input, {}, { exact: true });
 ```
 
-With exact, one more problem says where an exact value fails, and why: inexact, `noValue` or `tooLarge`.
+Pass `exact: true` to also find out what keeps a value from being exact. Here it's the cube root of 2, which can only be given as an approximate number.
 
 ### Naming subscripted symbols
 
@@ -1629,11 +1729,13 @@ const input = symbol("x", 1);
 symbolKey(input);
 ```
 
-A scope is keyed by name, and `symbolKey` gives the key for any symbol.
+A scope is an object, so each variable needs a string as its key. `symbolKey` gives you the right one for any symbol, such as x₁.
 
 ## Testing relations
 
-`holds` says whether an equation or inequality is true, with the values of its symbols in a scope: true, false, or undefined when it can't be told. `compileHolds` does the same at many points.
+`holds` tells you whether an equation or inequality is true. If it has variables, you pass their values in a scope, which is an object such as `{ x: 2 }`. The result is `true`, `false`, or `undefined` when there's no way to tell, such as when a variable has no value.
+
+`compileHolds` turns an equation or inequality into a fast function, for testing it at many points.
 
 ### An inequality
 
@@ -1649,7 +1751,7 @@ const input = ge("y", power("x", 2));
 [holds(input, { x: 2, y: 4 }), holds(gt("y", power("x", 2)), { x: 2, y: 4 })];
 ```
 
-≥ holds where the sides are equal, and > doesn't.
+Both sides are equal here, so ≥ is true and > is false.
 
 ### Exactly
 
@@ -1658,7 +1760,7 @@ const input = eq(add(decimal("0.1"), decimal("0.2")), decimal("0.3"));
 holds(input);
 ```
 
-Sides with exact values are compared exactly, so this holds, though 0.1 + 0.2 !== 0.3 in JavaScript.
+Values are compared exactly when possible, so this is true. In JavaScript, `0.1 + 0.2 === 0.3` is false.
 
 ### Irrational sides
 
@@ -1667,7 +1769,7 @@ const input = eq(power(sqrt(2), 2), 2);
 holds(input);
 ```
 
-Otherwise the sides are compared in floating point, where values within about 12 significant digits count as equal. (√2)² is 2.0000000000000004 as a float.
+When the sides can't be compared exactly, they're compared as JavaScript numbers, and count as equal if they agree to about 12 significant digits. That way small rounding errors don't matter.
 
 ### A chain
 
@@ -1676,7 +1778,7 @@ const input = chain(1, "lt", "x", "le", 3);
 [0, 1, 2, 3, 4].map((x) => holds(input, { x }));
 ```
 
-A chain holds when every link does.
+A chain is true when every comparison in it is, so x has to be more than 1 and at most 3.
 
 ### A system
 
@@ -1685,7 +1787,7 @@ const input = system(gt("x", 0), lt("y", "x"));
 holds(input, { x: 2, y: 1 });
 ```
 
-A system holds when every relation in it does.
+A system is true when every relation in it is.
 
 ### Definitions in the scope
 
@@ -1698,6 +1800,8 @@ holds(input, {
 });
 ```
 
+Values in the scope can be math as well as numbers. Give a variable an expression, and a function a lambda.
+
 ### Can't be told
 
 ```ts run
@@ -1705,7 +1809,7 @@ const input = gt(divide(1, "x"), 0);
 holds(input, { x: 0 });
 ```
 
-undefined when a side has no real value, as here, or a symbol isn't in the scope. `evaluationProblems` on each side says why.
+The result is `undefined` because 1/x has no value at 0. To find out why there's no answer, call `evaluationProblems` on each side.
 
 ### At many points
 
@@ -1715,11 +1819,17 @@ const inside = compileHolds(input, {}, ["x", "y"]);
 [inside(2, 1), inside(-2, -1), inside(-2, 1), inside(0, 5)];
 ```
 
-`compileHolds` compiles a relation into a fast test of its variables, as a graph shading a region needs. It compares in floating point only, and a side that isn't finite, such as 1/0, has no value.
+`compileHolds` is made for jobs like shading a region of a graph, where you test a lot of points. It compares ordinary JavaScript numbers only, and the result is `undefined` where a side isn't finite, such as 1/0.
 
 ## Domains
 
-`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. [Graphing](/reference/compute/examples/graphing) shows curves and surfaces cut exactly at those points.
+These functions find where an expression has a value, and what happens at the places where it doesn't.
+
+- `restrictions` lists the conditions a variable has to meet, such as x ≠ 0 for 1/x.
+- `domain` combines those conditions into one set: all the values where the expression can be worked out.
+- `specialPoints` looks at each place where the expression stops having a value, and says what a graph does there. It might have a hole, run off to infinity (a pole), jump, end (an edge), or have a single point on its own.
+
+To draw a curve that's cut at the right places, see [Graphing](/reference/compute/examples/graphing), which does this for you.
 
 ### Restrictions
 
@@ -1728,7 +1838,7 @@ const input = divide(sqrt("x"), subtract("x", 2));
 restrictions(input, {}, "x");
 ```
 
-A denominator isn't 0, and a square root's radicand isn't negative. Logarithms, inverse sines, tan and negative or fractional powers have theirs too.
+The bottom of a fraction can't be 0, and a number under a square root can't be negative. Logarithms, inverse sines and cosines, tan, and negative or fractional powers have conditions too.
 
 ### As written
 
@@ -1737,7 +1847,7 @@ const input = divide(power("x", 2), "x");
 restrictions(input, {}, "x");
 ```
 
-x²/x simplifies to x, but as written it has no value at 0.
+x²/x simplifies to x, but the expression as it's written still has no value at 0.
 
 ### Through definitions
 
@@ -1746,7 +1856,7 @@ const input = call(symbol("f"), multiply.implicit(2, "x"));
 restrictions(input, { f: lambda(["t"], divide(1, "t")) }, "x");
 ```
 
-A function's restrictions, with its argument put in.
+The scope says that f(t) = 1/t, so f(2x) has no value where 2x is 0.
 
 ### Trigonometric
 
@@ -1755,6 +1865,8 @@ const input = call(constants.tan, "x");
 restrictions(input, {}, "x");
 ```
 
+tan x is sin x / cos x, so it has no value where cos x is 0.
+
 ### The domain
 
 ```ts run
@@ -1762,7 +1874,7 @@ const input = sqrt(divide(3, "x"));
 domain(input, {}, "x");
 ```
 
-The restrictions are x ≠ 0 and 3/x ≥ 0. Where both hold is (0, ∞), given as `set`.
+The conditions are x ≠ 0 and 3/x ≥ 0. Both are true for every positive x, which is the interval in `set`.
 
 ### A domain in pieces
 
@@ -1771,7 +1883,7 @@ const input = divide(1, sqrt(subtract(power("x", 2), 4)));
 domain(input, {}, "x");
 ```
 
-Intervals and lone points, in increasing order, as `solveSet` gives an inequality's solutions.
+A domain can have several parts. They're given in order, from lowest to highest.
 
 ### A domain that can't be listed
 
@@ -1780,7 +1892,7 @@ const input = call(constants.tan, "x");
 domain(input, {}, "x");
 ```
 
-tan x has no value at π/2 + kπ, endlessly many points, so there's no `set`, and `problem` says why.
+tan x has no value at π/2, 3π/2 and so on forever, so the domain has too many parts to list. There's no `set`, and `problem` says why.
 
 ### A domain with a parameter
 
@@ -1789,7 +1901,7 @@ const input = divide(1, subtract("x", "a"));
 domain(input, { a: 2 }, "x");
 ```
 
-A number the scope gives a symbol is put in before solving, so x − a ≠ 0 is x ≠ 2.
+The scope gives a the value 2, so the condition x − a ≠ 0 becomes x ≠ 2.
 
 ### A parameter without a value
 
@@ -1798,7 +1910,7 @@ const input = divide(1, subtract("x", "a"));
 domain(input, {}, "x");
 ```
 
-Without a number for a, where x − a ≠ 0 holds depends on a, so the domain is an `otherSymbols` problem.
+The answer depends on a, and the scope doesn't say what it is. The problem is of kind `otherSymbols`.
 
 ### A hole
 
@@ -1807,7 +1919,7 @@ const input = divide(subtract(power("x", 2), 1), subtract("x", 1));
 specialPoints(input, {}, "x", -10, 10).points;
 ```
 
-No value at 1, but the same limit, 2, from each side. left and right are the limits from below and above.
+There's no value at 1, but the curve approaches 2 from both sides. `left` and `right` are the values it approaches from each side.
 
 ### Poles
 
@@ -1816,7 +1928,7 @@ const input = divide(1, "x");
 specialPoints(input, {}, "x", -10, 10).points;
 ```
 
-A limit of ±Infinity is a pole, with the way it runs off on each side. A logarithm's slow growth counts too.
+1/x runs off to infinity at 0. `left` and `right` say which way it goes on each side.
 
 ### Edges
 
@@ -1825,7 +1937,7 @@ const input = sqrt(subtract(power("x", 2), 4));
 specialPoints(input, {}, "x", -10, 10).points;
 ```
 
-A value on one side only. These edges are closed, with a value at the point: an undefined limit means no value on that side.
+The curve ends at −2 and 2, with nothing between them. `value` is its value at the end itself, and only the side the curve is on has a limit.
 
 ### A jump
 
@@ -1834,6 +1946,8 @@ const input = divide(abs("x"), "x");
 specialPoints(input, {}, "x", -10, 10).points;
 ```
 
+The value is −1 just to the left of 0 and 1 just to the right.
+
 ### Endlessly many
 
 ```ts run
@@ -1841,7 +1955,7 @@ const input = call(constants.tan, "x");
 specialPoints(input, {}, "x", -5, 5).points.map((p) => p.exact);
 ```
 
-Boundaries are solved with `solveSet`, so tan x has a pole at every π/2 + kπ in the range. Each point's exact place is given beside its float.
+tan x has a pole at every π/2 + kπ, and the ones in the range are listed. `exact` gives each place as a struct, with no rounding.
 
 ### Unsolved
 
@@ -1850,11 +1964,25 @@ const input = call(constants.tan, power("x", 3));
 specialPoints(input, {}, "x", -5, 5).unsolved;
 ```
 
-A restriction whose boundary can't be solved, or has too many solutions in the range, comes back unsolved. `compileCurve` searches for its points instead.
+There are too many of these points in the range to list, or no way to solve for them. The condition they come from is returned in `unsolved` instead. When you draw the curve, `compileCurve` searches for them.
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, `compileSolid` the solid where an inequality in three holds or the surface of an equation in them, and `compileSet` the parts of a number line in a set. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking, and `compileEquationKeyPoints` those on an equation's curve. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
+These functions turn math into points, lines and triangles that you can draw. They find holes, jumps and asymptotes, so a graph doesn't draw a line across a gap. If you only need a picture of a graph, the graph package's `graphImage` makes one for you.
+
+Pick a function by what you're drawing:
+
+- `compileCurve` is for a curve, such as y = x².
+- `compileSurface` is for a surface in 3D, such as z = x + y.
+- `compileRegion` is for an inequality in two variables, or an equation that isn't solved for y, such as x² + y² = 9.
+- `compileSolid` is for an inequality or equation in three variables.
+- `compileSet` is for a set of numbers on a number line.
+
+Each one does the slow work once and returns a function. You call that function with the range in view and how closely to space the points, again and again as the view changes.
+
+`compileKeyPoints` finds the points on a curve worth marking, such as where it crosses an axis. `compileEquationKeyPoints` does the same for an equation's curve.
+
+A few unusual graphs, such as $(-2)^x$, are made of separate points packed closely together instead of a line. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for those, and most apps don't need them.
 
 ### Sampling a curve
 
@@ -1864,7 +1992,7 @@ const sample = compileCurve(input, {}, "x");
 sample({ x: [-2, 2] }, 1).pieces;
 ```
 
-`compileCurve` returns a function that takes a range and a step. A curve with no breaks is one piece, to draw as one line: t is the variable's value and v is the curve's.
+The function that `compileCurve` returns takes a range and the space between points. Each piece is a line to draw without lifting the pen, and `t` and `v` are the x and y of each point.
 
 ### Sampling again
 
@@ -1876,7 +2004,7 @@ const sample = compileCurve(input, {}, "x");
 );
 ```
 
-Compile once and sample as often as the view changes, as when a graph is panned or zoomed.
+You only compile once. When someone pans or zooms, call the same function with the new range.
 
 ### Too many waves to sample
 
@@ -1887,7 +2015,7 @@ const { bands } = sample({ x: [0, 20] }, 0.02);
 bands.map((band) => [band[0], band.at(-1)]);
 ```
 
-Where a curve goes back and forth more often than it's sampled, joining the samples would draw a pattern that's only from where they land. It's given as a band instead: the lowest and highest the curve goes at each place, to be filled between. The pieces cover the rest.
+Here the curve goes up and down faster than the points can follow, so joining them would draw a pattern that isn't there. You get a band to fill in instead, from the lowest to the highest the curve goes at each place. The rest of the curve is still in `pieces`.
 
 ### Where a curve stops
 
@@ -1898,7 +2026,7 @@ const { pieces } = sample({ x: [-1, 1] }, 0.25);
 pieces.map((piece) => piece.map(({ t, v }) => [t, v]));
 ```
 
-Each piece of a curve starts and ends exactly at a special point, so √x starts at (0, 0) however it's sampled.
+√x starts at exactly (0, 0), even if none of the evenly spaced points land there.
 
 ### Running off to infinity
 
@@ -1911,7 +2039,7 @@ const ends = [left.at(-1), right[0]].map(({ t, v }) => [t, v]);
 [ends, asymptotes];
 ```
 
-A piece next to a pole ends at ±Infinity, the way it runs off, and the pole is an asymptote.
+Next to a vertical asymptote, a piece ends at `Infinity` or `-Infinity`, depending on which way it goes. The asymptote itself is listed in `asymptotes`.
 
 ### Holes and dots
 
@@ -1922,7 +2050,7 @@ const { holes } = sample({ x: [-4, 4] }, 0.1);
 holes.map(({ t, v }) => [t, v]);
 ```
 
-Holes are drawn as open circles. Edges and lone points come back as dots, drawn filled.
+Draw `holes` as open circles. The ends of a curve and points on their own are listed in `dots`, to draw as filled circles.
 
 ### Searching
 
@@ -1933,7 +2061,7 @@ const { pieces } = sample({ x: [1, 1.3] }, 0.01);
 pieces.map((piece) => piece.at(-1));
 ```
 
-An unsolved pole is found between samples, by bisection where they change sign and a search for a peak where they don't. The first piece ends at this one, at the cube root of π/2. Its place is only estimated, so it isn't listed as an asymptote. Holes, and poles that grow as slowly as a logarithm, can't be found this way.
+There's no exact solution for where this curve breaks, so it's found by searching between the points. Such a break is only estimated, so it isn't listed in `asymptotes`. A search can miss holes, and breaks where the curve grows very slowly, as a logarithm does.
 
 ### Key points
 
@@ -1943,7 +2071,7 @@ const keyPoints = compileKeyPoints(input, {}, "x");
 keyPoints({ x: [-5, 5] }, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
 ```
 
-The points a graph marks for clicking: where the curve crosses an axis, and where it turns. Each has its exact place too, as exactT and exactV, when it has one.
+These are the points to mark on a graph: where the curve crosses an axis, and where it turns around. When a point can be found exactly, `exactT` and `exactV` give it as structs.
 
 ### Key points of an equation that can't be solved
 
@@ -1961,7 +2089,7 @@ keyPoints({ x: [-3, 3], y: [-3, 3] }, 0.1).map(({ zeros, turns }) => ({
 }));
 ```
 
-`compileEquationKeyPoints` finds them for a curve that isn't solved for either variable. This one crosses both axes at the origin, and its loop has a highest point and a rightmost one.
+This curve can't be written as y = … or x = …, but its key points can still be found. It crosses both axes at the origin, and its loop has a highest point and a rightmost point.
 
 ### Sampling a region
 
@@ -1974,7 +2102,7 @@ const { triangles, sides } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5);
 [triangles.length > 0, sides.map((side) => side.included)];
 ```
 
-`compileRegion` returns a function that takes a range for each variable and a step. The triangles fill the region. Each side is a line to draw along its boundary, and says whether it's part of the region: the one at y = 1 is, and the one along y = x isn't.
+The function that `compileRegion` returns takes a range for each variable and the space between points. Fill the triangles, and draw each side as a line: solid if it's `included`, like the one at y = 1, and dashed if it isn't, like the one along y = x.
 
 ### A region that can't be solved
 
@@ -1988,7 +2116,7 @@ const [x, y] = sides[0].line[0];
 (x * y).toFixed(5);
 ```
 
-No variable can be solved for here, so the boundary is found between samples, where the inequality starts to fail. Every place on this side is where xy = π. Anything narrower than the step can be missed.
+This can't be solved for x or y, so the edge is found by searching between points for where the inequality stops being true. Every point on this side has xy = π. Details smaller than the space between points can be missed.
 
 ### An equation that can't be solved
 
@@ -2003,7 +2131,7 @@ const sample = compileRegion(input, {}, ["x", "y"]);
 sample({ x: [-3, 3], y: [-3, 3] }, 0.5).sides;
 ```
 
-`compileRegion` takes an equation too. Its graph is only the region's sides, found where the equation's two sides are equal, with nothing solved for.
+`compileRegion` draws equations too, without solving them for y. An equation has nothing to fill, so its curve is given as `sides`.
 
 ### Lines too close together
 
@@ -2016,7 +2144,7 @@ const sample = compileRegion(input, {}, ["x", "y"]);
 sample({ x: [100, 101], y: [100, 101] }, 0.25).areas;
 ```
 
-Where an equation's lines are closer together than it's sampled, tracing them would draw a pattern that's only from where the samples land. These places are given as areas instead, each by two of its corners, to be filled. The sides are the lines everywhere else.
+These lines are closer together than the points can show, so tracing them would draw a pattern that isn't there. You get areas to fill in instead, each given by two opposite corners. Everywhere else, the lines are in `sides`.
 
 ### Which way lines too close together go
 
@@ -2032,7 +2160,7 @@ const { grain } = sample(ranges, 0.1, { long: 0.2, past: 0 });
 [grain!.positions.length / 2, grain!.phases.length, grain!.shares.length];
 ```
 
-This wave goes back and forth across the line y = −x, so its lines are diagonal. The grain says so, for drawing them as waves 0.2 long in place of the real ones, which are too short to see. A vertex's phase is how many waves it is across the lines, so it's the same all along one. Its share is how much of each wave is on one side of its line, so there are gaps to leave where it's near 0 or 1.
+These lines are too close together to see, but you can draw wider ones that run in the same direction. `grain` has what you need: each vertex's phase counts the waves across the lines, so it's the same all along one line. Its share is how much of each wave is on one side of its line, so leave gaps where that's near 0 or 1.
 
 ### Where two equations meet
 
@@ -2044,7 +2172,7 @@ const sample = compileRegion(input, {}, ["x", "y"]);
 sample({ x: [-3, 3], y: [-3, 3] }, 0.25).dots;
 ```
 
-Two equations that both have to hold give the points where their curves meet. One with an inequality, as in y = x < 3, gives its curve only where the inequality holds.
+When two equations both have to be true, you get the points where their curves cross, in `dots`. If one part is an inequality, as in y = x < 3, you get the part of the curve where it's true.
 
 ### What ≠ leaves out
 
@@ -2057,7 +2185,7 @@ const { sides } = sample({ x: [1, 2], y: [1, 2] }, 0.25);
 sides.map((side) => side.included);
 ```
 
-This holds everywhere but on a curve, which is given as a side that isn't included.
+This is true everywhere except on a curve. The curve is given as a side that isn't included, to draw as a dashed line.
 
 ### An equation that fills an area
 
@@ -2068,7 +2196,7 @@ const { triangles } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5);
 triangles.length > 0;
 ```
 
-|x| = x holds for every x that isn't negative, so its graph has area.
+|x| = x is true for every x that isn't negative, so its graph is a filled area and not a curve.
 
 ### Numbers that can't be solved for
 
@@ -2080,7 +2208,7 @@ const input = setBuilder("x", [["x", constants.reals]], [equation]);
 compileSet(input, {})([-5, 5], 0.02).numbers.map(({ at }) => at);
 ```
 
-`compileSet` returns a function that takes a range and the smallest distance that matters, such as a pixel. It lists the set's separate numbers and its intervals, found between samples where they can't be solved for.
+The function that `compileSet` returns takes a range and the smallest distance you care about, such as the width of a pixel. It finds the separate numbers and the intervals in the set, by searching if they can't be solved for.
 
 ### Sampling a surface
 
@@ -2093,7 +2221,7 @@ const { positions, triangles } = sample({ x: [0, 1], y: [0, 1] }, 1);
 [Array.from(positions), Array.from(triangles)];
 ```
 
-`compileSurface` returns a function that takes a range for each variable and a step. Every three positions are a vertex: x, y and the surface's value. Every three numbers in triangles are a triangle's vertices. Both are typed arrays, ready for a GPU, and written as plain ones here.
+The function that `compileSurface` returns takes a range for each variable and the space between points. Every three numbers in `positions` are a point's x, y and z, and every three in `triangles` are the points to join. Both are typed arrays, ready for a GPU, and are shown here as plain ones.
 
 ### A surface's normals
 
@@ -2106,7 +2234,7 @@ const { normals } = sample({ x: [0, 1], y: [0, 1] }, 1);
 Array.from(normals.slice(0, 3));
 ```
 
-Each vertex has a unit vector at right angles to the surface, for lighting it. This is the first one, and a plane's are all alike.
+A normal is an arrow of length 1 that points straight out from the surface, which 3D graphics use for lighting. Each point has one. A flat plane's are all the same, so only the first is shown.
 
 ### Where a surface stops
 
@@ -2119,7 +2247,7 @@ const { rims } = sample({ x: [-2, 2], y: [-2, 2] }, 1);
 rims[0].map(({ at: [x, y], v }) => [x, y, v]);
 ```
 
-A surface's triangles are cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
+The triangles are cut exactly where the surface ends. A rim is a line along that edge, for you to draw: here it's a rough circle, because the points are far apart.
 
 ### A surface that's only a point
 
@@ -2131,7 +2259,7 @@ const sample = compileSurface(input, {}, ["x", "y"]);
 sample({ x: [-1, 1], y: [-1, 1] }, 0.5).points;
 ```
 
-There's a value only at the origin, so there are no triangles. Points that stand apart from the rest of a surface are listed in points, and lines that do in lines.
+The only value is at the origin, so there are no triangles to draw. Separate points are listed in `points`, and separate lines in `lines`.
 
 ### Part of a surface
 
@@ -2145,7 +2273,7 @@ const { positions, triangles } = sample({ x: [-2, 2], y: [-2, 2] }, 1);
 [Array.from(positions), Array.from(triangles)];
 ```
 
-`where` gives conditions for the region to draw the surface over. Its triangles are cut exactly along the region's edges, here a triangle's.
+Use `where` to draw the surface over only part of the plane. The triangles are cut exactly along that part's edges, which here make a triangle.
 
 ### A surface that breaks
 
@@ -2157,7 +2285,7 @@ const sample = compileSurface(input, {}, ["x", "y"]);
 sample({ x: [-1, 1], y: [-1, 1] }, 0.5, [-5, 5]).breaks;
 ```
 
-A break is a line the surface runs off to ±∞ or jumps along. No triangle joins its two sides, and each is cut off at the lowest and highest values given, here −5 and 5.
+The surface runs off to infinity along the line y = x. Triangles never cross a break like this one, and each side is cut off at the lowest and highest values you give, here −5 and 5.
 
 ### Cutting off at heights
 
@@ -2170,7 +2298,7 @@ const { positions } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5, [0, 2]);
 Math.max(...positions.filter((_, i) => i % 3 === 2));
 ```
 
-The last argument is the lowest and highest value to include. The surface is cut off exactly there, not at the nearest sample, so this one's highest vertices are at 2.
+The last argument is the lowest and highest value to draw. The surface is cut off at exactly that height, so its highest points here are at 2.
 
 ### A finer grid in places
 
@@ -2182,7 +2310,7 @@ const { positions } = sample({ x: [0, 8], y: [0, 1] }, step);
 Array.from(new Set(positions.filter((_, i) => i % 3 === 0)));
 ```
 
-In place of one step, list the places to sample at along each variable. The ends of the range are always included. These are the values of x, close together near 0 and far apart away from it.
+Instead of one spacing, you can list where the points should go along each variable. These are close together near 0 and farther apart after that. The ends of the range are always included.
 
 ### Waves too fast to sample
 
@@ -2193,7 +2321,7 @@ const { triangles, filled } = sample({ x: [4, 5], y: [4, 5] }, 0.25);
 [triangles.length, filled!.triangles.length];
 ```
 
-Where a surface goes up and down too fast for the grid to follow, triangles through the samples would be a pattern that's only from where they land. The space it goes all through is given instead, as triangles that enclose it: here a slab, from the lowest it goes, −1, to the highest, 1. The surface's own triangles are the rest of it, and here there's none.
+This surface goes up and down faster than the points can follow, so triangles through them would show a pattern that isn't there. `filled` is the space it moves through instead, here a slab from −1 to 1. Any part that can be drawn normally is still in `triangles`, but here there's none.
 
 ### Sampling a solid
 
@@ -2209,7 +2337,7 @@ Array.from(sides[0].triangles, (i) =>
 );
 ```
 
-`compileSolid` returns a function that takes a range for each variable and a step. A side is where the solid itself ends. This one is a single triangle, given here as its corners.
+The function that `compileSolid` returns takes a range for each variable and the space between points. A side is a surface where the solid ends. This one is a single triangle, shown by its corners.
 
 ### Where a solid is cut off
 
@@ -2221,7 +2349,7 @@ const { sides, ends } = sample(box, 0.5);
 [sides.length, sides[0].triangles.length > 0, ends.length > 0];
 ```
 
-This solid goes on forever, so the box cuts it off. The ends cover the cuts, and together with the sides they enclose it with no gaps, so it can be drawn filled.
+This solid goes on forever, so the box you give cuts it off. `ends` covers the cuts, and together with `sides` it closes the solid with no gaps.
 
 ### An equation's surface
 
@@ -2237,7 +2365,7 @@ const { sides, ends } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.5);
 [sides.length, ends.length];
 ```
 
-`compileSolid` takes an equation too. It encloses nothing, so its surface is the one side, found where the equation's two sides are equal, with nothing solved for.
+`compileSolid` draws equations too, without solving them for z. An equation has no inside to fill, so you get its surface as a single side.
 
 ### Lines and points in space
 
@@ -2250,7 +2378,7 @@ const { sides, lines } = sample({ x: [-1, 1], y: [-1, 1], z: [-1, 1] }, 0.5);
 [sides.length, lines.length];
 ```
 
-Two equations meet along lines, and three at points. An equation that holds only on a line or at a point, as |x| + |z| = 0 does, gives those too.
+Two equations meet along a line, and three meet at a point. These are given in `lines` and `points`, as they are for a single equation that's only true along a line, such as |x| + |z| = 0.
 
 ### A surface left out of a solid
 
@@ -2261,7 +2389,7 @@ const { sheets } = sample({ x: [-1, 1], y: [-1, 1], z: [-1, 1] }, 0.5);
 sheets.map((sheet) => sheet.included);
 ```
 
-A sheet is a surface with nothing between its two sides. This plane is left out of a solid that's everywhere else. One that is included is all there is of a solid, as of (x − z)² ≤ 0.
+A sheet is a surface with no thickness. This one is a plane that's missing from a solid that fills the space around it, so it isn't `included`. For (x − z)² ≤ 0, a sheet that is included would be the whole solid.
 
 ### An equation's surface with waves too fast to sample
 
@@ -2275,7 +2403,7 @@ const { filled } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.25);
 filled!.triangles.length > 0;
 ```
 
-An equation's surface can go back and forth too fast for the grid as well. This one goes all through the space where x + y + z is between −1 and 1, which is given as `filled`. An inequality's solid has no need of it: its sides are along the farthest it goes.
+This surface goes back and forth faster than the points can follow, so you get the space it moves through, in `filled`. That's where x + y + z is between −1 and 1. Inequalities don't need this, since their sides show how far they reach.
 
 ### Whether a side is part of the solid
 
@@ -2288,7 +2416,7 @@ const box = { x: [-2, 2], y: [-2, 2], z: [-2, 2] };
 sample(box, 0.5).sides.map((side) => side.included);
 ```
 
-Each relation that bounds the solid has a side of its own, in order. The one at 0 is included, and the one at 1 isn't.
+Each comparison in the chain gives one side, in the same order. The side at 0 is included because of the ≤, and the one at 1 isn't because of the <.
 
 ### A curve dense with points
 
@@ -2297,7 +2425,7 @@ const input = power(-2, "x");
 denseBranches(input).branches.map((branch) => branch.node);
 ```
 
-$(-2)^x$ has a value only where x is a fraction with an odd denominator, so its graph is points arbitrarily close together on two curves, and no stretch of either. Give each to `compileCurve` to draw it.
+$(-2)^x$ only has a value where x is a fraction with an odd denominator. Its graph is points packed closely along two curves, and never a solid line. This gives you both curves, to draw with `compileCurve`.
 
 ### A region dense with points
 
@@ -2307,7 +2435,7 @@ const share = compileDenseShare(input, {}, ["x", "y"]);
 [share(0.5, -2), share(0.5, 0), share(0.5, 2)];
 ```
 
-The share of the points nearby that solve the inequality, to shade a graph by: ⅔ below −1, ⅓ between −1 and 1, and none above.
+Here only some of the points in an area solve the inequality, so you can shade it by how many do. That's ⅔ of them below −1, ⅓ between −1 and 1, and none above.
 
 ### A surface that's only dense
 
@@ -2322,7 +2450,7 @@ sample(box, 0.25, [-2, 2]).map(({ numerator, exponents }) => ({
 }));
 ```
 
-Where $x < 0$, $z = x^x/y$ has points only where x is a fraction with an odd denominator, and at each such x it has a whole hyperbola: on one branch if the numerator is even, and on the other if it's odd. Each branch comes as a `surface`, with the exponent at each of its vertices, here x. Draw it where the exponent is such a fraction.
+For negative x, $z = x^x/y$ only has points where x is a fraction with an odd denominator, and there it has a whole curve. An even numerator puts the curve on one branch, and an odd one on the other. Each branch has a `surface`, with the exponent at each of its points so you can tell where to draw it.
 
 ### A solid dense with sheets
 
@@ -2333,4 +2461,4 @@ const box = { x: [-2, 2], y: [-2, 2], z: [-2, 2] };
 sample(box, 0.5).map(({ variable, exponent }) => ({ variable, exponent }));
 ```
 
-Where $x < 0$, the solutions of $y < x^x$ are whole half-planes, each at one x. Each sheet's `surface` is ready to draw.
+For negative x, the solutions of $y < x^x$ are flat sheets, each at a single value of x. Each sheet's `surface` is ready to draw.

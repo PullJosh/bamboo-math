@@ -57,14 +57,22 @@ export const productShorthands: readonly Shorthand[] = [
 export const productLimitKeyHandlers = emptyLimitKeyHandlers(product.name);
 
 /**
- * The plugin that brings the product bead type, the
- * `prod` shorthand that makes one, and Backspace and Delete that remove an
- * empty limit and keep the sign.
+ * Lets people type products written with ∏, which multiply a series of values
+ * the way ∑ adds them. Typing `prod` makes the sign with empty limits below and
+ * above it, and puts the caret in the lower one.
  *
- * A product is drawn as ∏ with its limits above and below, and read as MathSpeak
- * does: "product Underscript n equals 1 Overscript 10 Endscripts".
- * The default grammar's `productsGrammar` reads it, with the product after it, as
- * a product over its index. Its styles are in `@bamboo-math/input/dom/products.css`.
+ * To drop a limit, press Backspace or Delete while it's empty. The sign and the
+ * other limit stay.
+ *
+ * This plugin is part of `defaults()`. If you list plugins yourself, import its
+ * stylesheet too: `@bamboo-math/input/dom/products.css`.
+ *
+ * The default grammar's `productsGrammar` gives the sign its meaning when it
+ * has both limits and the lower one is written like `n = 1`. The product covers
+ * what's multiplied together just after the sign, so ∏ 2n + 1 means (∏ 2n) + 1.
+ *
+ * Screen readers hear "product Underscript n equals 1 Overscript 10
+ * Endscripts", as MathSpeak, a standard for speaking math, words it.
  */
 export const products = definePlugin("products", () => ({
   beads: [productBead],

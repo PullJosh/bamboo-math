@@ -8,20 +8,30 @@ import { definePlugin } from "../../plugin.js";
 // `defaults({ bracketDepth: true })` turns it on.
 
 /**
- * The plugin that tags each bracket with how deeply
- * it's nested, so a stylesheet can color brackets by depth.
+ * Colors brackets by how deeply they're nested, so it's easier to see which
+ * ones go together. Code editors call this "rainbow brackets".
  *
- * Each bracket bead gets `data-bamboo-depth="<n>"`, where the outermost pair is
- * 1 and the count runs through the whole contents, slots included. In
- * `((a)+(b))` the outer pair is at depth 1 and both inner pairs at depth 2;
- * `((x))` has pairs at depths 1 and 2. Every pair the parse finds is tagged,
- * even around something unfinished, as in `(1+)`. An unmatched bracket gets
- * nothing.
+ * `defaults()` includes this plugin but leaves it turned off. Turn it on with
+ * `defaults({ bracketDepth: true })`. Its stylesheet,
+ * `@bamboo-math/input/dom/bracket-depth.css`, is already part of
+ * `defaults.css`. Change the three colors it cycles through with
+ * `--bamboo-bracket-depth-1-color`, `--bamboo-bracket-depth-2-color` and
+ * `--bamboo-bracket-depth-3-color`.
  *
- * `defaults()` includes it turned off; turn it on with
- * `defaults({ bracketDepth: true })`. The colors come from
- * `@bamboo-math/input/dom/bracket-depth.css`, which `defaults.css`
- * includes.
+ * For your own CSS, each bracket is marked with `data-bamboo-depth`, where 1 is
+ * an outermost pair. In `((a)+(b))`, the outer pair is at depth 1 and both
+ * inner pairs are at depth 2. The count continues inside structures, so
+ * brackets in a fraction that's in brackets start at 2.
+ *
+ * Pairs are marked even around something unfinished, as in `(1+)`. A bracket
+ * with no partner isn't.
+ *
+ * @example
+ * ```ts
+ * import { defaults } from "@bamboo-math/input";
+ *
+ * const plugins = [defaults({ bracketDepth: true })];
+ * ```
  */
 export const bracketDepth = definePlugin("bracketDepth", () => ({
   semanticStyles: ({ parsed }) => {

@@ -41,48 +41,54 @@ import { mapChildren } from "./walk.js";
 // in everything else, so `xy + y = 1` is linear in y with coefficient `x + 1`.
 
 /**
- * Why {@link solveFor} couldn't solve an equation
- * for a variable, told apart by `kind`.
+ * Explains why {@link solveFor} couldn't solve an equation. Check its `kind` to
+ * decide what to tell the person who entered the equation:
+ *
+ * - `notEquation`: it isn't a single equation. You passed an inequality,
+ *   several equations at once, a chain such as `a = b = c`, or something else.
+ * - `noVariable`: the variable isn't in the equation, or it cancels out, as in
+ *   `x + 1 = x + 2`.
+ * - `degree`: the variable is raised to a power above 2 in a way that can't be
+ *   undone by taking a root, as in `y³ + y = x`. `degree` is the highest power.
+ * - `inside`: the variable is inside something that `solveFor` can't undo, such
+ *   as `sin y` or `2^y`. `node` is that part of the equation.
+ *
+ * {@link solveSet} can solve some equations that give `degree` or `inside`
+ * here.
  */
 export type SolveProblem =
-  /**
-   * What was given isn't a single equation
-   * `a = b`. An inequality, a chain such as `a = b = c`, or a system gives
-   * this.
-   */
   | { readonly kind: "notEquation" }
-  /**
-   * The variable cancels out once every term is
-   * moved to one side, as in `x + 1 = x + 2`, or was never there.
-   */
   | { readonly kind: "noVariable" }
-  /**
-   * The variable's highest power, `degree`, is
-   * more than 2, and a root alone can't undo it, as in `y³ + y = x`.
-   */
   | { readonly kind: "degree"; readonly degree: number }
-  /**
-   * The variable is inside `node`, which can't be
-   * undone algebraically, such as `sin y` or `2^y`.
-   */
   | { readonly kind: "inside"; readonly node: Node };
 
 /**
- * What {@link solveFor} returns. Either `solved`
- * and `solutions` are set, or `problem` is. Check `problem` first. `where`
- * is always set.
+ * A `Solving` is what {@link solveFor} returns: either the solutions, or a
+ * `problem` that says why there are none. Check `problem` first.
+ *
+ * If the equation was solved:
+ *
+ * - `solved` is the answer as one equation, such as `x = ±2`. It's good for
+ *   display.
+ * - `solutions` lists each value separately, such as `2` and `−2`. Use it to
+ *   calculate with them.
+ * - `where` lists the conditions the solutions depend on. For example, solving
+ *   `xy = 1` for `y` divides by `x`, so `x ≠ 0`. It's often empty.
+ *
+ * If it wasn't, `problem` is a {@link SolveProblem}, and `solutions` and
+ * `where` are empty.
  */
 export type Solving = (
   | {
       /**
-       * The solved equation, `variable = …`. Two
-       * values are written as one with `±`, as in `x = ±2`.
+       * The answer as one equation, `variable = …`. Two values are written
+       * together with `±`, as in `x = ±2`. That can leave some arithmetic
+       * undone, as in `x = (5 ± 1)/2`, where `solutions` has `3` and `2`.
        */
       readonly solved: Relation;
       /**
-       * Each value of the variable, written
-       * without `±`: one for a linear equation or an odd power, and one or
-       * two for a quadratic or an even power. A repeated root is listed once.
+       * Each value of the variable, without `±`. There are one or two, and a
+       * repeated value is listed once.
        */
       readonly solutions: readonly Node[];
       readonly problem?: undefined;
@@ -95,13 +101,12 @@ export type Solving = (
     }
 ) & {
   /**
-   * The conditions under which `solutions` are the
-   * equation's solutions: each coefficient that was divided by isn't 0, and
-   * each even root's radicand isn't negative. A condition that is linear in
-   * one symbol is solved for it, as in `x ≠ −1` rather than `x + 1 ≠ 0`.
+   * The conditions under which `solutions` are right. There's one for each
+   * expression that was divided by, which can't be `0`, and one for each
+   * expression under an even root, which can't be negative. Simple ones are
+   * solved for their symbol, so you get `x ≠ −1` instead of `x + 1 ≠ 0`.
    *
-   * Empty when nothing was divided by that could be zero, or had an even root
-   * taken that could be negative, and when there's a `problem`.
+   * Empty when the solutions are always right, and when there's a `problem`.
    */
   readonly where: readonly Condition[];
 };
@@ -341,31 +346,53 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
 }
 
 /**
- * Solves an equation for `variable` when it is
- * linear or quadratic in that variable, or has only one power of it, or of it plus
- * something, treating every other symbol as a number. For example `xy + y = 1` gives
- * `y = 1/(x + 1)`, `x² + y² = 4` gives `y = ±√(−x² + 4)` and `x³ + y³ = 1`
- * gives `y = ∛(−x³ + 1)`. `(x + y)³ = 8`
- * gives `y = −x + 2`. An odd power gives its one real root.
+ * Solves an equation for one variable. For example, solving `2x = 3` for `x`
+ * gives `x = 3/2`, and solving `F = ma` for `a` gives `a = F/m`.
  *
- * An equation that already has the variable alone on one side, such as
- * `y = 2x + 1`, gives back its other side as written. A `±` on that side is
- * split into its two values.
+ * It treats every other letter as a number it doesn't know, so it can rearrange
+ * formulas as well as find values. It can solve:
+ *
+ * - linear equations, such as `xy + y = 1` for `y`, which gives `y = 1/(x + 1)`
+ * - quadratic equations, with the quadratic formula where it's needed
+ * - equations with a single higher power, such as `x³ + y³ = 1` for `y`, which
+ *   gives `y = ∛(−x³ + 1)`, or a power of a sum, such as `(x + y)³ = 8`
+ *
+ * For anything else, the result has a `problem` that says why. It can't solve
+ * inequalities, equations such as `sin x = 0`, or `x³ = x`. {@link solveSet}
+ * can, and gives you all the solutions as a set.
+ *
+ * Some answers are only right under a condition, and the result lists those in
+ * `where`. For example, `xy = 1` gives `y = 1/x` where `x ≠ 0`, and `y² = x`
+ * gives `y = ±√x` where `x ≥ 0`.
  *
  * Solutions aren't checked to be real numbers, so `x² + 1 = 0` gives
- * `x = ±√(−1)`. The conditions under which they're right come back in
- * `where`: `xy = 1` gives `y = 1/x` where `x ≠ 0`, and `y² = x` gives
- * `y = ±√x` where `x ≥ 0`.
+ * `x = ±√(−1)`. To find out, pass each one to {@link evaluateExact}, which
+ * returns `undefined` if it isn't real. An odd root gives only its one real
+ * value.
  *
- * @param variable - The variable to solve for, as a symbol or its name.
+ * If the variable is already alone on one side, as in `y = 2x + 1`, the other
+ * side comes back as it was written, and a `±` in it is split into two
+ * solutions.
+ *
+ * @param equation - The equation, as a struct (an object that describes what
+ *   math means). You can build one with `eq` from `@bamboo-math/structs`.
+ * @param variable - The variable to solve for, usually as its name, such as
+ *   `"x"`.
+ * @returns The solutions, or a `problem`. Check `problem` first.
  *
  * @example
  * ```ts
  * import { solveFor } from "@bamboo-math/compute";
- * import { eq, multiply } from "@bamboo-math/structs";
+ * import { eq, power } from "@bamboo-math/structs";
  *
- * const result = solveFor(eq(multiply(2, "x"), 3), "x");
- * if (!result.problem) result.solutions; // → [3/2]
+ * // x² = 4
+ * const result = solveFor(eq(power("x", 2), 4), "x");
+ * if (result.problem) {
+ *   console.log("Couldn't solve it:", result.problem.kind);
+ * } else {
+ *   result.solved; // → x = ±2
+ *   result.solutions; // → [2, −2]
+ * }
  * ```
  */
 export function solveFor(

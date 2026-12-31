@@ -41,15 +41,28 @@ function write(key: string, value: string): void {
 }
 
 /**
- * Makes a preference store that keeps its value in
- * localStorage under `key`, as JSON.
+ * Saves one of the user's preferences in the browser's `localStorage`, under a
+ * key you choose. Preferences are the settings that users change for
+ * themselves, such as how much a screen reader says.
  *
- * Stores with the same key share one value, across inputs on the page and
- * across the site's tabs, and a store's subscribers hear about changes made
- * through any of them or in another tab. A stored value that isn't valid
- * JSON reads as `undefined`. The value isn't checked against `T`. Where
- * localStorage can't be used, as in some private browsing modes, the value
- * is kept in memory and lasts only as long as the page.
+ * Inputs already save preferences this way, under keys such as
+ * `math-input:verbosity`. Use this function to choose a different key, for
+ * example so that two apps on the same site keep separate preferences. To keep
+ * a preference only until the page closes, use {@link memoryPreferenceStore}.
+ *
+ * Every store with the same key shares one value, across all the inputs on the
+ * page and all the site's open tabs. A change in one place shows up in the
+ * others. If the browser blocks `localStorage`, as some private windows do, the
+ * value is kept in memory until the page closes.
+ *
+ * @typeParam T - The type of the preference's value. It's worked out from where
+ * you pass the store.
+ * @param key - The `localStorage` key to save the value under. The value is
+ *   stored as JSON.
+ * @returns A store to pass as a preference's `store`, in the
+ *   `preferenceOptions` of {@link createInput}. Its `get` gives whatever is
+ *   saved under the key, without checking that it's a value the preference can
+ *   have, or `undefined` if it isn't valid JSON.
  *
  * @example
  * ```ts

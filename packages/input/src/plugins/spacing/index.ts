@@ -19,23 +19,27 @@ import type { BeadAnchor } from "../../view.js";
 const signs = new Set(["+", "-", "−", "±", "∓"]);
 
 /**
- * The plugin that tells the input's spacing what
- * only the parse knows.
+ * Puts the right amount of space around minus signs and function names. A minus
+ * sign needs space around it in a − b, but not in −x, and there should be a
+ * thin space in sin x. This plugin works out which is which from what the math
+ * means.
  *
- * Operators, relations and punctuation are spaced by their character alone,
- * so nothing already typed moves as the user types. Two things depend on
- * meaning, and this plugin's styler sets them from the parse:
+ * It's included in `defaults()`. If you're building your own list of plugins,
+ * also import its stylesheet, `@bamboo-math/input/dom/spacing.css`. That
+ * stylesheet spaces every other operator too, going only by the character, so
+ * that math already typed doesn't shift as the user continues.
  *
- * - A `+`, `−`, `±` or `∓` gets `data-bamboo-operator="prefix"` where it's a
- *   sign, as in `−x`, and `"infix"` where it's an operation, as in `a − b`.
- *   Where the contents don't parse, the stylesheet decides from the bead to
- *   its left: it's a sign at the start, or after an operator, relation,
- *   punctuation or opening bracket.
- * - The first bead of a function's argument written without brackets, as
- *   the `x` in `sin x`, gets `data-bamboo-argument-start`, and a thin space
- *   before it.
+ * If you're writing CSS of your own, the plugin marks these elements:
  *
- * Its stylesheet is `@bamboo-math/input/dom/spacing.css`.
+ * - Each `+`, `−`, `±` or `∓` gets `data-bamboo-operator="prefix"` where it's a
+ *   sign, as in −x, and `data-bamboo-operator="infix"` where it's an operation,
+ *   as in a − b.
+ * - The start of a function's argument written without brackets, such as the x
+ *   in sin x, gets `data-bamboo-argument-start`.
+ *
+ * Where the math is unfinished and can't be parsed, a `+` or `−` has no mark.
+ * The stylesheet then treats it as a sign when it comes first, or follows an
+ * operator, a relation such as `=`, punctuation or an opening bracket.
  */
 export const spacing = definePlugin("spacing", () => ({
   semanticStyles: ({ parsed, state }) =>

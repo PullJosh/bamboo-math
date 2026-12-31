@@ -8,15 +8,25 @@ import { definePlugin } from "../../plugin.js";
 // an app's own CSS. It draws nothing by itself, so it has no stylesheet.
 
 /**
- * The plugin that tags the beads of every variable
- * and function name with the name, as a hook for an app's own CSS.
+ * Lets your CSS style variables and functions by name, such as making every `g`
+ * green. The plugin marks each name in the input with an attribute,
+ * `data-bamboo-name`, that a stylesheet can match:
  *
- * Each name's beads get `data-bamboo-name="<name>"`, so a stylesheet can write
- * `[data-bamboo-name="g"] { color: green }`. A variable with a subscript is
- * tagged with its full name as structs keys it, such as `v_max`, and its
- * subscript gets no tag of its own. A known function is tagged with its
- * constant's name, such as `sin`. Brackets around a name aren't tagged. It
- * comes with no stylesheet, since it draws nothing by itself.
+ * ```css
+ * [data-bamboo-name="g"] {
+ *   color: green;
+ * }
+ * ```
+ *
+ * It's included in `defaults()`. It changes nothing by itself, so there's no
+ * stylesheet to import.
+ *
+ * A variable with a subscript is marked with its full name, such as `v_max`,
+ * and the subscript gets no mark of its own. Functions such as `sin` are marked
+ * with their names too. Brackets around a name aren't marked.
+ *
+ * Names are found by parsing the input's contents, so an input with no grammar
+ * has none.
  */
 export const names = definePlugin("names", () => ({
   semanticStyles: ({ parsed }) =>

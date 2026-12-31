@@ -29,114 +29,262 @@ import type { Bead, Strand } from "./strand.js";
 // joins what they write.
 
 /**
- * One item of a format's text, such as a LaTeX command, as the format's
- * `tokenize` makes them. It says which characters of the text it came from,
- * and a format adds whatever else its parselets need.
+ * A `FormatToken` is one unit of text in a format such as LaTeX. In
+ * `\frac{1}{2}`, for example, the command `\frac` is one token and each brace
+ * is another. You only need this type when you write a format of your own with
+ * {@link defineFormat}.
+ *
+ * Your format's `tokenize` function returns a list of tokens, and your parsing
+ * rules then work through that list. Each token has to say where it is in the
+ * text, so that Bamboo can report where a problem is. Add any other fields your
+ * rules need, such as the token's kind and its characters.
+ *
+ * @example
+ * ```ts
+ * import type { FormatToken } from "@bamboo-math/strands";
+ *
+ * interface MyToken extends FormatToken {
+ *   readonly kind: "command" | "character";
+ *   readonly value: string;
+ * }
+ * ```
  */
 export interface FormatToken {
-  /** Where the token starts, counted in characters of the text. */
+  /** Where the token starts, as an index into the text. */
   readonly start: number;
-  /** Where the token ends: the index after its last character. */
+  /** Where the token ends: the index just after its last character. */
   readonly end: number;
 }
 
-/** The multi-letter names a format finds in runs of letters. */
+/**
+ * `FormatNames` lists the names that are longer than one letter, such as `sin`.
+ * Typed math doesn't mark them: `sinx` could be the sine of x, or four letters
+ * multiplied together. With these lists, a text format knows which letters
+ * belong together, so LaTeX writes `\sin x`.
+ *
+ * You pass the names as an option to a {@link Format}'s `read` and `write`. If
+ * you write your own format, its functions get them as `context.names`.
+ */
 export interface FormatNames {
   /**
-   * Function names, such as `"sin"`. Pass the names of the structs
-   * `Context`'s functions (`functionsOf`).
+   * Names of functions, such as `"sin"`. For the functions your math is parsed
+   * with, use `functionsOf` from `@bamboo-math/structs` and take each one's
+   * `name`.
    */
   readonly functions: readonly string[];
   /**
-   * Multi-letter symbols, such as `"cost"`. Pass the grammar's
-   * `names.symbols`.
+   * Names of variables and other symbols that have more than one letter, such
+   * as `"cost"`. If you have a {@link Grammar}, pass its `names.symbols`.
    */
   readonly symbols: readonly string[];
 }
 
-/** Options for reading and writing with a {@link Format}. */
+/**
+ * `FormatOptions` are the options for converting typed math to text with a
+ * {@link Format}, such as LaTeX. They're the second argument of its `write`.
+ * Its `read`, which converts text to math, takes these and
+ * {@link FormatReadOptions | one more}.
+ *
+ * @example
+ * ```ts
+ * import { latex } from "@bamboo-math/latex";
+ * import { chars } from "@bamboo-math/strands";
+ *
+ * const typed = chars("sinx");
+ *
+ * latex().write(typed).result; // → "sinx"
+ * latex().write(typed, { names: { functions: ["sin"] } }).result; // → "\\sin x"
+ * ```
+ */
 export interface FormatOptions {
   /**
-   * The names to find in runs of letters. What a format does with them is up
-   * to it. Without any, every letter stands on its own.
+   * Names of more than one letter, such as `sin`, to look for in runs of
+   * letters. Each format decides how to use them. LaTeX writes them as
+   * commands, for example. If you leave them out, every letter stands on its
+   * own.
    */
   readonly names?: Partial<FormatNames>;
 }
 
-/** Options for {@link Format.read}. */
+/**
+ * `FormatReadOptions` are the options for turning text into typed math with a
+ * {@link Format}'s `read`, such as `latex().read(text, options)`.
+ */
 export interface FormatReadOptions extends FormatOptions {
   /**
-   * Whether to give beads even for text that doesn't read whole, as an editor
-   * for the text needs while it's being typed. Problems are still reported in
-   * `issues`. What's around a problem keeps its structure: something missing
-   * becomes an empty slot, and each part that can't be read becomes an
-   * {@link unread} bead that holds its text. Defaults to `false`.
+   * Whether to return as much math as possible when part of the text can't be
+   * understood. Turn it on for text that someone is still typing, such as in a
+   * LaTeX editor. Defaults to `false`, which gives no result if there's any
+   * problem.
+   *
+   * With `recover`, something missing becomes an empty slot, such as the
+   * denominator in `\frac{1}`. Each part that can't be understood becomes an
+   * {@link unread} bead that keeps its text. The rest comes out as normal.
+   * Problems are listed in `issues` either way.
    */
   readonly recover?: boolean;
 }
 
-/** What every part of a format knows. */
+/**
+ * `FormatContext` is the information that every function in a text format gets
+ * while it converts between text and typed math. You only meet it when you
+ * write your own format with {@link defineFormat}, or add notation to an
+ * existing one.
+ *
+ * You'll receive one of the types that extend it: {@link FormatTokenizeContext}
+ * in `tokenize`, {@link FormatReadContext} in parsing rules, and
+ * {@link FormatJoinContext} in `join`.
+ */
 export interface FormatContext {
-  /** The names to find in runs of letters, empty lists if none were given. */
+  /**
+   * The names of more than one letter, such as `sin`, that the caller passed to
+   * `read` or `write`. The lists are empty if there weren't any.
+   */
   readonly names: FormatNames;
 }
 
-/** What a format's parselets read as `reader.context`. */
+/**
+ * `FormatReadContext` is what a parsing rule gets as `reader.context` while a
+ * text format turns text into typed math. You need it when you write your own
+ * format, or teach one such as LaTeX to read new notation.
+ *
+ * It tells your rule which names to look for, and whether it should work around
+ * problems in the text instead of giving up.
+ */
 export interface FormatReadContext extends FormatContext {
   /**
-   * Set while the format reads text that has a problem and was asked to
-   * `recover`. A parselet that would decline can then return beads instead:
-   * an empty slot for something that's missing, or {@link FormatRecovery.unread}
-   * for text it can't read. What no parselet reads becomes unread beads
-   * anyway, but only the parselet around a problem can keep its structure.
+   * Only set when the text has a problem and the caller asked to `recover` from
+   * it. Otherwise it's `undefined`.
+   *
+   * A rule normally returns `undefined` when the text doesn't fit it. When this
+   * is set, it can return beads instead: an empty slot for something that's
+   * missing, or {@link FormatRecovery.unread | recovering.unread} for text it
+   * can't understand. That keeps the structure around the problem. For example,
+   * `\frac{1}` can still become a fraction, with an empty denominator.
+   *
+   * You don't have to handle it. Any text that no rule accepts becomes
+   * {@link unread} beads anyway, but the structure around it is lost.
    */
   readonly recovering?: FormatRecovery;
 }
 
-/** What a parselet can use while its format recovers. */
+/**
+ * `FormatRecovery` helps a parsing rule keep going when it meets text that it
+ * can't understand. You need it only when you write a text format, or add
+ * notation to one, and want half-typed text to keep its structure.
+ *
+ * Your rule finds it at `reader.context.recovering`, which is set only while
+ * the format is recovering from a problem. See {@link FormatReadContext}.
+ */
 export interface FormatRecovery {
   /**
-   * An {@link unread} bead for the text from the start of `first` to the end
-   * of `last`, or of `first` alone. The parselet must have taken those tokens.
+   * Wraps text that your rule can't understand in an {@link unread} bead, so
+   * that the text isn't lost. Your rule must already have consumed the tokens.
+   *
+   * @param first The first token of the text.
+   * @param last The last token of the text. Leave it out when there's only one.
+   * @returns A strand with the `unread` bead in it, ready to return or to put
+   *   in a slot.
    */
   unread(first: FormatToken, last?: FormatToken): Strand;
 }
 
 /**
- * Where a word can be found in a run of letters: `"alone"` if the whole run
- * has to be the word, as `pi` must be so that `spin` stays four letters, or
- * `"anywhere"` if it can have other letters beside it, as `sin` in `xsin`.
+ * A `FormatWordPlace` says where a text format should recognize a word made of
+ * ordinary letters. You need it when you add a word to a format such as plain
+ * text, in the `words` of a {@link FormatPieceContents | format piece}.
+ *
+ * The trouble with words is that they can look like variables multiplied
+ * together. There are two choices:
+ *
+ * - `"alone"` recognizes the word only when there are no other letters beside
+ *   it. With `pi` set to this, `pi` is π, but `spin` stays four separate
+ *   letters.
+ * - `"anywhere"` recognizes it inside a longer run of letters too. With `sin`
+ *   set to this, `xsin` is x followed by `sin`.
  */
 export type FormatWordPlace = "alone" | "anywhere";
 
-/** What a format's `tokenize` knows besides the text. */
+/**
+ * `FormatTokenizeContext` is the second argument of a text format's `tokenize`
+ * function, which splits text into tokens. You only need it when you write a
+ * format of your own with {@link defineFormat}.
+ *
+ * It says which words to keep together as one token, instead of splitting them
+ * into letters.
+ */
 export interface FormatTokenizeContext extends FormatContext {
-  /** The words of all the format's pieces, a later piece's winning. */
+  /**
+   * The words that the format's pieces asked for in their `words`, such as
+   * `sqrt`, each with where to recognize it. If two pieces list the same word,
+   * the later piece's setting is used.
+   */
   readonly words: ReadonlyMap<string, FormatWordPlace>;
 }
 
-/** What a format's `join` knows about the strand it's joining. */
+/**
+ * `FormatJoinContext` is the second argument of a text format's `join`
+ * function, which combines the text of neighboring items into one piece. You
+ * only need it when you write a format of your own with {@link defineFormat}.
+ *
+ * It tells `join` about the strand it's working on. A strand is one run of
+ * typed math, such as the whole contents or a fraction's numerator.
+ *
+ * @typeParam SlotOptions The type of what a writer can pass along about a slot
+ *   it writes. See {@link defineFormat}.
+ */
 export interface FormatJoinContext<
   SlotOptions = unknown,
 > extends FormatContext {
   /**
-   * What the writer of the bead around this strand passed for its slot, or
-   * `undefined` if it passed nothing or this is the root strand.
+   * What the writer of the surrounding bead passed as the second argument of
+   * `write` for this slot. For example, a writer could pass `{ grouped: true }`
+   * to say that it puts its own brackets around the slot. It's `undefined` if
+   * the writer passed nothing, or if this is the outermost strand.
    */
   readonly slot: SlotOptions | undefined;
 }
 
-/** A bead with what its writer wrote for it, as a format's `join` gets it. */
+/**
+ * A `WrittenBead` pairs a bead, which is one item of typed math, with what a
+ * text format wrote for it. The format's `join` function receives a list of
+ * these and combines them. You only need it when you write a format of your own
+ * with {@link defineFormat}.
+ *
+ * @typeParam Written What the format's writers return, such as a string.
+ */
 export interface WrittenBead<Written> {
+  /**
+   * The original bead. Check it to decide what goes between neighbors, such as
+   * whether two beads are both letters.
+   */
   readonly bead: Bead;
+  /** What the bead's writer returned. */
   readonly written: Written;
 }
 
 /**
- * Writes one of a bead's slots, already joined. A slot is named by its
- * {@link SlotAddress}, or just its name when it isn't in a slot array. An
- * absent optional slot is written as an empty strand is. `options` go to the
- * format's `join`.
+ * `WriteSlot` is the type of the `write` function that a {@link FormatWriter}
+ * receives. A writer turns one kind of bead, such as a fraction, into text. It
+ * calls `write("numerator")` to get the text of the math inside.
+ *
+ * You need this when you write a text format, or teach one such as LaTeX to
+ * write a new kind of bead.
+ *
+ * - The first argument says which slot you want. Usually that's its name. For
+ *   one in a repeating group, such as the cells of a matrix, pass a
+ *   {@link SlotAddress}.
+ * - The second is optional, and is passed on to the format's `join` as
+ *   `context.slot`. What it can hold depends on the format, and many formats
+ *   don't use it.
+ *
+ * You get back the finished contents of the slot, ready to place in your own
+ * output. An optional slot that isn't there gives the same as an empty one.
+ *
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions The type of the second argument.
+ * @typeParam Address The ways a slot can be named. A writer made with
+ *   `defineWriter` accepts only the slots its bead has.
  *
  * @throws {Error} If the bead has no such slot.
  */
@@ -147,13 +295,43 @@ export type WriteSlot<
 > = (slot: Address, options?: SlotOptions) => Written;
 
 /**
- * Writes the beads of one bead type in a format. It describes only its own
- * bead: anything that depends on the beads beside it, such as parentheses
- * around it, is added by the format's `join`. A bead is written as it was
- * typed, whether or not the contents parse.
+ * A `FormatWriter` is a function that turns one kind of bead into text, such as
+ * a fraction into `\frac{1}{2}`. You write one to teach a format, such as
+ * LaTeX, about a kind of bead you made yourself, and put it in the `writers` of
+ * a {@link FormatPieceContents | format piece}.
  *
- * To have the bead's slots and properties checked, make one with the
- * format's {@link FormatFactory.defineWriter | defineWriter}.
+ * It receives the bead, and a function that writes the math inside one of the
+ * bead's slots. It returns the format's version of the bead: a string in the
+ * simplest formats, or an object if the format needs to know more.
+ *
+ * Write only the bead itself. Anything that depends on its neighbors, such as
+ * parentheses around it, is added afterward by the format. The math may be
+ * unfinished, so expect empty slots.
+ *
+ * Make a writer with the format's `defineWriter`, such as `defineLatexWriter`,
+ * to have TypeScript check the names of slots and properties. See
+ * {@link FormatFactory.defineWriter}.
+ *
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions What a writer can pass along about a slot. Many
+ *   formats don't use it.
+ *
+ * @example
+ * ```ts
+ * import { defineLatexWriter } from "@bamboo-math/latex";
+ * import { defineBeadType, row, slot } from "@bamboo-math/strands";
+ *
+ * const overline = defineBeadType({
+ *   name: "overline",
+ *   layout: row(slot("body")),
+ * });
+ *
+ * const writeOverline = defineLatexWriter(overline, (_bead, write) => [
+ *   "\\overline{",
+ *   write("body"),
+ *   "}",
+ * ]);
+ * ```
  */
 export type FormatWriter<Written, SlotOptions = unknown> = (
   bead: Bead,
@@ -161,8 +339,18 @@ export type FormatWriter<Written, SlotOptions = unknown> = (
 ) => Written;
 
 /**
- * How a bead type's slots are named to a writer made for it: by address, or
- * by name for a slot that isn't in a slot array.
+ * `WritableSlot` lists the slots of one kind of bead that a writer can ask for,
+ * so that TypeScript catches a misspelled name. A writer is a function that
+ * turns a bead into text, such as LaTeX.
+ *
+ * You won't usually write this type. You get it from `defineWriter`, where it's
+ * the type of the first argument of `write`. See {@link WriteSlot}.
+ *
+ * An ordinary slot can be given by name, such as `"numerator"`. A slot in a
+ * repeating group, such as the cells of a matrix, needs a full
+ * {@link SlotAddress}.
+ *
+ * @typeParam Layout The type of the bead type's layout.
  */
 export type WritableSlot<Layout extends LayoutNode> =
   SlotAddressOf<Layout> | NameOfSlot<SlotAddressOf<Layout>>;
@@ -174,8 +362,57 @@ type NameOfSlot<Address> = Address extends { array: string }
     : never;
 
 /**
- * What a format piece adds to its format. Every field is optional. A piece
- * with only writers can be written but not read, and the other way around.
+ * `FormatPieceContents` is what you provide to teach a text format, such as
+ * LaTeX, one kind of notation: how to read it from text, how to write it as
+ * text, or both. You return it from the function you give to the format's
+ * `definePiece`, such as `defineLatexPiece`.
+ *
+ * Every field is optional. With only `writers`, the format can write the
+ * notation but doesn't understand it in text. With only `parselets`, it's the
+ * other way around.
+ *
+ * @typeParam Token The type of the format's tokens, which are the units its
+ *   text is split into.
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions What a writer can pass along about a slot. Many
+ *   formats don't use it.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineLatexPiece,
+ *   isCommand,
+ *   latex,
+ *   defaultLatex,
+ *   parseArgument,
+ * } from "@bamboo-math/latex";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { bead, defineBeadType, row, slot } from "@bamboo-math/strands";
+ *
+ * const overline = defineBeadType({
+ *   name: "overline",
+ *   layout: row(slot("body")),
+ * });
+ *
+ * const overlineLatex = defineLatexPiece("overline", () => ({
+ *   // Turns \overline{x} into a bead.
+ *   parselets: [
+ *     defineLeafParselet({
+ *       parse(reader) {
+ *         if (!reader.consume(isCommand("overline"))) return undefined;
+ *         const body = parseArgument(reader);
+ *         return body && [bead(overline, {}, { body })];
+ *       },
+ *     }),
+ *   ],
+ *   // Turns the bead into \overline{x}.
+ *   writers: {
+ *     overline: (_bead, write) => ["\\overline{", write("body"), "}"],
+ *   },
+ * }));
+ *
+ * const format = latex([defaultLatex(), overlineLatex()]);
+ * ```
  */
 export interface FormatPieceContents<
   Token extends FormatToken,
@@ -183,32 +420,57 @@ export interface FormatPieceContents<
   SlotOptions = unknown,
 > {
   /**
-   * The piece's parselets, which read tokens into beads. Within a piece, one
-   * listed earlier is tried before one listed later. A parselet marked
-   * `fallback` is tried only after every parselet in the format that isn't.
+   * The rules that turn text into beads. Each one is called a parselet, and
+   * recognizes one pattern in the text, such as `\frac` and its two arguments.
+   * Make them with functions from `@bamboo-math/parse`, such as
+   * `defineLeafParselet`.
+   *
+   * Rules are tried in the order you list them, after those of any piece added
+   * later. Add `fallback: true` to one that should be tried only after every
+   * other rule in the format.
    */
   parselets?: readonly WithFallback<
     Parselet<Token, Strand, FormatReadContext>
   >[];
   /**
-   * Words the piece's parselets read that are made of letters, with where each
-   * can be found. They're for a format whose words look like any other
-   * letters, as `sqrt` does in plain text: its `tokenize` finds them. LaTeX has
-   * no use for them, since its commands start with a backslash.
+   * Words made of ordinary letters that your rules look for, such as `sqrt` in
+   * plain text, each with where to recognize it. The format needs the list to
+   * tell a word from a run of single letters.
+   *
+   * Leave it out for a format whose words are already marked, such as LaTeX,
+   * where commands start with a backslash.
    */
   words?: Readonly<Record<string, FormatWordPlace>>;
-  /** The piece's writers, keyed by the name of the bead type each writes. */
+  /**
+   * The functions that turn beads into text. Each key is the name of a bead
+   * type, such as `fraction`, and its function writes the beads of that type.
+   */
   writers?: Readonly<Record<string, FormatWriter<Written, SlotOptions>>>;
 }
 
 /**
- * How one construct, such as fractions, is read and written in one format.
- * Make one by calling a factory from the format's
- * {@link FormatFactory.definePiece | definePiece} or
- * {@link FormatFactory.definePreset | definePreset}. A preset's own contents
- * are empty; it brings only its `pieces`.
+ * A `FormatPiece` teaches a text format one kind of notation, such as how
+ * fractions are read and written in LaTeX. A format is built from a list of
+ * these, as in `latex([defaultLatex(), myPiece()])`. A math input also accepts
+ * them from plugins, for copying and pasting.
  *
- * With no type arguments it's a piece of any format, for lists that mix them.
+ * You don't write the object by hand. Make a new piece with the format's own
+ * function, such as `defineLatexPiece`, or with
+ * {@link FormatFactory.definePiece} for a format you created.
+ *
+ * A piece can also be a preset, such as `defaultLatex()`, which only bundles
+ * other pieces. You'd make one with `defineLatexPreset` or
+ * {@link FormatFactory.definePreset}.
+ *
+ * Without type arguments, `FormatPiece` means a piece of any format, which
+ * suits a list that mixes them.
+ *
+ * @typeParam FormatName The name of the format it's for, such as `"latex"`.
+ * @typeParam Name The piece's own name.
+ * @typeParam Token The type of the format's tokens, which are the units its
+ *   text is split into.
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions What a writer can pass along about a slot.
  */
 export interface FormatPiece<
   FormatName extends string = string,
@@ -219,11 +481,17 @@ export interface FormatPiece<
   SlotOptions = any,
   /* eslint-enable @typescript-eslint/no-explicit-any */
 > extends FormatPieceContents<Token, Written, SlotOptions> {
-  /** The piece's name, which must be unique among a format's pieces. */
+  /**
+   * The piece's name, such as `"fractions"`. Two pieces in one format can't
+   * share a name.
+   */
   readonly name: Name;
-  /** The name of the format the piece was made for. */
+  /** The name of the format that the piece is for, such as `"latex"`. */
   readonly format: FormatName;
-  /** A preset's pieces, in order. Only presets have them. */
+  /**
+   * The pieces that a preset bundles, in order. A piece that isn't a preset
+   * doesn't have this.
+   */
   readonly pieces?: readonly FormatPiece<
     FormatName,
     string,
@@ -234,9 +502,28 @@ export interface FormatPiece<
 }
 
 /**
- * A function that makes a format piece, taking at most one options object. It
- * carries the piece's `name`, so a preset can find the piece's options before
- * the piece is made.
+ * A `FormatPieceFactory` is a function that you call to get a
+ * {@link FormatPiece}, which teaches a text format one kind of notation.
+ * `fractionsLatex` is one: you put `fractionsLatex()` in a list of LaTeX
+ * pieces.
+ *
+ * You get one from a format's `definePiece` or `definePreset`, such as
+ * `defineLatexPiece`. You'd only write the type to describe a function like
+ * that in your own code.
+ *
+ * It takes at most one argument, an object with the piece's options. Its `name`
+ * is the name of the piece, which is how a preset matches options to its
+ * pieces.
+ *
+ * @typeParam FormatName The name of the format the piece is for, such as
+ *   `"latex"`.
+ * @typeParam Name The piece's name.
+ * @typeParam Options The type of the options object, or `undefined` if there
+ *   are no options.
+ * @typeParam Token The type of the format's tokens, which are the units its
+ *   text is split into.
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions What a writer can pass along about a slot.
  */
 export type FormatPieceFactory<
   FormatName extends string = string,
@@ -254,112 +541,251 @@ export type FormatPieceFactory<
 >;
 
 /**
- * What {@link Format.read} returns. Every range in it counts characters of
- * the text, with an empty `path`, so `text.slice(range.start, range.end)` is
- * the text it covers.
+ * `FormatReadResult` is what you get from turning text, such as LaTeX, into
+ * typed math with a {@link Format}'s `read`. Check `result` first: it's the
+ * math, or `undefined` if some of the text couldn't be understood. In that
+ * case, `issues` says what went wrong and where.
+ *
+ * Every `range` in here counts characters of your text, so
+ * `text.slice(range.start, range.end)` gives the part it's about.
+ *
+ * @example
+ * ```ts
+ * import { latex } from "@bamboo-math/latex";
+ *
+ * const text = "2+\\foo";
+ * const { result, issues } = latex().read(text);
+ *
+ * if (result === undefined) {
+ *   issues.map(({ range }) => text.slice(range.start, range.end)); // → ["\\foo"]
+ * }
+ * ```
  */
 export interface FormatReadResult {
   /**
-   * The beads the text reads into. If there are any issues, it's `undefined`,
-   * or what could be recovered if that was asked for.
+   * The typed math, as a {@link Strand}. If there are any issues, it's
+   * `undefined`, unless you passed `recover: true`. Then it's as much of the
+   * math as could be understood. Empty text counts as an issue.
    */
   readonly result: Strand | undefined;
-  /** Everything that kept the text from reading, in order. */
+  /**
+   * Everything that kept the text from being understood, in order. It's empty
+   * if all went well.
+   */
   readonly issues: readonly Issue[];
-  /** The pieces of the text that read when the whole didn't, in order. */
+  /**
+   * If the text as a whole couldn't be understood, these are the parts that
+   * could, in order. For most uses, `recover: true` is easier, since it puts
+   * the parts together for you.
+   */
   readonly fragments: readonly Fragment<Strand>[];
   /**
-   * Which part of the text each strand of beads came from. If the text was
-   * recovered, it's about the recovered beads.
+   * Which part of the text each piece of math came from. Use it to highlight
+   * matching parts, for example. If you passed `recover: true` and there were
+   * problems, it describes the recovered math.
    */
   readonly sourceMap: readonly SourceMapEntry<Strand>[];
 }
 
-/** Options for a {@link Format.read} that always gives a strand. */
+/**
+ * `RecoveringReadOptions` are the options for a {@link Format}'s `read` when
+ * `recover` is on, which means that you always get some math back, even if part
+ * of the text can't be understood.
+ *
+ * You don't usually need to name this type. It's how TypeScript knows that
+ * `read(text, { recover: true })` never gives an `undefined` result.
+ */
 export interface RecoveringReadOptions extends FormatReadOptions {
+  /**
+   * Always `true`, which asks for as much math as possible from text that has
+   * problems. Each part that can't be understood becomes an {@link unread}
+   * bead.
+   */
   readonly recover: true;
 }
 
-/** What {@link Format.read} returns when it's asked to recover. */
+/**
+ * `RecoveredReadResult` is what you get from a {@link Format}'s `read` when you
+ * pass `recover: true`. It's the same as {@link FormatReadResult}, except that
+ * `result` is always there, even if part of the text couldn't be understood.
+ *
+ * Check `issues` to find out whether there were any problems.
+ */
 export interface RecoveredReadResult extends FormatReadResult {
-  /** The beads the text reads into, empty for empty text. */
+  /**
+   * The typed math, as a {@link Strand}. Text that couldn't be understood is
+   * kept in {@link unread} beads. It's empty if the text was empty.
+   */
   readonly result: Strand;
 }
 
-/** A bead that a format couldn't write, as {@link Format.write} reports it. */
+/**
+ * A `FormatWriteIssue` tells you about a bead that a text format, such as
+ * LaTeX, didn't know how to write. A bead is one item of typed math, such as a
+ * fraction. You get a list of these in the `issues` of a
+ * {@link FormatWriteResult}.
+ *
+ * It usually means that the math uses a kind of bead someone added, and the
+ * format hasn't been taught about it. To fix that, add a
+ * {@link FormatPiece | format piece} that has a writer for it.
+ */
 export interface FormatWriteIssue {
   /**
-   * No piece of the format has a writer for the bead's type, or it's an
-   * {@link unread} bead from another format.
+   * Always `"unwritten"`. The format has no writer for this kind of bead, or
+   * it's an {@link unread} bead that holds text from another format.
    */
   readonly kind: "unwritten";
-  /** The name of the bead's type. */
+  /** What kind of bead it is, such as `"matrix"`. */
   readonly beadType: string;
-  /** The steps to the strand that holds the bead. */
+  /**
+   * How to get to the strand the bead is in, starting from the math you passed
+   * to `write`. Follow it with {@link strandAt}. It's empty if the bead isn't
+   * inside another one.
+   */
   readonly path: readonly PathStep[];
   /** The bead's index in that strand. */
   readonly index: number;
 }
 
-/** What {@link Format.write} returns. */
+/**
+ * `FormatWriteResult` is what you get from turning typed math into text, such
+ * as LaTeX, with a {@link Format}'s `write`. The text is in `result`, and
+ * there's always some. Check `issues` if you need to know that nothing was left
+ * out or simplified.
+ */
 export interface FormatWriteResult {
   /**
-   * The text. A bead the format couldn't write is written as its slots'
-   * contents.
+   * The text. For a kind of bead that the format doesn't know, it has only the
+   * math inside the bead. An {@link unread} bead from another format is left
+   * out.
    */
   readonly result: string;
-  /** The beads that couldn't be written. Empty when all of them were. */
+  /**
+   * The beads that the format didn't know how to write. It's empty when all of
+   * them were written.
+   */
   readonly issues: readonly FormatWriteIssue[];
 }
 
-/** Another way to spell a format's text, such as Braille ASCII for Nemeth. */
+/**
+ * A `FormatSpelling` is a second way to write out a text format, using
+ * different characters for the same thing. Nemeth braille is the main example:
+ * Bamboo writes it with Unicode braille characters, and some software needs the
+ * older Braille ASCII instead.
+ *
+ * You find it at a {@link Format}'s `otherSpelling`. If you're creating a
+ * format with {@link defineFormat}, you can provide one there. A math input
+ * that edits a format as text then offers to copy in this spelling.
+ */
 export interface FormatSpelling {
-  /** What users see it called, such as `"Braille ASCII"`. */
+  /** The name that users see, such as `"Braille ASCII"`. */
   readonly name: string;
-  /** Spells text of the format this way. The format has to read the result. */
+  /**
+   * Converts text of the format to this spelling. The format's `read` must also
+   * understand the converted text.
+   *
+   * @param text Text in the format's usual spelling.
+   */
   spell(text: string): string;
 }
 
 /**
- * A way of writing a strand as one line of text, such as LaTeX, with the
- * pieces it was made with. It turns text into beads and beads into text, and
- * never says what they mean: that's a grammar's job.
+ * A `Format` converts typed math to and from text, such as LaTeX. Use one to
+ * save math as LaTeX, to load LaTeX into a math input, or to copy math as plain
+ * text.
+ *
+ * Get one from a function such as `latex()` in `@bamboo-math/latex`,
+ * `plainText()` in `@bamboo-math/plain-text`, or `nemeth()` in
+ * `@bamboo-math/nemeth` for braille. To support another language, create your
+ * own with {@link defineFormat}.
+ *
+ * A format works with a {@link Strand}, which is math as it was typed. It
+ * doesn't work out what the math means. To go from LaTeX to something you can
+ * calculate with, pass the result of `read` to {@link parseStructs}.
+ *
+ * @example
+ * ```ts
+ * import { latex } from "@bamboo-math/latex";
+ *
+ * const format = latex();
+ *
+ * const { result } = format.read("\\frac{1}{2}+x");
+ * if (result) {
+ *   format.write(result).result; // → "\\frac{1}{2}+x"
+ * }
+ * ```
  */
 export interface Format {
   /** The format's name, such as `"latex"`. */
   readonly name: string;
-  /** The names of the bead types the format has writers for. */
+  /**
+   * The names of the kinds of bead that the format can write, such as
+   * `"fraction"`.
+   */
   readonly beadTypes: readonly string[];
   /**
-   * The text spelled the way the format writes it, as Nemeth's Braille ASCII
-   * is as Unicode braille. It reads the same, and every character keeps its
-   * place, so an editor can respell text while it's being typed. Most formats
-   * have one spelling, and return the text as it is.
+   * Converts text to the format's usual characters, for a format that accepts
+   * more than one set. Nemeth, for example, turns Braille ASCII into Unicode
+   * braille. Most formats have only one way to spell things, and return the
+   * text unchanged.
+   *
+   * The meaning stays the same, and so does the position of every character.
+   * That makes it safe to use on text while someone is typing it, without
+   * moving the cursor.
+   *
+   * @param text Text in any spelling that the format accepts.
    */
   respell(text: string): string;
   /**
-   * Another spelling the text can be copied in, for software that can't read
-   * the usual one. Most formats have none.
+   * A second spelling that you can offer when copying, for software that can't
+   * handle the usual one. Most formats don't have this.
    */
   readonly otherSpelling?: FormatSpelling;
   /**
-   * Reads text into beads. It doesn't throw because of what's in the text:
-   * anything that doesn't read is reported in `issues`. With `recover`, there's
-   * always a result.
+   * Turns text into typed math. If part of the text can't be understood, it
+   * doesn't throw. The result is `undefined` instead, and `issues` says what
+   * went wrong.
+   *
+   * Pass `recover: true` to always get a result, with anything that couldn't be
+   * understood kept as text inside it.
+   *
+   * @param text The text, such as `"\\frac{1}{2}"` for LaTeX.
+   * @param options Settings for reading, such as names like `sin` to look for,
+   *   and whether to recover from problems.
    */
   read(text: string, options: RecoveringReadOptions): RecoveredReadResult;
+  /**
+   * Without `recover: true`, the result is `undefined` when part of the text
+   * can't be understood.
+   *
+   * @param text The text to turn into math.
+   * @param options Settings for reading, such as names like `sin` to look for.
+   */
   read(text: string, options?: FormatReadOptions): FormatReadResult;
   /**
-   * Writes beads as text. A bead no piece has a writer for is written as its
-   * slots' contents and reported in `issues`. An {@link unread} bead is
-   * written back exactly by its own format, and left out by any other.
+   * Turns typed math into text. It always gives you some text, and lists any
+   * bead it didn't know how to write in `issues`. For those, the text has only
+   * the math inside the bead.
+   *
+   * An {@link unread} bead, which holds text that couldn't be understood
+   * earlier, is written back exactly by the format it came from. Other formats
+   * leave it out and list it in `issues`.
+   *
+   * @param strand The math to write. It can be unfinished.
+   * @param options Names of more than one letter, such as `sin`, to look for in
+   *   the math.
    */
   write(strand: Strand, options?: FormatOptions): FormatWriteResult;
   /**
-   * The format with more pieces, which win over the ones it has. Pieces made
-   * for other formats are ignored, so a mixed list, such as every piece an
-   * app's plugins bring, can be given to each format. A piece takes the place
-   * of an earlier one with the same name.
+   * Makes a new format that understands more notation. The original doesn't
+   * change.
+   *
+   * New pieces win over the ones already there, and one with the same name as
+   * an existing piece replaces it. Pieces for other formats are ignored, so you
+   * can give the same mixed list to several formats.
+   *
+   * @param pieces The pieces to add, each of which teaches a format one kind of
+   *   notation. See {@link FormatPiece}.
    */
   with(pieces: readonly FormatPiece[]): Format;
 }
@@ -371,48 +797,70 @@ export interface FormatDefinition<
   SlotOptions = unknown,
 > {
   /**
-   * Splits text into the tokens the parselets read. Text it leaves out, such
-   * as whitespace, is in no range that {@link Format.read} returns, except in
-   * the middle of one.
+   * Splits text into tokens, which are the units your parsing rules work with,
+   * such as a LaTeX command. You can leave out text that doesn't matter, such
+   * as whitespace. Ranges in the result then don't start or end on it.
    */
   tokenize(text: string, context: FormatTokenizeContext): readonly Token[];
   /**
-   * Joins the written beads of one strand, in order. Everything that depends
-   * on what's beside a bead belongs here, such as parentheses that keep it
-   * apart from its neighbors, or a run of letters that spell a name. The
-   * strand can be empty.
+   * Combines what the writers returned for the beads of one strand, in order.
+   * This is where to handle anything that depends on a bead's neighbors, such
+   * as parentheses that keep it apart from them, or letters that together spell
+   * `sin`. The list can be empty.
    */
   join(
     beads: readonly WrittenBead<Written>[],
     context: FormatJoinContext<SlotOptions>,
   ): Written;
   /**
-   * Writes a bead no piece has a writer for, from its slots' contents in the
-   * order the bead holds them. Keep them together, such as in parentheses, if
-   * what's beside the bead could otherwise change what they mean.
+   * Writes a bead that no piece has a writer for. It receives what's in each of
+   * the bead's slots, already written. Keep the parts together, such as in
+   * parentheses, if neighbors could otherwise change what they mean.
    */
   contents(slots: readonly Written[], bead: Bead): Written;
   /**
-   * Writes the text of an {@link unread} bead of this format, exactly as it
-   * is: what a writer would return for it.
+   * Writes text that the format couldn't understand when it read it, from an
+   * {@link unread} bead. Return the text exactly as it is, in the form that
+   * your writers use.
    */
   unread(text: string): Written;
-  /** The finished text of what `join` returned for the root strand. */
+  /** Turns the final result of `join` into a string. */
   text(written: Written): string;
   /**
-   * Spells text the way the format writes it, for a format that reads more
-   * than one spelling. The result has to read the same as the text and be as
-   * long, with every character in its place.
+   * Converts text to the format's usual characters, for a format that accepts
+   * more than one set. The result must mean the same and be just as long, with
+   * every character in its place. Leave it out if there's only one way to spell
+   * things.
    */
   respell?(text: string): string;
-  /** Another spelling users can copy the text in, if the format has one. */
+  /**
+   * A second spelling that users can copy the text in, if the format has one,
+   * such as Braille ASCII for Nemeth braille.
+   */
   otherSpelling?: FormatSpelling;
 }
 
 /**
- * A flat format, as {@link defineFormat} returns it. Call it with a list of
- * pieces to get a {@link Format} that reads and writes. Its `define…`
- * functions make the format's pieces, and can be exported on their own.
+ * A `FormatFactory` is what you get from {@link defineFormat} when you create
+ * your own text format. It's a function: call it with a list of pieces to get a
+ * {@link Format}, which converts typed math to and from text. Each piece
+ * teaches the format one kind of notation, such as fractions.
+ *
+ * The order of the list matters: when two pieces handle the same text or the
+ * same kind of bead, the later one wins. Calling it throws an error if two
+ * pieces have the same name or if one was made for another format.
+ *
+ * It also has three functions for making those pieces: `definePiece`,
+ * `definePreset` and `defineWriter`. If other people will use your format,
+ * export these too, so that they can add their own notation. `defineLatexPiece`
+ * in `@bamboo-math/latex` is one of these.
+ *
+ * @typeParam FormatName The format's name, as a literal type such as `"latex"`.
+ * @typeParam Token The type of the format's tokens, which are the units its
+ *   text is split into.
+ * @typeParam Written What the format's writers return, such as a string.
+ * @typeParam SlotOptions What a writer can pass along about a slot. See
+ *   {@link defineFormat}.
  */
 export interface FormatFactory<
   FormatName extends string,
@@ -421,12 +869,14 @@ export interface FormatFactory<
   SlotOptions = unknown,
 > {
   /**
-   * Makes a format from its pieces. Presets are expanded into theirs. A later
-   * piece's parselets are tried before an earlier one's, and its writers are
-   * used instead of an earlier one's for the same bead type.
+   * Makes a {@link Format} from a list of pieces. The order matters: when two
+   * pieces handle the same text or the same kind of bead, the later one wins. A
+   * preset counts as the pieces it bundles.
    *
-   * @throws {Error} If two pieces, presets included, have the same name, or a
-   *   piece was made for another format.
+   * @param pieces The notation that the format should understand.
+   *
+   * @throws {Error} If two pieces have the same name, including presets and the
+   *   pieces inside them, or if a piece was made for another format.
    */
   (
     pieces: readonly FormatPiece<
@@ -440,8 +890,15 @@ export interface FormatFactory<
   /** The format's name. */
   readonly name: FormatName;
   /**
-   * Defines a piece of this format and returns its factory. Call the factory
-   * to make the piece, even when it takes no options.
+   * Creates a piece, which teaches the format one kind of notation. You get
+   * back a function, and call it to get the piece itself, even when there are
+   * no options: `format([fractions()])`.
+   *
+   * @param name A name for the piece, such as `"fractions"`. It must differ
+   *   from the names of the other pieces in a format.
+   * @param makeFn A function that returns what the piece adds: its parsing
+   *   rules, its writers, or both. It receives the options that the piece was
+   *   called with, or `undefined`.
    */
   readonly definePiece: <
     const Name extends string,
@@ -460,10 +917,19 @@ export interface FormatFactory<
     SlotOptions
   >;
   /**
-   * Defines a piece made of other pieces, in the order `factories` lists
-   * them. Its options have one key per piece: `false` leaves that piece out,
-   * and an object is passed to the piece's factory. `defaults` are used for
-   * each piece the options don't mention.
+   * Creates a preset, which bundles several pieces so that people can add them
+   * all at once. You get back a function whose options have one key for each
+   * piece. `false` leaves that piece out, `true` includes it, and an object is
+   * passed to the piece as its options.
+   *
+   * @param name A name for the preset. It must differ from the names of the
+   *   other pieces in a format.
+   * @param factories The functions that make the pieces, in order. List them
+   *   without calling them: `[fractions, roots]`. Later pieces win over earlier
+   *   ones.
+   * @param defaults Options to use for the pieces that the caller doesn't
+   *   mention, such as `{ roots: false }` to leave one out unless it's asked
+   *   for.
    */
   readonly definePreset: <
     const Name extends string,
@@ -489,9 +955,15 @@ export interface FormatFactory<
     SlotOptions
   >;
   /**
-   * Defines a writer for the beads of `type`, with the bead and the slots it
-   * writes checked against the bead type, so a misspelled slot is a type
-   * error.
+   * Creates a writer, which is a function that turns one kind of bead into
+   * text. It returns the function you give it. The benefit is type checking:
+   * TypeScript knows the bead's properties and slots, so a misspelled slot is
+   * an error.
+   *
+   * @param type The kind of bead that the writer is for, such as
+   *   {@link fraction}.
+   * @param writer The function. It receives the bead, and a `write` function
+   *   that gives you the text of one of its slots. See {@link FormatWriter}.
    */
   readonly defineWriter: <T extends BeadType>(
     type: T,
@@ -503,15 +975,59 @@ export interface FormatFactory<
 }
 
 /**
- * Defines a flat format: a way of writing beads as one line of text and
- * reading them back. The built-in formats are made with it, and so is one of
- * your own, such as Typst.
+ * Creates a new text format, so that typed math can be converted to and from a
+ * language that Bamboo doesn't support, such as Typst. LaTeX, plain text, and
+ * Nemeth and UEB braille are already available in their own packages. To add
+ * notation to one of those, use its own function instead, such as
+ * `defineLatexPiece`.
  *
- * A format is made of pieces, each with the parselets and writers for one
- * construct. `definition` holds what the pieces share. `Written` is what
- * writers return and `join` joins. It can be a string, or hold more, such as
- * whether the text needs parentheses beside something else. `SlotOptions` is
- * what a writer can tell `join` about one of its slots.
+ * A format has two parts. The `definition` you pass here has what all its
+ * notation shares. You then use the result to define pieces, each of which
+ * teaches the format one kind of notation, such as fractions. Call the result
+ * with a list of pieces to get a {@link Format} with `read` and `write`.
+ *
+ * When the format turns text into math:
+ *
+ * 1. Your `tokenize` function splits the text into tokens, such as commands and
+ *    characters. It can skip text that doesn't matter, such as spaces. See
+ *    {@link FormatToken} and {@link FormatTokenizeContext}.
+ * 2. The parsing rules in your pieces, called parselets, turn the tokens into
+ *    beads. Beads are the items that typed math is made of.
+ *
+ * When it turns math into text:
+ *
+ * 1. The writers in your pieces each turn one kind of bead into text.
+ * 2. Your `join` function combines the text of beads that sit side by side, and
+ *    adds anything that depends on neighbors, such as parentheses. It receives
+ *    a list of {@link WrittenBead}s and a {@link FormatJoinContext}.
+ * 3. Your `text` function turns the final result into a string.
+ *
+ * Two more functions cover the exceptions. `contents` writes a bead that no
+ * piece has a writer for. It receives the contents of the bead's slots, already
+ * written, and should keep them together, such as in parentheses. `unread`
+ * writes back text that the format couldn't understand earlier, exactly as it
+ * was.
+ *
+ * Writers can return plain strings, as in the example. If `join` needs to know
+ * more, such as whether a piece of text needs parentheses, they can return
+ * objects instead, and `text` gets the string out at the end.
+ *
+ * @param name A name for the format, such as `"typst"`.
+ * @param definition The functions that all the format's notation shares:
+ *   `tokenize`, `join`, `contents`, `unread` and `text`. A format with more
+ *   than one set of characters, as braille has, can also give `respell` and
+ *   `otherSpelling`, which do what they do on a {@link Format}.
+ * @returns A function that makes the format from a list of pieces. It also has
+ *   `definePiece`, `definePreset` and `defineWriter`, for making the pieces.
+ *
+ * @typeParam FormatName The format's name, as a literal type.
+ * @typeParam Token What `tokenize` returns a list of: your own type of token,
+ *   with at least a `start` and an `end`.
+ * @typeParam Written What your writers return and `join` combines: a string, or
+ *   an object that holds more.
+ * @typeParam SlotOptions What a writer can tell `join` about a slot it writes,
+ *   as the second argument of `write`. `join` receives it as `context.slot`.
+ *   Leave it out if you don't need it.
  *
  * @example
  * ```ts

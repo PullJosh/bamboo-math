@@ -10,10 +10,9 @@ import {
 } from "./layout.js";
 
 /**
- * A [Standard Schema](https://standardschema.dev)
- * for a bead type's properties, such as a Zod object schema. Its output must
- * be a JSON-serializable object, because beads are stored and sent as plain
- * data.
+ * A [Standard Schema](https://standardschema.dev) that describes a kind of
+ * bead's properties, such as a Zod object schema. Its output must be an object
+ * that can be written as JSON, because beads are stored and sent as plain data.
  */
 export type PropertiesSchema = StandardSchemaV1<
   unknown,
@@ -21,8 +20,19 @@ export type PropertiesSchema = StandardSchemaV1<
 >;
 
 /**
- * The definition of a kind of bead: its name, the
- * properties its beads carry and the slots they contain. Make one with {@link defineBeadType}.
+ * A `BeadType` describes one kind of bead. A bead is an item in typed math: a
+ * character, or a structure such as a fraction. Its type says what the bead is
+ * called, what details it carries, and which places inside it hold more math.
+ *
+ * Bamboo has bead types for common notation, such as {@link char},
+ * {@link fraction} and {@link matrix}. To add notation of your own, make a new
+ * one with {@link defineBeadType}.
+ *
+ * @typeParam Name The bead type's name, as a literal type such as `"fraction"`.
+ * @typeParam Properties The type of the schema for the beads' properties, or
+ *   `undefined` when they have none.
+ * @typeParam Layout The type of the bead type's layout, which carries the names
+ *   of its slots.
  */
 export interface BeadType<
   Name extends string = string,
@@ -31,19 +41,21 @@ export interface BeadType<
   Layout extends LayoutNode = LayoutNode,
 > {
   /**
-   * The name every bead of this type carries as its
-   * `type`. It must be unique among the bead types an input or a grammar
-   * knows.
+   * The name of this kind of bead, such as `"fraction"`. Every bead of the type
+   * carries it as its `type`. It must be unique among the bead types you use
+   * together in an input or a grammar.
    */
   name: Name;
   /**
-   * The schema for the beads' properties, or
+   * The schema for the beads' properties, such as a character's `value`, or
    * `undefined` when they have none.
    */
   properties: Properties;
   /**
-   * How the beads' slots and slot arrays are
-   * arranged and read. A bead type with no slots has an empty {@link row}.
+   * Which slots the beads have, meaning places that hold more math, and how
+   * those are arranged. A fraction's layout is a column with the numerator
+   * above the denominator. A bead type with no slots, such as {@link char}, has
+   * an empty {@link row}.
    */
   layout: Layout;
 }
@@ -56,25 +68,51 @@ interface BeadShape {
 }
 
 /**
- * Defines a bead type from its name, properties
- * schema and layout. Without a `layout`, its beads have no
- * slots. The slot names in the layout carry through the types to
- * {@link bead} and to a format's writers, so a misspelled slot name is a
- * type error.
+ * Creates a new kind of bead, so that typed math can include notation Bamboo
+ * doesn't have, such as absolute value bars drawn as one structure.
  *
- * @throws {Error} If the layout uses a name twice, has a slot whose name
- * isn't a string, puts an {@link optional} slot directly in a slot array,
- * nests one slot array inside another, or reads a group from a side it
- * doesn't have.
+ * A bead is one item in typed math. Yours can have slots, which are places
+ * inside it where someone can type more math, and properties, which are details
+ * such as a color or a style. The result works with {@link bead}, which makes
+ * beads of the new type.
+ *
+ * This only describes the data. To make the bead appear in a math input, also
+ * give it a drawing and a spoken reading with `defineBead` from
+ * `@bamboo-math/input`. To give it a mathematical meaning, add a parsing rule
+ * with {@link defineGrammarPiece}.
+ *
+ * TypeScript remembers the slot names, so misspelling one later is a type
+ * error.
+ *
+ * @param definition What the new kind of bead is called and what it holds.
+ * @param definition.name A name for this kind of bead, such as
+ *   `"absoluteValue"`. It's stored in every bead, so changing it later breaks
+ *   saved math. It must differ from the names of the other bead types you use.
+ * @param definition.properties A [Standard Schema](https://standardschema.dev),
+ *   such as a Zod object schema, for details each bead carries besides its
+ *   slots. Leave it out if there are none.
+ * @param definition.layout The bead's slots and how they're arranged, built
+ *   with {@link slot}, {@link optional}, {@link row}, {@link col} and the other
+ *   layout functions. Leave it out for a bead with nothing inside it.
+ * @returns The bead type, to pass to {@link bead}, or to `defineBead` for
+ *   drawing.
+ *
+ * @throws {Error} If the layout can't work: it uses a name twice, has a slot
+ *   whose name isn't a string, puts an {@link optional} slot directly in a slot
+ *   array, puts one slot array inside another, or sets `readFrom` or `readBy`
+ *   to a value that doesn't fit.
  *
  * @example
  * ```ts
- * import { defineBeadType, row, slot } from "@bamboo-math/strands";
+ * import { bead, chars, defineBeadType, row, slot } from "@bamboo-math/strands";
  *
  * const absoluteValue = defineBeadType({
  *   name: "absoluteValue",
  *   layout: row(slot("body")),
  * });
+ *
+ * // |x+1|
+ * const strand = [bead(absoluteValue, {}, { body: chars("x+1") })];
  * ```
  */
 export function defineBeadType<
@@ -96,46 +134,79 @@ export function defineBeadType<
 }
 
 /**
- * The type of a bead of the given bead type. Its
- * `type` is the bead type's name, its `properties` are the schema's output,
- * and its `slots` are keyed by the layout's slot and slot array names. The
- * strands inside the slots are untyped.
+ * `BeadOf` gives you the precise TypeScript type of one kind of bead. The
+ * general {@link Bead} type knows nothing about what's inside.
+ * `BeadOf<typeof fraction>` knows that there's a `numerator` and a
+ * `denominator`, so your editor can complete the names and catch mistakes.
+ *
+ * You need it when you write a function that takes one kind of bead. The
+ * {@link bead} function already returns this type.
+ *
+ * The strands inside the slots are plain {@link Strand}s: their beads can be of
+ * any type.
+ *
+ * @typeParam T The bead type, usually written `typeof` its constant, as in
+ *   `typeof fraction`.
  *
  * @example
  * ```ts
  * import { fraction, type BeadOf } from "@bamboo-math/strands";
  *
- * type FractionBead = BeadOf<typeof fraction>;
+ * function hasEmptyPart(bead: BeadOf<typeof fraction>): boolean {
+ *   const { numerator, denominator } = bead.slots;
+ *   return numerator.length === 0 || denominator.length === 0;
+ * }
  * ```
  */
 export type BeadOf<T extends BeadShape> = {
-  /** The bead type's name. */
+  /** The bead type's name, such as `"fraction"`. */
   type: T["name"];
   /**
-   * The output type of the bead type's properties
-   * schema, or an empty object when it has none.
+   * The bead's properties, as the bead type's schema outputs them, or an empty
+   * object when it has no schema.
    */
   properties: T["properties"] extends PropertiesSchema
     ? StandardSchemaV1.InferOutput<T["properties"]>
     : Record<string, never>;
-  /** The bead's slots, keyed by the layout's names. */
+  /** The math inside the bead, keyed by the names in the bead type's layout. */
   slots: SlotsOf<T["layout"]>;
 };
 
 /**
- * Makes a bead of the given bead type. Slots left
- * out of `slots` are filled in: a required slot with an empty strand, an
- * optional slot with `null`, and a slot array with its minimum number of
- * items. The properties are not checked against the bead type's schema.
+ * Makes a bead, which is one item in a piece of typed math, such as a character
+ * or a fraction. Put beads in an array to get a {@link Strand}, which a math
+ * input can show and {@link parseStructs} can parse.
+ *
+ * For a run of plain characters, {@link chars} is shorter: `chars("12")` makes
+ * two beads.
+ *
+ * You can leave out slots, which are the places inside a bead that hold more
+ * math. A required slot starts empty, an optional one is `null`, meaning it
+ * isn't there, and a repeating group, such as the cells of a matrix, starts at
+ * its smallest allowed size.
+ *
+ * @param type The kind of bead to make, such as {@link char} or
+ *   {@link fraction}, or one of your own from {@link defineBeadType}.
+ * @param properties The bead's details, such as `{ value: "x" }` for a
+ *   character. Pass `{}` for a kind with no properties when you need to give
+ *   `slots` after it. They aren't checked against the bead type's schema when
+ *   the code runs.
+ * @param slots The math to put inside the bead, as a strand for each slot by
+ *   name. Anything you leave out is filled in.
  *
  * @example
  * ```ts
- * import { bead, char, fraction } from "@bamboo-math/strands";
+ * import { bead, char, chars, fraction } from "@bamboo-math/strands";
  *
+ * const x = bead(char, { value: "x" });
+ *
+ * // 1/2, as a fraction
  * const half = bead(fraction, {}, {
- *   numerator: [bead(char, { value: "1" })],
- *   denominator: [bead(char, { value: "2" })],
+ *   numerator: chars("1"),
+ *   denominator: chars("2"),
  * });
+ *
+ * const strand = [x, half];
  * ```
  */
 export function bead<T extends BeadType>(

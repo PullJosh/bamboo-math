@@ -16,21 +16,56 @@ export type HandledKeyPress = TransactionResult;
 
 // ADR 0019.
 /**
- * Runs a key press through the config's key
- * handlers and returns the result of the first one that takes an action.
+ * Works out what pressing a key would do in a math input, without needing an
+ * input on a page. Use it to test a plugin, or to run Bamboo's editing
+ * somewhere other than its own inputs.
  *
- * Each key handler whose keys match is tried in priority order, with its own
- * {@link Transaction}. Returns `undefined` when every key handler ignores the
- * press, which tells DOM code to let the browser handle the key. If an
- * `insert` asked for shorthands and one was completed at the caret, it's
- * replaced after the transaction ends, as a separate undo step.
+ * You don't need it to press a key in an actual input: use {@link Input.press}.
  *
- * Nothing changes the state itself: the caller applies the result.
+ * It looks through the key handlers in `config` for the first one that acts on
+ * the key, and returns what that did. Nothing else changes, so to press several
+ * keys, pass each result's `state` to the next call. If the key completes a
+ * shorthand, such as the last letter of `sqrt`, the result has the replacement
+ * too, as an undo step of its own.
  *
- * @throws If a key handler, action or shorthand throws, for example when an
- *   edit leaves a bead whose bead type isn't in the config. Nothing is
- *   applied. Also throws if the config is invalid, though a config from
- *   {@link resolvePlugins} has already been checked.
+ * @param state - The math and selection before the key press. Make one with
+ *   {@link createState}.
+ * @param press - The key and any modifiers held with it, such as
+ *   `{ key: "/" }`.
+ * @param config - The input's features and grammar. Make one with
+ *   {@link resolvePlugins}, as in the example, or use {@link Input.config}.
+ * @param context - What else affects editing: the user's device, and their
+ *   preferences. `{ platform: "other" }` is enough for most uses.
+ * @returns What the key did, with the new `state`, or `undefined` if no key
+ *   handler acted on it. In a browser, that means the browser should handle the
+ *   key itself.
+ * @throws If a key handler or shorthand throws, or leaves math that isn't
+ *   valid, such as a structure that none of the plugins has. Also if `config`
+ *   isn't valid, though one from {@link resolvePlugins} has already been
+ *   checked.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   createState,
+ *   defaults,
+ *   handleKeyPress,
+ *   resolvePlugins,
+ * } from "@bamboo-math/input";
+ * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
+ *
+ * const config = {
+ *   ...resolvePlugins([defaults()]),
+ *   grammar: resolveGrammar([defaultGrammar()]),
+ * };
+ *
+ * let state = createState([]);
+ * for (const key of ["1", "/", "2"]) {
+ *   const result = handleKeyPress(state, { key }, config, { platform: "other" });
+ *   if (result) state = result.state;
+ * }
+ * // `state.root` is now one fraction, with 1 over 2.
+ * ```
  */
 export function handleKeyPress(
   state: InputState,
@@ -53,16 +88,44 @@ export function handleKeyPress(
 }
 
 /**
- * Runs `body` in a transaction on `state`, as if the
- * user had made the edits, without a key press. This is what `input.act`
- * calls.
+ * Runs an edit on the math from a math input, without needing an input on a
+ * page. Use it to test a plugin's edits, or to change saved math on a server.
  *
- * The edits become undo steps and shorthands apply, as they would for a key
- * press. Returns `undefined` if `body` takes no action.
+ * You don't need it to edit an actual input: use {@link Input.act}, which does
+ * the same thing to that input.
  *
- * @throws If `body`, an action or a shorthand throws, including the
- *   clipboard action, which only works during a copy or cut. Nothing is
- *   applied.
+ * @param state - The math and selection to start from. Make one with
+ *   {@link createState}. It isn't changed.
+ * @param config - The input's features and grammar. Make one with
+ *   {@link resolvePlugins}, or use {@link Input.config}.
+ * @param context - What else affects editing: the user's device, and their
+ *   preferences. `{ platform: "other" }` is enough for most uses.
+ * @param body - Makes the edit, by calling methods of the {@link Transaction}
+ *   it's given, such as `tx.insert`. Everything it does is one undo step.
+ * @returns What the edit did, with the new `state`, or `undefined` if `body`
+ *   did nothing.
+ * @throws If `body` or a shorthand throws, or leaves math that isn't valid,
+ *   such as a structure that none of the plugins has. `tx.setClipboard` always
+ *   throws here, because there's no clipboard to write to.
+ *
+ * @example
+ * ```ts
+ * import { act, createState, defaults, resolvePlugins } from "@bamboo-math/input";
+ * import { chars } from "@bamboo-math/strands";
+ *
+ * const config = resolvePlugins([defaults()]);
+ *
+ * const result = act(
+ *   createState(chars("x")),
+ *   config,
+ *   { platform: "other" },
+ *   (tx) => {
+ *     tx.move("End");
+ *     tx.insert(chars("+1"));
+ *   },
+ * );
+ * console.log(result?.state.root); // the math x+1
+ * ```
  */
 export function act(
   state: InputState,

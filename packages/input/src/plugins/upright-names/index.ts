@@ -13,12 +13,16 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // sets `upright` on what should be upright because of what it means, and
 // base.css draws it, as it draws any other styler's `upright`.
 
-/** Options for the {@link uprightNames} plugin. */
+/**
+ * Changes which letters the {@link uprightNames} plugin makes upright. Pass
+ * these options to it directly, or through the defaults, as in
+ * `defaults({ uprightNames: { … } })`.
+ */
 export interface UprightNamesOptions {
   /**
-   * Whether the constants `e` and `i` are upright,
-   * as ISO 80000-2 writes them. With `false` they stay italic, as US
-   * textbooks write them.
+   * Whether the constants `e` and `i` are drawn upright. The ISO 80000-2
+   * standard for math notation draws them upright. US textbooks usually draw
+   * them italic, as this plugin does by default.
    *
    * @defaultValue `false`
    */
@@ -26,21 +30,32 @@ export interface UprightNamesOptions {
 }
 
 /**
- * The plugin that sets letters upright where their
- * meaning calls for it, by tagging their beads with `data-bamboo-upright`.
+ * Draws function names such as `sin` in upright letters, as printed math does.
+ * Without this plugin, every Latin letter is drawn italic, like a variable.
+ * It's included in `defaults()`.
  *
- * It tags known functions such as `sin` and `log`, functions the structs
- * context declares with names longer than one letter, such as `lcm`,
- * constants such as `π`, and the `d`s of a derivative such as `dy/dx`. It
- * tags a variable's subscript, as in `v_max`, unless the structs context
- * declares the variable as indexed, as `x_i` might be. `e` and `i` stay
- * italic unless `uprightLetterConstants` is on. Any other letter stays
- * italic, including a variable written with several letters, such as
- * `cost`.
+ * These are upright:
  *
- * Since it reads the parsed contents, a letter's style can change as the user
- * types and the parse changes. The upright style itself is drawn by the base
- * stylesheet.
+ * - Known functions, such as `sin` and `log`.
+ * - Functions you've declared in the input's `structsContext`, if their names
+ *   have more than one letter, such as `lcm`.
+ * - Constants, such as π. `e` and `i` stay italic unless you turn on
+ *   `uprightLetterConstants`.
+ * - The `d`s of a derivative, as in dy/dx.
+ * - A variable's subscript, as in v_max. The exception is a variable declared
+ *   in `structsContext` as indexed, such as the x of x_i, whose subscript is a
+ *   value and not part of its name.
+ *
+ * Every other letter stays italic, even in a variable whose name has several
+ * letters, such as `cost`.
+ *
+ * The plugin goes by what the math means, so a letter can change style as the
+ * user types: `s` and `i` are italic until an `n` completes `sin`. An input
+ * with no grammar has no meaning to go by, and nothing in it is made upright.
+ *
+ * To style the same letters yourself, use the attribute the plugin puts on
+ * them, `data-bamboo-upright`. The base stylesheet, which `defaults.css`
+ * includes, is what draws them upright.
  */
 export const uprightNames = definePlugin(
   "uprightNames",

@@ -49,25 +49,35 @@ interface WrittenNumber {
 }
 
 /**
- * The plugin that lets the user drag any number
- * written in digits, such as `3`, `0.25` or `−1.5`, left or right to change
- * its value.
+ * Lets people change a number by dragging it left or right, as many design
+ * tools do. It's a quick way to explore how a graph or a result changes with a
+ * value.
  *
- * Every 4 pixels of movement changes the number by one in its last written
- * place, so 3.14 steps by 0.01; with Shift held, steps are ten times smaller
- * and the number gains a decimal place. The pointer is hidden while dragging,
- * the new value is announced, and Escape cancels the drag. A click without
- * moving places the caret as usual, so the number can still be typed over. A
- * number that changes sign keeps the expression around it valid, so dragging
- * the 3 in `2−3` below zero gives `2+1`.
+ * It isn't part of `defaults()`. Add it to your list of plugins, and import its
+ * stylesheet, `@bamboo-math/input/dom/scrubbable-decimals.css`, beside
+ * `defaults.css`. The input also needs a grammar, which it has unless you set
+ * `grammar` to `null`.
  *
- * Each number in a fraction is dragged on its own, as is the whole part of a
- * mixed number such as 3½. So that it stays a mixed number, its parts take
- * only whole steps, its numerator stops at 0 and its denominator at 1.
+ * Every 4 pixels changes the number by one in its last decimal place, so 3 goes
+ * to 4 and 3.14 goes to 3.15. Holding Shift makes the steps ten times smaller,
+ * and adds a decimal place. The pointer is hidden during the drag, screen
+ * readers hear the new value, and Escape cancels. A click without dragging
+ * places the caret as usual.
  *
- * Numbers are found in the parsed contents, so nothing is draggable without a
- * grammar. It isn't in {@link defaults}. Its styles are in
- * `@bamboo-math/input/dom/scrubbable-decimals.css`.
+ * When a number changes sign, the math around it is adjusted to stay valid.
+ * Dragging the 3 in 2−3 below zero gives 2+1.
+ *
+ * The numerator and denominator of a fraction are dragged separately, and so is
+ * the whole part of a mixed number such as 3½. The parts of a mixed number only
+ * take whole steps, the numerator stops at 0, and the denominator stops at 1,
+ * so that it stays a mixed number.
+ *
+ * @example
+ * ```ts
+ * import { defaults, scrubbableDecimals } from "@bamboo-math/input";
+ *
+ * const plugins = [defaults(), scrubbableDecimals()];
+ * ```
  */
 export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
   return {

@@ -85,12 +85,25 @@ export const backspaceRemovesStroke = defineKeyHandler({
 });
 
 /**
- * The plugin that brings the symbol shorthands:
- * `inf` for ∞, `<=` for ≤, and so on, and {@link backspaceRemovesStroke},
- * so Backspace after ≤, ≥, ≠ or → leaves <, >, = or −.
+ * Lets people type common math symbols, such as ≤ and →, with ordinary keys.
  *
- * It only changes what's typed. What ∞ or ≤ means comes from the grammar. It
- * needs the `typing` plugin.
+ * | Typed | Becomes |
+ * | ----- | ------- |
+ * | `<=`  | ≤       |
+ * | `>=`  | ≥       |
+ * | `!=`  | ≠       |
+ * | `->`  | →       |
+ * | `inf` | ∞       |
+ *
+ * Backspace just after one of the first four takes it apart instead of deleting
+ * it, so ≤ goes back to <, and → to −. Pressing Backspace again deletes what's
+ * left. This also works for ≢, ∉, ⊆, ⊇ and ⊄, which become ≡, ∈, ⊂, ⊃ and ⊂.
+ *
+ * `defaults()` includes this plugin. In your own list of plugins, it needs
+ * {@link typing} beside it.
+ *
+ * The plugin only puts the symbols in the input. What they mean when the math
+ * is parsed is up to the input's grammar.
  */
 export const symbols = definePlugin("symbols", () => ({
   shorthands: symbolShorthands,

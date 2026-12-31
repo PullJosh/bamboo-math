@@ -29,8 +29,19 @@ const scriptParselet: UebParselet = defineLeafParselet({
 });
 
 /**
- * Subscripts and superscripts, written `x5n9#b`. One that's more than an item,
- * such as a number or one letter, has grouping indicators: `x9<n"6#a>`.
+ * Converts superscripts and subscripts, such as x² and xₙ, to and from Unified
+ * English Braille (UEB). It's one of the pieces that make up
+ * {@link defaultUeb}, which {@link ueb} uses by default, so you only need it if
+ * you're choosing the pieces yourself, as in
+ * `ueb([symbolsUeb(), scriptsUeb()])`.
+ *
+ * The braille for x² is `⠭⠔⠼⠃`. That's `x9#b` in Braille ASCII, which spells
+ * each braille cell as a keyboard character. `9` starts a superscript, `5`
+ * starts a subscript, and `#b` is the number 2, so xₙ² is `x5n9#b`.
+ *
+ * A script applies to one thing, such as a whole number, a letter or a
+ * fraction. Anything longer goes between `<` and `>`, so x to the power of n +
+ * 1 is `x9<n"6#a>`. Without them, `x9n"6#a` is xⁿ + 1.
  */
 export const scriptsUeb = defineUebPiece("scripts", () => ({
   parselets: [scriptParselet],

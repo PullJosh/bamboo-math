@@ -30,49 +30,56 @@ import type { Scope } from "./scope.js";
 // finds where a graph can start, stop, or break.
 
 /**
- * Lists the conditions an expression puts on
- * `variable` to have a real value, such as `x ≠ 0` from `1/x` or `x ≥ 0`
- * from `√x`. Each is a relation, in the order the parts are met, inner parts
- * first. Definitions and functions given in `scope` are followed.
+ * Lists the conditions a variable must meet for an expression to have a real
+ * value. For example, `1/x` needs `x ≠ 0`, and `√x` needs `x ≥ 0`.
  *
- * The conditions come from:
+ * Use it to tell someone which values aren't allowed, or to find where a graph
+ * might break. To get the allowed values as a single set, such as `(0, ∞)`, use
+ * {@link domain}.
  *
- * - a denominator, or the base of a negative power, which can't be `0`;
- * - an even root's radicand, or the base of a power such as `½`, which can't
- *   be negative, nor `0` when the power or index is negative or contains
- *   `variable`;
- * - a root's index that contains `variable`, which can't be `0`;
- * - a logarithm, whose argument must be positive and whose base must be
- *   positive and not `1`;
- * - `tan` and `sec`, under which the cosine can't be `0`, and `cot` and
- *   `csc`, under which the sine can't;
- * - `arcsin` and `arccos`, whose argument must be from `−1` to `1`;
- * - a derivative, where both what's differentiated and the result need
- *   values.
+ * The conditions are read from the expression as it's written. Nothing is
+ * simplified or solved, so `x²/x` needs `x ≠ 0`, and `1/x²` gives `x² ≠ 0`.
+ * Conditions that don't involve the variable are left out. They're listed in
+ * the order they're found, with inner parts first.
  *
- * A sum or a product over an index has the conditions of each of its terms,
- * when its bounds are whole numbers and it has at most 100 of them. A longer
- * one, or one with `variable` in its bounds, has none listed. A geometric sum
- * to `∞` has its first term's conditions, and its ratio must be between `−1`
- * and `1`: `∑_{n=0}^∞ xⁿ` gives `−1 < x < 1`.
+ * Conditions come from:
  *
- * A piecewise function has none listed, since what its values need only
- * matters where their conditions hold. {@link domain} takes them into account.
+ * - fractions and negative powers, where the bottom or the base can't be `0`
+ * - square roots and other even roots, and powers such as `½`, where what's
+ *   inside can't be negative. It also can't be `0` if the power is negative
+ * - logarithms, which need a positive input, and a base that's positive and not
+ *   `1`
+ * - `tan`, `sec`, `cot` and `csc`, which have gaps where a cosine or sine is
+ *   `0`
+ * - `arcsin` and `arccos`, which need an input from `−1` to `1`
+ * - powers and roots with the variable in the exponent or index, which need a
+ *   positive base. An index also can't be `0`
+ * - derivatives, where the original and its derivative both need a value
  *
- * The domain is read from the expression as written, so `x²/x` has the
- * restriction `x ≠ 0` even though it simplifies to `x`. Conditions that
- * don't contain `variable` are left out, and nothing is simplified: `1/x²`
- * gives `x² ≠ 0`. The conditions match where {@link compileFloat} gives
- * `NaN`, so solving each one as an equation finds where a graph of the
- * expression may break.
+ * Two kinds of expression need care:
  *
+ * - **Piecewise functions** give no conditions here, since each case only
+ *   matters where it applies. `domain` does handle them.
+ * - **Sums and products over a range** have the conditions of all their terms
+ *   if there are at most 100 and the bounds are whole numbers. A longer one, or
+ *   one with the variable in its bounds, gives none. An endless geometric sum
+ *   needs its ratio to be between `−1` and `1`, so `∑_{n=0}^∞ xⁿ` gives
+ *   `−1 < x < 1`.
+ *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param scope - Definitions of any functions or letters the expression uses.
+ *   If `f` is defined as `t ↦ ln t`, then `f(x)` needs `x > 0`.
  * @param variable - The name of the variable. Defaults to `"x"`.
+ * @returns The conditions, all of which must be true. The list is empty if
+ *   there are none, and also if a definition in `scope` refers back to itself.
  *
  * @example
  * ```ts
  * import { restrictions } from "@bamboo-math/compute";
  * import { add, divide, sqrt } from "@bamboo-math/structs";
  *
+ * // √x + 1/x
  * restrictions(add(sqrt("x"), divide(1, "x"))); // → [x ≥ 0, x ≠ 0]
  * ```
  */

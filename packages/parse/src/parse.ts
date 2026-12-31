@@ -10,73 +10,86 @@ import type { IssueKind, Reader } from "./reader.js";
 import type { Scope } from "./scope.js";
 
 /**
- * The part of a source that a result was parsed
- * from, given as the gaps between items it starts and ends at.
+ * A `SourceRange` says which part of the input something came from, such as
+ * where a mistake is. Use it to highlight that part.
  *
- * Gaps count from 0, before the first item, to the source's length, after the
- * last, so `{ start: 1, end: 3 }` covers the second and third items. A range
- * in a nested source, such as a slot of a bead, has a `path` that leads to it.
+ * `start` and `end` work as they do in `slice`: `{ start: 1, end: 3 }` covers
+ * the second and third items. So when you've parsed text, such as with
+ * `latex().read(text)`, the part it covers is
+ * `text.slice(range.start, range.end)`.
+ *
+ * The input can also have lists nested inside it, such as the numerator of a
+ * fraction. A range inside one of those has a `path` that leads to the list,
+ * and its `start` and `end` count within that list.
  */
 export interface SourceRange {
   /**
-   * The steps from the source given to
-   * {@link parse} into the nested source this range is in, outermost first.
-   * Empty for a range in the source given to `parse`. Each step is whatever
-   * the parselet that parsed the nested source passed to
-   * {@link Reader.parseChild}.
+   * The steps that lead to the nested list this range is in, outermost first.
+   * It's empty for a range that isn't in a nested list. Each step is whatever
+   * the parselet that parsed the list passed to {@link Reader.parseChild}.
    */
   readonly path: readonly unknown[];
-  /** The gap the range starts at. */
+  /** The index of the first item in the range. */
   readonly start: number;
   /**
-   * The gap the range ends at. Equal to `start`
-   * for an empty range, such as the one an `empty` issue has.
+   * The index just after the last item in the range. It's equal to `start` when
+   * the range covers nothing, as it does for an `empty` issue.
    */
   readonly end: number;
 }
 
 /**
- * Something in a source that keeps it from parsing,
- * such as an empty slot or an unmatched bracket.
+ * An `Issue` describes one problem that kept the input from parsing, such as an
+ * unmatched bracket, and where it is. Parsing returns a list of them instead of
+ * throwing an error, so you can show each problem to the user.
  */
 export interface Issue {
   /**
-   * What's wrong: one of the built-in kinds listed
-   * under {@link IssueKind}, or a kind a parselet declined with.
+   * What's wrong, such as `"unmatchedBracket"`. It's one of the built-in kinds
+   * listed under {@link IssueKind}, or a kind that a parsing rule added.
    */
   readonly kind: IssueKind;
-  /** The part of the source the issue is about. */
+  /** The part of the input the issue is about. */
   readonly range: SourceRange;
 }
 
 /**
- * A piece of a source that parsed even though the
- * whole source didn't. An app can use fragments to show or check the parts of
- * an unfinished expression that already make sense.
+ * A `Fragment` is a part of the input that parsed even though the whole input
+ * didn't. For example, `2+?3` has a problem in the middle, but its `2` and `3`
+ * each parse on their own. Fragments let an app show or check the parts of an
+ * unfinished expression that already make sense.
+ *
+ * @typeParam Result What the input is parsed into.
  */
 export interface Fragment<Result> {
-  /** What the piece parsed to. */
+  /** What this part of the input parsed to. */
   readonly result: Result;
   /**
-   * Where the piece is. Always in the source given
-   * to {@link parse}, never in a nested one, so its `path` is empty.
+   * Where the fragment is in the input. It's never inside a nested list, such
+   * as a numerator, so its `path` is always empty.
    */
   readonly range: SourceRange;
 }
 
 /**
- * One entry in a parse's source map: a result and
- * the range of the source it came from, with an entry for each result parsed
- * inside it.
+ * A `SourceMapEntry` connects one parsed result to the part of the input it
+ * came from. You can use it to highlight what someone typed for part of a
+ * result, or to find the result for what they've selected.
  *
- * Entries form a tree rather than a lookup keyed by result, so a result that
- * appears in two places, such as a shared constant, has an entry at each. The
- * parser core doesn't know what a result holds. To find the range of a node
- * inside a result, match the node's place in the result against the entries
- * in `parts`.
+ * Entries form a tree that follows how the input was parsed. For `2+3×4`, the
+ * entry for the sum covers everything, and its `parts` are the entries for `2`
+ * and `3×4`. If the same object appears at two places in a result, such as a
+ * shared constant, each place has an entry of its own.
  *
- * Besides one entry per parselet result, there's an entry for each node a
- * parselet gave a range to with {@link Reader.giveRange}.
+ * To find the range of something inside a result, walk down the tree along
+ * with the result, and look for it in the `parts` at each level. If you parse
+ * with `parseStructs` from `@bamboo-math/strands`, use the `rangeAt` function
+ * on its result instead, which does this for you.
+ *
+ * There's an entry for what each parselet (parsing rule) returned, and for
+ * each object it gave a range to with {@link Reader.giveRange}.
+ *
+ * @typeParam Result What the input is parsed into.
  */
 export interface SourceMapEntry<Result> {
   /** The result this entry is for. */
@@ -84,41 +97,60 @@ export interface SourceMapEntry<Result> {
   /** Where the result came from. */
   readonly range: SourceRange;
   /**
-   * The range inside the brackets the result is
-   * written in, if its parselet gave one. With brackets around brackets, as in
-   * `((x))`, it's the range inside the innermost pair.
+   * For a result written in brackets, the range between the brackets, if its
+   * parselet gave one. With brackets around brackets, as in `((x))`, it's the
+   * range inside the innermost pair.
    */
   readonly inner?: SourceRange;
   /**
-   * The entries recorded while the result was
-   * parsed, in the order they were recorded. For an infix, postfix or
-   * juxtaposition parselet, the entry for the result on its left comes first.
+   * The entries for the results that were parsed as part of this one, in the
+   * order they were recorded. For an operator, the entry for what's on its left
+   * comes first.
    */
   readonly parts: readonly SourceMapEntry<Result>[];
 }
 
 /**
- * Two items of a source that go together, such as
- * an opening bracket and its closing one, as a parselet reported them with
+ * An `ItemPair` says that two items in the input go together, such as an
+ * opening bracket and its closing one. Something that draws the input can use
+ * it to size the two to match, or to highlight one when the cursor is at the
+ * other. You get them from {@link ParseResult.pairs}.
+ *
+ * If you're writing a parselet (a parsing rule), report a pair with
  * {@link Reader.givePair}.
  */
 export interface ItemPair {
-  /** The steps to the source both items are in, as in a {@link SourceRange}. */
+  /**
+   * The steps that lead to the list both items are in, as in a
+   * {@link SourceRange}. It's empty unless they're in a nested list, such as a
+   * numerator.
+   */
   readonly path: readonly unknown[];
-  /** The index of the first item in its source. */
+  /** The index of the first item in its list. */
   readonly open: number;
-  /** The index of the second item, in the same source. */
+  /** The index of the second item, in the same list. */
   readonly close: number;
 }
 
-/** Options for {@link parse}. */
+/**
+ * These are the options for {@link parse}. Most calls don't need any.
+ *
+ * @typeParam Item What's being parsed is a list of these, such as characters.
+ */
 export interface ParseOptions<Item> {
   /**
-   * The sources nested in an item, each with the
-   * step a parselet passes to {@link Reader.parseChild} for it. `index` is
-   * the item's index in its source. When the source doesn't parse, `parse`
-   * looks for pairs in the nested sources no parselet read, such as one in an
-   * item no parselet knows. Without this option it doesn't.
+   * Returns the lists nested inside an item, such as the numerator and
+   * denominator of a fraction. Give this if your items can hold other items
+   * and you use {@link ParseResult.pairs}.
+   *
+   * It matters only when the input doesn't parse. Some nested lists may then
+   * never have been looked at, such as those of an item that no parselet
+   * recognizes. With this option, `parse` finds matching brackets in those too.
+   *
+   * @param item The item to look inside.
+   * @param index The item's index in the list it's in.
+   * @returns Each nested list, with the same `step` that a parselet passes to
+   *   {@link Reader.parseChild} for it.
    */
   nestedIn?(
     item: Item,
@@ -127,36 +159,40 @@ export interface ParseOptions<Item> {
 }
 
 /**
- * What {@link parse} returns. Either `result` is set
- * and `issues` and `fragments` are empty, or `result` is `undefined` and
- * there's at least one issue.
+ * A `ParseResult` is what {@link parse} returns: either the parsed result, or
+ * the problems that prevented one.
+ *
+ * If everything parsed, `result` is set, and `issues` and `fragments` are
+ * empty. If not, `result` is `undefined`, `issues` says what's wrong, and
+ * `fragments` has any parts that did parse.
+ *
+ * @typeParam Result What the input is parsed into.
  */
 export interface ParseResult<Result> {
   /**
-   * What the whole source parsed to, or `undefined`
-   * if there are any issues.
+   * What the whole input parsed to, or `undefined` if there are any issues.
    */
   readonly result: Result | undefined;
   /**
-   * Everything that kept the source from parsing,
-   * in source order. Empty when there's a result.
+   * Every problem that kept the input from parsing, in the order they appear in
+   * it. Empty when there's a result.
    */
   readonly issues: readonly Issue[];
   /**
-   * The pieces of the source that parsed when the
-   * whole didn't, in source order. Empty when there's a result.
+   * The parts of the input that parsed when the whole didn't, in the order they
+   * appear in it. Empty when there's a result.
    */
   readonly fragments: readonly Fragment<Result>[];
   /**
-   * Where every result came from. One top-level
-   * entry for `result`, or one for each fragment, in the same order.
+   * Which part of the input each result came from. There's one top-level entry
+   * for `result`, or one for each of the `fragments`, in the same order.
    */
   readonly sourceMap: readonly SourceMapEntry<Result>[];
   /**
-   * The items that go together, such as matching
-   * brackets, wherever they are in the source. There can be pairs where
-   * nothing parsed: `(1+)` has one, though its `+` is missing an operand. No
-   * two pairs share an item or cross.
+   * The items that go together, such as matching brackets, including those in
+   * nested lists. There can be pairs even where nothing parsed. For example,
+   * `(1+)` has one, though its `+` is missing an operand. No two pairs share an
+   * item, and no two overlap unless one is inside the other.
    */
   readonly pairs: readonly ItemPair[];
 }
@@ -170,29 +206,94 @@ interface Entry<Result> {
 }
 
 /**
- * Parses a source, a list of items such as beads or
- * characters, using the given parselets.
+ * Parses a list of items, such as characters, using parsing rules that you
+ * provide. It has no rules of its own, so it doesn't understand any math by
+ * itself.
  *
- * Parselets are tried in the order given, and the first one that doesn't
- * decline wins. `context` is passed through untouched to every parselet as
- * {@link Reader.context}.
+ * You probably don't need to call it. To parse math that someone typed, use
+ * `parseStructs` from `@bamboo-math/strands`. To parse LaTeX, use `latex` from
+ * `@bamboo-math/latex`. Both are built on this function. Call it yourself to
+ * build a parser for a small language of your own.
  *
- * `parse` doesn't throw because of what's in the source. When it gets stuck,
- * it records an issue, skips ahead and starts a new fragment, so one mistake
- * doesn't hide the rest of the source. It skips the item it's stuck on along
- * with any items a parselet starting there consumed before declining, such as
- * the rest of a name. The issue recorded is the one from the most deeply
- * nested parselet that declined there, or `unexpected` if no parselet gave
- * one. An issue whose range is inside one already recorded is dropped. An
- * empty source gives a single `empty` issue.
+ * Each rule is called a parselet, and handles one piece of notation, such as
+ * numbers or `+`. {@link Parselet} explains the kinds you can make.
  *
- * @param source The items to parse.
- * @param parselets Every parselet the parse may use, in the order to try them.
- * @param context A value every parselet can read, such as the symbols in
- *   scope.
- * @param options Where to look for pairs that no parselet read.
+ * `parse` doesn't throw when there's a mistake in what it's parsing. It records
+ * an issue, skips past the problem, and continues. So one mistake doesn't hide
+ * the rest: you get every issue it finds, along with the fragments that did
+ * parse. Empty input gives a single `empty` issue.
+ *
+ * In detail, when it gets stuck:
+ *
+ * - The issue it records comes from the most deeply nested parselet that
+ *   declined there with one, or is `unexpected` if none did. An issue inside
+ *   the range of one already recorded is dropped.
+ * - It skips the item it's stuck on, and any more that a parselet starting
+ *   there consumed before declining, such as the rest of a name.
+ *
+ * @param source The items to parse. For text, pass its characters:
+ *   `[...text]`.
+ * @param parselets The rules to use. They're tried in this order, and the
+ *   first that recognizes what's next is used.
+ * @param context Any extra information your parselets need, such as which
+ *   names are functions. Each one can get it from {@link Reader.context}. Pass
+ *   `null` if they don't need any.
+ * @param options Settings for items that hold other items. Most calls don't
+ *   need them.
  * @throws Whatever a parselet throws. A parselet should decline instead of
  *   throwing, so this means the parselet has a bug.
+ *
+ * @typeParam Item What's being parsed is a list of these, such as characters.
+ * @typeParam Result What the parselets build.
+ * @typeParam Context The type of `context`.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineInfixParselet,
+ *   defineLeafParselet,
+ *   parse,
+ *   type Parselet,
+ * } from "@bamboo-math/parse";
+ *
+ * // A calculator that takes characters and builds numbers.
+ * type Rule = Parselet<string, number, null>;
+ *
+ * const digit: Rule = defineLeafParselet({
+ *   parse(reader) {
+ *     const char = reader.consume((item) => /[0-9]/.test(item));
+ *     return char === undefined ? undefined : Number(char);
+ *   },
+ * });
+ *
+ * const plus: Rule = defineInfixParselet({
+ *   bindingPower: 10,
+ *   associativity: "left",
+ *   operator: (item) => item === "+",
+ *   parse(reader, left) {
+ *     const right = reader.parseRight();
+ *     if (right === undefined) return reader.decline("missingOperand");
+ *     return left + right;
+ *   },
+ * });
+ *
+ * // The higher binding power makes `×` hold its numbers tighter than `+`.
+ * const times: Rule = defineInfixParselet({
+ *   bindingPower: 20,
+ *   associativity: "left",
+ *   operator: (item) => item === "×",
+ *   parse(reader, left) {
+ *     const right = reader.parseRight();
+ *     if (right === undefined) return reader.decline("missingOperand");
+ *     return left * right;
+ *   },
+ * });
+ *
+ * const rules = [digit, plus, times];
+ * parse([..."2+3×4"], rules, null).result; // → 14
+ * parse([..."2+"], rules, null).issues;
+ * // → [{ kind: "missingOperand", range: { path: [], start: 1, end: 2 } }]
+ * ```
  */
 export function parse<Item, Result, Context>(
   source: readonly Item[],

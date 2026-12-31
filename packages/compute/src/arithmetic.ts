@@ -215,26 +215,37 @@ function simplifyAt(node: Node): Node {
 }
 
 /**
- * Does the arithmetic on the numbers in an
- * expression and drops the parts that change nothing, such as `2·3 → 6`,
- * `x·1 → x`, `x + 0 → x`, `x¹ → x` and `−(−a) → a`.
+ * Does the arithmetic in an expression and removes the parts that change
+ * nothing. For example, `2·3` becomes `6`, `x·1` and `x + 0` become `x`, and
+ * `−(−a)` becomes `a`.
  *
- * Numbers are combined only where they sit side by side in one sum or
- * product, so `2x + 3x` is left alone; {@link combineLikeTerms} does that.
- * Division and whole powers are worked out when both sides are numbers. A
- * division by zero, `0⁰` and zero to a negative power are left as written. A
- * result keeps the notation of the numbers it came from where it can:
- * `0.5 + 0.25` gives the decimal `0.75`, and a fraction among them gives a
- * fraction.
+ * This is a light cleanup, and it doesn't use any algebra. It combines numbers
+ * only when they're in the same sum or product, so `2x + 3x` stays as it is. To
+ * get `5x`, use {@link combineLikeTerms}. To cancel `x/x`, use {@link cancel}.
  *
- * `x·0` becomes `0` and `x⁰` becomes `1` whatever `x` is, even where `x` has
- * no value.
+ * - Divisions and whole-number powers are worked out when both parts are
+ *   numbers, so `6/4` becomes `3/2`.
+ * - Results are written like the numbers they came from where possible.
+ *   `0.5 + 0.25` gives the decimal `0.75`, but if either number is written as a
+ *   fraction, so is the result.
+ * - Expressions with no value, such as `1/0` and `0⁰`, are left as they are.
+ * - `x·0` becomes `0` and `x⁰` becomes `1` whatever `x` is, even if `x` turns
+ *   out to have no value.
+ *
+ * @param node - The expression, equation or other math to simplify, as a struct
+ *   (an object that describes what math means). An equation has both of its
+ *   sides simplified.
+ * @param options - Lets you simplify only one part of the expression. Usually
+ *   left out.
+ * @returns A new struct. The one you passed in isn't changed, and if there was
+ *   nothing to simplify, you get that same object back.
  *
  * @example
  * ```ts
  * import { simplifyArithmetic } from "@bamboo-math/compute";
  * import { add, multiply } from "@bamboo-math/structs";
  *
+ * // 2·3 + x + 0
  * simplifyArithmetic(add(multiply(2, 3), "x", 0)); // → 6 + x
  * ```
  */

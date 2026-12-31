@@ -59,10 +59,25 @@ const writtenAsFunction = (definition: OperatorDefinition | undefined) =>
   !definition?.debugNotation || definition.debugNotation === "function";
 
 /**
- * `node` as plain text, for debugging and test
- * output: `x + 1`, `{2k | k ∈ ℤ}`. It follows most of each node's style.
- * Don't show it to users or parse it: the format may change at any time.
- * Operators a `context` adds print with their definition's debug fields.
+ * Turns some math into short, readable text, such as `x + 1`, so that you can
+ * see what it is in a log, an error or a test.
+ *
+ * Don't show the text to users or turn it back into math. Its format may change
+ * at any time, and it leaves out some of how the math was written. To write
+ * math as LaTeX, use `writeStrand` from `@bamboo-math/strands` with `latex`
+ * from `@bamboo-math/latex`.
+ *
+ * @param node - The math to print.
+ * @param context - Where to find operations you've defined yourself, so that
+ * they print the way their definitions say. Without it, they print like
+ * `mod(17, 5)`.
+ *
+ * @example
+ * ```ts
+ * import { add, power, toDebugString } from "@bamboo-math/structs";
+ *
+ * toDebugString(add(power("x", 2), 1)); // → "x^2 + 1"
+ * ```
  */
 export function toDebugString(node: Node, context: Context = {}): string {
   return print(node, context);

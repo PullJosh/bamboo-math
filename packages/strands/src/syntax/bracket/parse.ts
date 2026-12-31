@@ -8,12 +8,20 @@ import {
 } from "../shared.js";
 import { definePairParselet } from "../pair/parse.js";
 
-/** Options for {@link defineBracketParselet}. */
+/**
+ * Configures what brackets mean to the parser. Pass it to
+ * {@link bracketsGrammar}, or as the `brackets` option of
+ * {@link defaultGrammar}.
+ */
 export interface BracketParseletOptions {
   /**
-   * What two values in parentheses, as in
-   * `(a, b)`, mean: a point, which is a `"tuple"` in round brackets, or an
-   * open `"interval"`. Defaults to `"tuple"`.
+   * What two values in parentheses, such as `(0, 1)`, mean. People use the same
+   * notation for two things:
+   *
+   * - `"tuple"`: a point, or an ordered pair.
+   * - `"interval"`: all the numbers between the two, without the ends.
+   *
+   * @defaultValue `"tuple"`
    */
   roundPair?: "tuple" | "interval";
 }

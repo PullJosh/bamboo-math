@@ -13,7 +13,14 @@ const systemParselet: PlainTextParselet = defineLeafParselet({
   },
 });
 
-/** System beads, written `{(x+y=1),(x-y=3):}`, with a line in each group. */
+/**
+ * Converts systems of equations to and from plain text. Each equation goes in
+ * parentheses, and `{` and `:}` go around them all, as in `{(x+y=1),(x-y=3):}`.
+ * It's one of the pieces that make up {@link defaultPlainText}, which
+ * {@link plainText} uses by default, so you only need it if you're choosing the
+ * pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), systemsPlainText()])`.
+ */
 export const systemsPlainText = definePlainTextPiece("systems", () => ({
   parselets: [systemParselet],
   writers: {

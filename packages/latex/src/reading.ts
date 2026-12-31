@@ -5,24 +5,59 @@ import type { LatexToken } from "./tokens.js";
 // What LaTeX parselets are written with. All of it is public, so a piece of
 // an author's own reads just as the built-in ones do (root ADR 0004).
 
-/** A parselet that reads LaTeX tokens and builds the beads they write. */
+/**
+ * The type of a parsing rule for LaTeX, such as one that handles `\overline`.
+ * You need it only when you add a command of your own with
+ * {@link defineLatexPiece}, and often not even then, because TypeScript works
+ * it out when you write the rule inside a piece.
+ *
+ * A parsing rule is called a parselet. Make one with `defineLeafParselet` from
+ * `@bamboo-math/parse`. A LaTeX one goes through _tokens_, which are commands
+ * and single characters, and returns a list of _beads_, which are the
+ * characters and structures in typed math.
+ */
 export type LatexParselet = Parselet<LatexToken, Strand, FormatReadContext>;
 
-/** What a LaTeX parselet reads its tokens through. */
+/**
+ * A `LatexReader` gives a LaTeX parsing rule access to the LaTeX being parsed.
+ * It's passed to the rule's `parse` function when you add a command of your own
+ * with {@link defineLatexPiece}. You need the type only to write a helper
+ * function that takes one.
+ *
+ * Call `reader.consume(isCommand("overline"))` to take the next command if it's
+ * the one you want, then a helper such as {@link parseArgument} to parse what
+ * comes after it. All of its methods are described under `Reader` in
+ * `@bamboo-math/parse`. The items it goes through are {@link LatexToken}s.
+ */
 export type LatexReader = Reader<LatexToken, Strand, FormatReadContext>;
 
 /**
- * Makes a test for a command with any of the given names, without their
- * backslashes: `isCommand("frac", "dfrac")` passes `\frac` and `\dfrac`. Pass
- * it to a reader's `consume`.
+ * Creates a test for whether the next thing in some LaTeX is a certain command.
+ * Use it with `reader.consume` when you write a parsing rule for a command of
+ * your own. See {@link defineLatexPiece} for a full example.
+ *
+ * For example, `reader.consume(isCommand("frac", "dfrac"))` takes the next
+ * token if it's `\frac` or `\dfrac`, and otherwise returns `undefined`.
+ *
+ * @param names The commands to accept, without their backslashes.
+ * @returns A function that takes a token and returns whether it's one of the
+ *   commands.
  */
 export function isCommand(...names: string[]): (token: LatexToken) => boolean {
   return (token) => token.kind === "command" && names.includes(token.name);
 }
 
 /**
- * Makes a test for one plain character, such as `^`. `isChar("{")` passes the
- * `{` that opens a group, and not `\{`, which is a command.
+ * Creates a test for whether the next thing in some LaTeX is a certain
+ * character, such as `^`. Use it with `reader.consume` when you write a parsing
+ * rule for LaTeX, as in `reader.consume(isChar("^"))`.
+ *
+ * It doesn't match commands. `isChar("{")` accepts the `{` that opens a group,
+ * but not `\{`, which is a command and needs {@link isCommand}.
+ *
+ * @param value The character to accept.
+ * @returns A function that takes a token and returns whether it's that
+ *   character.
  */
 export function isChar(value: string): (token: LatexToken) => boolean {
   return (token) => token.kind === "char" && token.value === value;
@@ -38,10 +73,15 @@ const awaitedCloser = defineScope<"}" | "]" | undefined>(undefined);
 const insideCell = defineScope(false);
 
 /**
- * Whether the next token closes the `{…}` or `[…]` being read, as the `]` of
- * `\sqrt[3]{x}` does after the 3. A parselet that takes any character must
- * leave this one, or the argument never ends. A parselet that takes only
- * tokens of its own doesn't need to check.
+ * Checks whether the next character closes the `{…}` or `[…]` being parsed. In
+ * `\sqrt[3]{x}`, that's the `]` after the 3.
+ *
+ * You need it only in a parsing rule that accepts any character, such as a
+ * replacement for {@link symbolsLatex}. When this returns `true`, the rule has
+ * to return `undefined` and leave the character alone, or the argument would
+ * never end. A rule for a certain command or character doesn't need to check.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
  */
 export function isAwaitedCloser(reader: LatexReader): boolean {
   const closer = reader.scope(awaitedCloser);
@@ -50,10 +90,23 @@ export function isAwaitedCloser(reader: LatexReader): boolean {
 }
 
 /**
- * Reads the argument that's next, as LaTeX reads one: a `{…}` group, or else
- * the one token after it, so `\frac12` is ½ and `x^23` puts only the 2 in the
- * superscript. With no argument there, it declines with `missingOperand`, or
- * returns no beads if the format is recovering.
+ * Parses the argument that follows a command, such as the `{x+1}` in
+ * `\overline{x+1}`. Use it in a parsing rule for a command of your own, once
+ * for each argument the command takes. See {@link defineLatexPiece} for a full
+ * example.
+ *
+ * As in LaTeX, an argument is either a `{…}` group or the single character or
+ * command that's next. So `\frac12` is ½, and `x^23` puts only the 2 in the
+ * exponent.
+ *
+ * If there's no argument, it reports a `missingOperand` issue and returns
+ * `undefined`. If `read` was called with `recover: true`, which asks for a
+ * result in spite of mistakes, it returns an empty list instead.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @returns The argument's math, as a list of beads (characters and structures).
+ *   It's empty for `{}`. If it's `undefined`, the argument couldn't be parsed,
+ *   and your rule should return `undefined` too.
  */
 export function parseArgument(reader: LatexReader): Strand | undefined {
   const next = reader.peek();
@@ -69,10 +122,20 @@ export function parseArgument(reader: LatexReader): Strand | undefined {
 }
 
 /**
- * Reads the `[…]` argument that's next, such as the 3 of `\sqrt[3]{x}`.
- * Returns `null` if there isn't one, and `undefined` if it doesn't read. A `[`
- * without its `]` declines with `unmatchedBracket`, or is closed by the end of
- * the text if the format is recovering.
+ * Parses an optional argument in square brackets, such as the `[3]` in
+ * `\sqrt[3]{x}`. Use it in a parsing rule for a command of your own that takes
+ * one, usually before {@link parseArgument}.
+ *
+ * If the `]` is missing, it reports an `unmatchedBracket` issue and returns
+ * `undefined`. If `read` was called with `recover: true`, which asks for a
+ * result in spite of mistakes, the argument goes to the end of the text
+ * instead.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @returns The argument's math, as a list of beads (characters and structures).
+ *   It's `null` if there's no `[` next, which is fine for an optional argument.
+ *   If it's `undefined`, the argument is there but couldn't be parsed, and your
+ *   rule should return `undefined` too.
  */
 export function parseOptionalArgument(
   reader: LatexReader,
@@ -83,10 +146,19 @@ export function parseOptionalArgument(
 }
 
 /**
- * Reads the `{…}` group that's next and returns the beads inside it, which
- * may be none. Returns `undefined` if the next token isn't `{` or the inside
- * doesn't read. A `{` without its `}` declines with `unmatchedBracket`, or is
- * closed by the end of the text if the format is recovering.
+ * Parses a group in curly braces, such as `{x+1}`, and returns the math inside
+ * it. Use it in a parsing rule of your own where the braces are required. For
+ * an ordinary argument, use {@link parseArgument}, which also accepts a single
+ * character without braces.
+ *
+ * If the `}` is missing, it reports an `unmatchedBracket` issue and returns
+ * `undefined`. If `read` was called with `recover: true`, which asks for a
+ * result in spite of mistakes, the group goes to the end of the text instead.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @returns The group's math, as a list of beads (characters and structures).
+ *   It's empty for `{}`, and `undefined` if there's no `{` next or what's
+ *   inside couldn't be parsed.
  */
 export function parseGroup(reader: LatexReader): Strand | undefined {
   return parseBetween(reader, "{", "}");
@@ -137,8 +209,18 @@ export const endsReadCell = (reader: LatexReader): boolean => {
 };
 
 /**
- * Reads the rest of the cell of an environment, up to the `&`, `\\` or `\end`
- * after it, and returns its beads, which may be none.
+ * Parses one cell of a table-like environment, such as the `1` in
+ * `\begin{matrix}1&2\end{matrix}`. It stops before the `&`, `\\` or `\end` that
+ * comes after the cell.
+ *
+ * {@link parseEnvironment} calls this for every cell, so you rarely need to.
+ * Call it yourself when a cell can start with something special, such as a
+ * word. Take that first, and then use this for the rest of the cell.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @returns The cell's math, as a list of beads (characters and structures).
+ *   It's empty for an empty cell, and `undefined` if the cell couldn't be
+ *   parsed.
  */
 export function parseCell(reader: LatexReader): Strand | undefined {
   const next = reader.peek();
@@ -153,20 +235,73 @@ export function parseCell(reader: LatexReader): Strand | undefined {
 }
 
 /**
- * Reads the environment that's next, `\begin{name} … \end{name}`, if its name
- * is one of `names`, and returns its rows of cells. Cells are split by `&` and
- * rows by `\\`, and a `\\` right before `\end` is ignored. The rows can have
- * different lengths. Without its `\end`, it declines with `unmatchedBracket`, or
- * is ended by the end of the text if the format is recovering.
+ * Parses a LaTeX environment, such as `\begin{align} … \end{align}`, into rows
+ * of cells. Use it in a parsing rule when you add an environment of your own
+ * with {@link defineLatexPiece}.
  *
- * @param readCell Reads one cell, up to the token that ends it. By default,
- *   {@link parseCell}. To allow something at the start of a cell, take it
- *   first and then call `parseCell`.
+ * Cells are separated by `&` and rows by `\\`, as in a LaTeX table. A `\\` right
+ * before `\end` doesn't add an empty row. The rows can have different lengths,
+ * so check them if yours have to match.
+ *
+ * If the `\end` is missing, it reports an `unmatchedBracket` issue and returns
+ * `undefined`. If `read` was called with `recover: true`, which asks for a
+ * result in spite of mistakes, the environment goes to the end of the text
+ * instead.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @param names The environments to accept, such as `["align", "aligned"]`.
+ * @returns The rows, each a list of cells. Each cell is a list of beads
+ *   (characters and structures), unless you pass `readCell`. It's `undefined` if
+ *   one of these environments isn't next or couldn't be parsed, and then your
+ *   rule should return `undefined` too.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defaultLatex,
+ *   defineLatexPiece,
+ *   latex,
+ *   parseEnvironment,
+ * } from "@bamboo-math/latex";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { bead, system } from "@bamboo-math/strands";
+ *
+ * // Parses each row of an `align` environment as one equation of a system.
+ * const alignLatex = defineLatexPiece("align", () => ({
+ *   parselets: [
+ *     defineLeafParselet({
+ *       parse(reader) {
+ *         const rows = parseEnvironment(reader, ["align"]);
+ *         if (rows === undefined) return undefined;
+ *         const equations = rows.map((cells) => ({ equation: cells.flat() }));
+ *         return [bead(system, {}, { equations })];
+ *       },
+ *     }),
+ *   ],
+ * }));
+ *
+ * const format = latex([defaultLatex(), alignLatex()]);
+ * format.read("\\begin{align}x+y&=2\\\\x-y&=0\\end{align}").issues; // → []
+ * ```
  */
 export function parseEnvironment(
   reader: LatexReader,
   names: readonly string[],
 ): Strand[][] | undefined;
+/**
+ * Parses an environment whose cells need special handling, such as cells that
+ * can start with a word.
+ *
+ * @param reader The reader passed to your rule's `parse` function.
+ * @param names The environments to accept, such as `["align", "aligned"]`.
+ * @param readCell Parses one cell, stopping before the `&`, `\\` or `\end` after
+ *   it, and returns whatever you want to keep about it. Take anything special
+ *   at the start of the cell first, and then call {@link parseCell} for the
+ *   rest. If it returns `undefined`, the whole environment does.
+ * @returns The rows, each a list of what `readCell` returned. It's `undefined`
+ *   if one of these environments isn't next or couldn't be parsed.
+ * @typeParam Cell What `readCell` returns for each cell.
+ */
 export function parseEnvironment<Cell>(
   reader: LatexReader,
   names: readonly string[],

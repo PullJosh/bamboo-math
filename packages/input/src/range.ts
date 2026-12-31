@@ -20,33 +20,67 @@ import { checkPosition, sameAddress, sharedDepth } from "./strand-helpers.js";
 import type { Selection } from "./selection.js";
 
 /**
- * What a selection covers: a {@link StrandRange} or
- * a {@link SlotRange}. Work it out from a selection with {@link rangeOf}; it
- * isn't stored on the state.
+ * What a selection covers. Usually it's a {@link StrandRange}: neighboring
+ * items in one line of math, or just a caret. When the selection goes from one
+ * part of a structure to another, such as between two cells of a matrix, it's a
+ * block of those parts instead, with `kind: "slots"`.
  */
 export type Range = StrandRange | SlotRange;
 
 /**
- * A range that is a run of beads in one strand: the
- * smallest run that contains both the anchor and the head.
+ * A `StrandRange` says which items the user has selected, when they're
+ * neighbors in one line of math, such as the `x+1` in `2(x+1)`. It's what
+ * {@link Transaction.range} usually gives, and what {@link Transaction.wrap}
+ * and {@link Transaction.delete} take.
  *
- * When the anchor or head is inside a bead, that whole bead is covered.
+ * Bamboo calls each item a bead, and a list of them a strand. `start` and `end`
+ * are gaps, the places between beads where a caret can go. When they're equal,
+ * nothing is selected and there's just a caret. The beads are
+ * `strand.slice(start, end)`.
+ *
+ * A structure is never partly covered. If the user drags from before a fraction
+ * to the middle of its numerator, the range covers the whole fraction. If a
+ * selection stays within one structure but spans several of its parts, such as
+ * matrix cells, `tx.range` isn't a `StrandRange` but a block of parts, with
+ * `kind: "slots"`. So check `kind` first.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@bamboo-math/input/dom";
+ * import { bead, fraction } from "@bamboo-math/strands";
+ *
+ * const input = createInput("#answer");
+ *
+ * // Turns what's selected into the numerator of a new fraction.
+ * input.act((tx) => {
+ *   const { range } = tx;
+ *   if (range.kind !== "strand" || range.start === range.end) return;
+ *   tx.wrap(range, bead(fraction), "numerator", "denominator");
+ * });
+ * ```
  */
 export interface StrandRange {
-  /** Always `"strand"`. */
+  /** Always `"strand"`. It tells this apart from a block of slots. */
   kind: "strand";
-  /** The path from the root strand to the range's strand. */
+  /**
+   * The way to the strand the range is in, starting from the main line of math.
+   * Each step names a bead and one of its slots (places that hold math), such
+   * as `{ bead: 0, slot: "numerator" }`. Empty for the main line itself.
+   */
   path: PathStep[];
-  /** The gap where the range starts. */
+  /**
+   * The gap where the range starts, which is the same number as its first
+   * bead's index.
+   */
   start: number;
   /**
-   * The gap where the range ends, never before
-   * `start`. Equal to `start` for a selection that's just a caret.
+   * The gap where the range ends, which is one more than its last bead's index.
+   * It's never before `start`, and equals `start` when there's just a caret.
    */
   end: number;
   /**
-   * The direction from the anchor to the head in
-   * reading order.
+   * Which way the user selected: `"ltr"` from left to right, or `"rtl"` from
+   * right to left. The range covers the same beads either way.
    */
   direction: "ltr" | "rtl";
 }

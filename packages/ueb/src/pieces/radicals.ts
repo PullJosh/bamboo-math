@@ -15,7 +15,17 @@ const radicalParselet: UebParselet = defineLeafParselet({
   },
 });
 
-/** Radical beads, written `%x+`, or `%9#cx+` with an index. */
+/**
+ * Converts square roots and other roots to and from Unified English Braille
+ * (UEB). It's one of the pieces that make up {@link defaultUeb}, which
+ * {@link ueb} uses by default, so you only need it if you're choosing the
+ * pieces yourself, as in `ueb([symbolsUeb(), radicalsUeb()])`.
+ *
+ * The square root of x is `⠩⠭⠬`. That's `%x+` in Braille ASCII, which spells
+ * each braille cell as a keyboard character: `%` starts the root and `+` ends
+ * it. A cube root is `%9#cx+`, with the 3 right after the start, written like a
+ * superscript.
+ */
 export const radicalsUeb = defineUebPiece("radicals", () => ({
   parselets: [radicalParselet],
   writers: {

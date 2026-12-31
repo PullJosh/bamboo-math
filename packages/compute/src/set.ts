@@ -27,50 +27,78 @@ import { elementsBetween, linksOf, type SetElement } from "./solveSet.js";
 // {x | cos x > x} is, is found by where the condition can change from true to
 // false, exactly where that can be solved and by sampling where it can't.
 
-/** A number in a set, from {@link compileSet}. */
+/**
+ * A `SetNumber` is a single number in a set, to draw as a dot on a number line.
+ * You get them in the `numbers` of a {@link SetSample}.
+ */
 export interface SetNumber {
-  /** The number, as a float. */
+  /** Where it is on the number line, as an ordinary number. */
   readonly at: number;
-  /** The number exactly, when it's known, such as `√2`. */
+  /**
+   * The same number as exact math, such as `√2`, to show to a reader. It's missing
+   * when that isn't known, as for a number that was only found by sampling.
+   */
   readonly exact?: Node;
 }
 
-/** An unbroken stretch of a set, from {@link compileSet}. */
+/**
+ * A `SetInterval` is an unbroken stretch of a set, such as `x ≥ 2`, to draw as a
+ * thick line on a number line. You get them in the `intervals` of a
+ * {@link SetSample}.
+ */
 export interface SetInterval {
-  /** Where it starts. `−∞` for a solved set with no start. */
+  /**
+   * Where it starts. It can be `-Infinity` or lie outside your range, so cut it off
+   * before drawing.
+   */
   readonly from: number;
-  /** Where it stops. `∞` for a solved set with no end. */
+  /** Where it stops. It can be `Infinity` or lie outside your range, too. */
   readonly to: number;
   /**
-   * Whether `from` is in the set, as it is for `x ≥ 2` and isn't for `x > 2`.
-   * `undefined` where the interval isn't known to start there, but is only cut
-   * off by the range or by a crowded stretch.
+   * Whether the set includes `from`: `true` for `x ≥ 2`, usually drawn as a filled
+   * dot, and `false` for `x > 2`, drawn as an open one. It's `undefined` when this
+   * isn't a real end of the set. The interval is only cut off there, by your range
+   * or by a crowded stretch, so don't draw a dot.
    */
   readonly fromIncluded: boolean | undefined;
-  /** Whether `to` is in the set, in the same way. */
+  /** Whether the set includes `to`, in the same way. */
   readonly toIncluded: boolean | undefined;
-  /** Where it starts exactly, when that's known. */
+  /**
+   * The start as exact math, such as `√2`, to show to a reader. It's missing when
+   * it isn't known or there's no start.
+   */
   readonly exactFrom?: Node;
-  /** Where it stops exactly, when that's known. */
+  /** The end as exact math, in the same way. */
   readonly exactTo?: Node;
 }
 
-/** What's in a set over a range, from the function {@link compileSet} returns. */
+/**
+ * A `SetSample` holds everything you need to draw a set of numbers on a number
+ * line. You get one from the function that {@link compileSet} returns.
+ *
+ * Draw each of the `intervals` as a line, and each of the `numbers` as a dot.
+ * The other two lists are for sets with numbers too close together to tell
+ * apart, and are empty otherwise.
+ */
 export interface SetSample {
-  /** The set's unbroken stretches, in order. */
+  /** The unbroken stretches of the set, in order. */
   readonly intervals: readonly SetInterval[];
-  /** The numbers in the set that stand apart, in order. */
+  /**
+   * The single numbers in the set that aren't part of an interval, in order.
+   */
   readonly numbers: readonly SetNumber[];
   /**
-   * Stretches where what's in the set is too close together to tell apart, as
-   * `sin(1000x) = 0`'s solutions are seen from far off. The intervals and
-   * numbers leave them out.
+   * Stretches with so many separate numbers that their dots would overlap, such as
+   * the solutions of `sin(1000x) = 0` when you're zoomed out. Shade each one as a
+   * whole. The intervals and numbers leave them out.
    */
   readonly crowded: readonly (readonly [from: number, to: number])[];
   /**
-   * Stretches with only some of the numbers in them, though those are
-   * everywhere along them, as `(−1)^x > 0` has: see {@link denseBranches}.
-   * `share` is how much of the exponent's fractions give one.
+   * Stretches where the set has numbers everywhere, however far you zoom in, but
+   * also gaps everywhere between them. The solutions of `(−1)^x > 0` are like
+   * this: see {@link denseBranches} for why. `share` is how large a part of the
+   * exponent's fractions are solutions, such as `⅓`, so you can shade more
+   * faintly where there are fewer.
    */
   readonly dense: readonly {
     readonly from: number;
@@ -95,34 +123,63 @@ const apart = 4;
 const crowd = 6;
 
 /**
- * Prepares a set of numbers for drawing on a number line, and returns a
- * function that lists what's in it over a range. Calling that function with
- * `(range, step)`, as in `([-5, 5], 0.02)`, gives its intervals and separate
- * numbers. `step` is the smallest distance that matters, such as a pixel.
+ * Turns a set of numbers, such as `{x | x² ≥ 4}` or `[2, 5)`, into intervals and
+ * points you can draw on a number line. It's also a way to graph an equation or
+ * inequality in one variable, even one that can't be solved, such as
+ * `cos x = x`.
  *
- * The set can be any that {@link solveSet} gives: an interval, a finite set,
- * `ℝ`, a set-builder over the integers, or a union. Those are listed exactly,
- * and their intervals aren't cut off at the range.
+ * Call `compileSet` once per set. It returns a function that you call with the
+ * range that's in view and the smallest distance that matters, as in
+ * `sample([-5, 5], 0.02)`. Call that again whenever the view changes. You get
+ * back a {@link SetSample} with the set's `intervals` and separate `numbers`.
  *
- * It can also be a set-builder over the reals, such as `{x | cos x > x}`, so
- * nothing has to be solved for. The condition can be an equation, an
- * inequality, a chain, a system, or any of these combined with `and`, `or` and
- * `not`. Where it starts and stops holding is solved for when it can be, and
- * otherwise found from samples at every `step`, so anything narrower than that
- * can be missed. Its intervals stop at the ends of the range.
+ * There are two kinds of sets you can pass:
  *
- * @throws TypeError for anything else, such as a set-builder with two
- * variables.
+ * - **A set that's already worked out**, such as an interval, a list of numbers,
+ *   all the real numbers, or a union of those. It's what {@link solveSet} gives
+ *   you, including endless solutions such as `{kπ | k ∈ ℤ}`. These are listed
+ *   exactly, and an interval keeps its true ends even where they're outside the
+ *   range.
+ * - **A set described by a condition**, such as `{x | cos x > x}`. Write it with
+ *   `setBuilder`, with the variable's domain as the real numbers. The condition
+ *   can be an equation, an inequality, a chain, a system, or any of these
+ *   combined with `and`, `or` and `not`.
+ *
+ * With a condition, the places where it starts and stops holding are solved for
+ * when they can be. Otherwise they're found by sampling, so anything narrower
+ * than `step` can be missed. Intervals stop at the ends of the range, and a
+ * separate number exactly at an end isn't listed, so ask for a range a little
+ * wider than what you show.
+ *
+ * @param set - The set to draw, as a struct (an object that describes a piece of
+ *   math). Make one with a function such as `setBuilder` from
+ *   `@bamboo-math/structs`, or get one from {@link solveSet}.
+ * @param scope - The values of any other symbols and functions in the set, such
+ *   as `{ a: 2 }` for `{x | x > a}`. Pass `{}` if there are none.
+ *
+ * @returns A function that takes two arguments:
+ *
+ * - `range`: the lowest and highest number in view, as in `[-5, 5]`.
+ * - `step`: the smallest distance that matters, usually the width of a pixel.
+ *   When six or more numbers in a row are each within four steps of the next,
+ *   they're given as one `crowded` stretch.
+ *
+ * @throws TypeError if the set isn't one of these, such as a set-builder with two
+ * variables. The returned function can throw it too. It does for endless
+ * solutions that aren't evenly spaced, as {@link solveSet} gives for
+ * `sin(x²) = 0`. Pass those as a condition instead: `{x | sin(x²) = 0}`.
  *
  * @example
  * ```ts
  * import { compileSet } from "@bamboo-math/compute";
  * import { call, constants, eq, setBuilder } from "@bamboo-math/structs";
  *
+ * // {x | cos x = x}
  * const equation = eq(call(constants.cos, "x"), "x");
  * const set = setBuilder("x", [["x", constants.reals]], [equation]);
- * compileSet(set, {})([-5, 5], 0.02).numbers.map(({ at }) => at);
- * // → [0.7390851332151607]
+ *
+ * const sample = compileSet(set, {});
+ * sample([-5, 5], 0.02).numbers; // → [{ at: 0.7390851332151607 }]
  * ```
  */
 export function compileSet(set: Node, scope: Scope): Sampler {

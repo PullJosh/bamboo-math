@@ -21,26 +21,26 @@ import {
 import * as Q from "../q.js";
 
 /**
- * Choices about how a greatest common factor is
- * taken out, passed to every {@link FactoringMethod}. The methods that take
- * out a common factor read them.
+ * Choices about how a greatest common factor is taken out, passed to every
+ * {@link FactoringMethod}. The methods that take out a common factor read them.
  */
 export interface FactoringSettings {
   /**
-   * Whether a polynomial whose first term is
-   * negative has the minus taken out with the common factor, so
-   * `−2x − 4 → −2(x + 2)` rather than `2(−x − 2)`. "First" is the first term
-   * as written.
+   * Whether to take out a minus sign when the first term is negative. With
+   * `true`, `−2x − 4` becomes `−2(x + 2)`. With `false`, it becomes
+   * `2(−x − 2)`. The first term is the one written first, not the one with the
+   * highest power.
    *
    * @defaultValue `true`
    */
   readonly negativeGcf?: boolean;
   /**
-   * Whether a common factor can be a fraction when
-   * the coefficients are. It is the greatest common divisor of the
-   * numerators over the least common multiple of the denominators, so
-   * `½x + ¼ → ¼(2x + 1)`. When false, coefficients that aren't all whole
-   * numbers have no common numeric factor.
+   * Whether a fraction can be taken out as a common factor. With `true`,
+   * `½x + ¼` becomes `¼(2x + 1)`. With `false`, no number is taken out unless
+   * every number in front of a term is whole.
+   *
+   * The fraction is the greatest common divisor of the numerators over the
+   * least common multiple of the denominators.
    *
    * @defaultValue `true`
    */

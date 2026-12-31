@@ -19,7 +19,13 @@ import {
   parameterName,
   renderSignature,
 } from "./declarations.ts";
-import { type Checked, fieldsOf, reportProblems, shownType } from "./expand.ts";
+import {
+  type Checked,
+  fieldsOf,
+  memberComment,
+  reportProblems,
+  shownType,
+} from "./expand.ts";
 import {
   type Demonstration,
   demonstrations,
@@ -145,6 +151,10 @@ function renderIndex(site: Site): string {
   return [
     "# API reference",
     "",
+    "Bamboo is a set of packages for typing, understanding and calculating with math. Most apps start with [`@bamboo-math/input`](/reference/input), which adds math inputs to a page, or its [React](/reference/input-react) or [Svelte](/reference/input-svelte) version.",
+    "",
+    "Two words come up throughout. A [strand](/representations/strands) is math as it was typed, such as the contents of an input. A [struct](/representations/structs) is an object that describes what the math means, which you can evaluate, simplify or solve.",
+    "",
     "| Package | Description |",
     "| --- | --- |",
     ...rows,
@@ -163,9 +173,16 @@ function renderEntryPoint(
   examplesIndex: string | undefined,
 ): string {
   const { entryPoint } = siteEntryPoint;
-  // The package's, which only its main entry point's page has.
+  // The main entry point is described by its package, and the others by the
+  // comment at the top of their entry file.
   const description =
-    entryPoint.subpath === "." ? sitePackage.pkg.description : undefined;
+    entryPoint.subpath === "."
+      ? sitePackage.pkg.description
+      : plainBrief(site, siteEntryPoint.comment);
+  const introduction =
+    entryPoint.subpath === "."
+      ? escapeText(description ?? "")
+      : renderSummary(site, siteEntryPoint.comment);
   const lines = [
     ...(description
       ? [`---\ndescription: ${JSON.stringify(description)}\n---`, ""]
@@ -174,7 +191,7 @@ function renderEntryPoint(
     `# ${entryPoint.importPath}`,
     "",
   ];
-  if (description) lines.push(escapeText(description), "");
+  if (introduction) lines.push(introduction, "");
   const links = sitePackage.entryPoints.map(
     (thisEntryPoint) =>
       `- [${inlineCode(thisEntryPoint.entryPoint.importPath)}](${thisEntryPoint.url})`,
@@ -429,7 +446,13 @@ function propertyFacts(
   type: SomeType | undefined,
   comment: Comment | undefined,
 ): string[] {
-  const facts = [renderType(site, type)];
+  // A field written as a method has a signature in place of a type.
+  const method = type ? undefined : member.signatures?.[0];
+  const facts = [
+    method
+      ? inlineCode(renderSignature(method, " =>"))
+      : renderType(site, type),
+  ];
   if (member.flags.isOptional) facts.push("Optional");
   if (member.flags.isReadonly || (member.getSignature && !member.setSignature))
     facts.push("Read-only");
@@ -457,7 +480,7 @@ function renderFieldList(
   if (depth > 5) return "";
   return fields
     .map((field) => {
-      const comment = field.comment ?? field.getSignature?.comment;
+      const comment = memberComment(field);
       const type = field.type ?? field.getSignature?.type;
       const shown = shownType(site, type);
       const facts = propertyFacts(site, field, shown.type, comment);
@@ -558,7 +581,7 @@ function renderProperty(
   prefix = "",
   checked: Checked = undefined,
 ): string {
-  const comment = member.comment ?? member.getSignature?.comment;
+  const comment = memberComment(member);
   const type = member.type ?? member.getSignature?.type;
   const shown = shownType(site, type);
   const facts = propertyFacts(site, member, shown.type, comment);
@@ -584,7 +607,9 @@ function renderProperty(
   if (fieldList) parts.push(fieldList);
   // A function-valued property: document its parameters too.
   const signature =
-    type?.type === "reflection" ? type.declaration.signatures?.[0] : undefined;
+    type?.type === "reflection"
+      ? type.declaration.signatures?.[0]
+      : member.signatures?.[0];
   if (signature?.parameters?.some((parameter) => parameter.comment)) {
     parts.push(renderSignatureDetails(site, signature, level + 1));
   }
@@ -796,7 +821,8 @@ function plainBrief(site: Site, comment: Comment | undefined): string {
   const text = renderBrief(site, comment)
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/<[^>]*>|\{"|"\}/g, "")
-    .replace(/[`*_\\]/g, "")
+    // Drop the Markdown marks, but keep `_` and `\` in code, and escaped marks.
+    .replace(/`([^`]*)`|\\(.)|[*_`]/g, "$1$2")
     .trim();
   // Search engines show about one sentence.
   return /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;

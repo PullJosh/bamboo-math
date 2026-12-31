@@ -22,28 +22,28 @@ import { isPartOfName } from "../name-subscripts.js";
 // `caret-matches.css`, beside the other stylesheets in `dom/`.
 
 /**
- * The plugin that, while the input has focus, tags
- * what matches the bracket or variable at the caret.
+ * Highlights what matches the bracket or variable beside the caret, as code
+ * editors do. With the caret next to a bracket, its partner lights up. With the
+ * caret next to a variable, so does every other place that variable is used.
  *
- * A bracket just before the caret (or, failing that, just after it) and its
- * partner get `data-bamboo-caret-match="pair"`. Partners are any two
- * the parse pairs up, even around something unfinished, as in `(1+)`.
+ * It's included in `defaults()`, and its stylesheet,
+ * `@bamboo-math/input/dom/caret-matches.css`, is part of `defaults.css`. Change
+ * the color with `--bamboo-caret-match-color`. Nothing is highlighted while the
+ * input doesn't have focus.
  *
- * A variable just before the caret (or, failing that, the one the caret is
- * in) gets `data-bamboo-caret-match="symbol"` along with every other occurrence
- * of the same variable. For a bound variable that means the symbols bound by
- * the same binder, such as every `x` in `f(x) = x²`; for a free one, every
- * free symbol with its name. A variable that occurs only once isn't tagged.
+ * The plugin looks just before the caret first, and then after it. For your own
+ * CSS, it marks both brackets of a pair with `data-bamboo-caret-match="pair"`,
+ * and each use of a variable with `data-bamboo-caret-match="symbol"`. A
+ * variable that's used only once isn't marked. Brackets match even around
+ * something unfinished, as in `(1+)`.
  *
- * A subscript is part of a variable's name, so `v_1` and `v_2` don't match,
- * unless the structs context declares the variable as indexed, as `a` might
- * be: then `a_1` and `a_2` do.
- * A letter in a subscript that's part of a name, such as the `x` in `v_max`,
- * isn't an occurrence of `x`, but one in the subscript of a variable the
- * structs context declares as indexed is.
+ * Two variables with the same name don't always match. The `x` in f(x) = x² is
+ * the function's own parameter, so it matches only within that definition.
  *
- * Its styles are in `@bamboo-math/input/dom/caret-matches.css`, which
- * `defaults.css` includes.
+ * A subscript is part of a variable's name, so v₁ and v₂ don't match, and
+ * neither does the x in v_max match a separate x. The exception is a variable
+ * declared as indexed in the input's `structsContext`. If `a` is, then a₁ and
+ * a₂ match, and a variable in the subscript counts as a use of that variable.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({
   semanticStyles: (view: PluginView): SemanticStyle[] => {

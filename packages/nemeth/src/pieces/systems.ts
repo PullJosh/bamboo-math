@@ -16,10 +16,20 @@ const systemParselet: NemethParselet = defineLeafParselet({
 });
 
 /**
- * System beads, written on one line with a large brace before each equation:
- * `.,(x+y .k #3 .,(x-y .k #1`. If more math follows, a closing brace, `.,)`,
- * says where the last one ends. Equations on lines of their own, each with a
- * closing brace, or with `⣍` between them, read as them too.
+ * Converts systems of equations to and from Nemeth braille. It's one of the
+ * pieces that make up {@link defaultNemeth}, which {@link nemeth} uses by
+ * default, so you only need it if you're choosing the pieces yourself, as in
+ * `nemeth([symbolsNemeth(), systemsNemeth()])`.
+ *
+ * The equations are written on one line, with a large brace before each. The
+ * system x + y = 3 and x − y = 1 is `⠨⠠⠷⠭⠬⠽⠀⠨⠅⠀⠼⠒⠀⠨⠠⠷⠭⠤⠽⠀⠨⠅⠀⠼⠂`. In Braille
+ * ASCII, which spells each braille cell as a keyboard character, that's
+ * `.,(x+y .k #3 .,(x-y .k #1`, and `.,(` is the large brace. If more math
+ * follows, a closing brace, `.,)`, shows where the last equation ends. Putting
+ * the equations on one line is Bamboo's own convention, and may change.
+ *
+ * It can also read equations that are each on their own line, that each have a
+ * closing brace, or that have `⣍` between them.
  */
 export const systemsNemeth = defineNemethPiece("systems", () => ({
   parselets: [systemParselet],

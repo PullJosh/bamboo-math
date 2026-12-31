@@ -2,7 +2,7 @@
   "name": "@bamboo-math/input-svelte",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "A Svelte component for math inputs from @bamboo-math/input.",
+  "description": "Svelte components for typing math and for showing it.",
   "keywords": [
     "math",
     "experimental"

@@ -24,34 +24,36 @@ import {
 // `handles.ts`, and styled by `matrix-resizing.css`, beside it. From the keyboard, Enter and `,` add a row or column and Backspace in an
 // empty one takes it away.
 
-/** Options for the {@link matrixResizing} plugin. */
+/**
+ * Changes how the {@link matrixResizing} plugin's handles look, and where a
+ * matrix's size is shown during a drag.
+ */
 export interface MatrixResizingOptions {
   /**
-   * The handle drawn on each matrix: a built-in
-   * one by name, or your own {@link MatrixResizeHandle}.
+   * The handle drawn on each matrix. Give the name of a built-in one:
    *
-   * The built-in handles are `"corner"`, an L just outside the matrix's
-   * bottom right corner; `"circle"`, a dot on the bottom end of its right
-   * bracket; `"triangle"`, a solid triangle inside its bottom right corner;
-   * and `"grip"`, dots in a triangle there. Their size and color are set in
-   * CSS, with `--bamboo-matrix-resize-size` and `--bamboo-matrix-resize-color`.
+   * - `"corner"`: an L shape just outside the matrix's bottom right corner.
+   * - `"circle"`: a dot on the bottom end of its right bracket.
+   * - `"triangle"`: a solid triangle inside its bottom right corner.
+   * - `"grip"`: dots arranged in a triangle inside that corner.
+   *
+   * Set their size and color in CSS, with `--bamboo-matrix-resize-size` and
+   * `--bamboo-matrix-resize-color`. To draw something else, pass a
+   * {@link MatrixResizeHandle} function.
    *
    * @defaultValue `"corner"`
    */
   handle?: MatrixResizeHandleName | MatrixResizeHandle;
   /**
-   * Where the matrix's new size, such as "3×2", is
-   * shown beside the handle while it's dragged, or `false` to not show it.
+   * Where to show the matrix's new size, such as "3×2", while the user drags.
+   * Use `false` to not show it.
    *
    * @defaultValue `"below"`
    */
   sizeLabel?: MatrixResizeSizeLabel;
 }
 
-/**
- * Which side of the handle {@link matrixResizing}
- * shows a matrix's size on while it's dragged, or `false` for nowhere.
- */
+/** The side is relative to the handle. */
 export type MatrixResizeSizeLabel =
   "below" | "above" | "left" | "right" | false;
 
@@ -64,20 +66,22 @@ interface FoundMatrix {
 }
 
 /**
- * The plugin that puts a handle on each matrix's
- * bottom right corner, which the user drags to add or remove rows and
- * columns.
+ * Lets people resize a matrix by dragging a handle at its bottom right corner.
+ * Dragging out adds rows and columns, and dragging in removes them.
  *
- * Moving the handle by one row's height or one column's width changes the
- * size by one, and the screen reader announces the new size. The whole drag
- * is one undo step, and Escape cancels it. Dragging back within the same drag
- * restores what the removed rows and columns held. From the keyboard, the
- * same edits are made by the `matrices` plugin's keys, and Backspace in an
- * empty row or column removes it.
+ * It isn't part of `defaults()`. To use it, add it to your list of plugins and
+ * import its stylesheet, `@bamboo-math/input/dom/matrix-resizing.css`, beside
+ * `defaults.css`. It needs the {@link matrices} plugin, which `defaults()`
+ * includes.
  *
- * It isn't in {@link defaults}, and it needs the `matrices` plugin. Its styles
- * are in `@bamboo-math/input/dom/matrix-resizing.css`, which
- * `defaults.css` doesn't include.
+ * The size changes by one for each row's height or column's width that the
+ * handle moves, and screen readers hear each new size. If the user drags inward
+ * and back out before letting go, the entries that disappeared come back.
+ * Escape cancels the drag, and undo reverses a finished one in a single step.
+ *
+ * People who don't use a pointer can make the same changes from the keyboard,
+ * without this plugin: Enter adds a row, `,` adds a column, and Backspace
+ * removes an empty one.
  *
  * @example
  * ```ts

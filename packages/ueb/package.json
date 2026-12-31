@@ -2,7 +2,7 @@
   "name": "@bamboo-math/ueb",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "Reads math written in Unified English Braille into beads, and writes beads as UEB.",
+  "description": "Turns math in Unified English Braille (UEB) into Bamboo math, and Bamboo math into UEB.",
   "keywords": [
     "math",
     "experimental"

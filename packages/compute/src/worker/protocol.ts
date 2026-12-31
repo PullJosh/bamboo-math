@@ -46,8 +46,22 @@ export type Reply =
       readonly message: string;
     };
 
-/** One end of a channel of messages, as a worker's global scope is. */
+/**
+ * A `Port` sends and receives messages. {@link serveCompute} uses one to talk
+ * to the page. Inside a web worker, the worker itself is one, and that's the
+ * default. You'd only need this type to run `serveCompute` somewhere else, such
+ * as over a `MessageChannel` in a test.
+ */
 export interface Port {
+  /**
+   * Sends a message to the other end.
+   *
+   * @param message - The reply to a calculation.
+   */
   postMessage(message: unknown): void;
+  /**
+   * The function called with each message that arrives. `serveCompute` sets
+   * this, replacing any function you've put here.
+   */
   onmessage: ((event: { readonly data: unknown }) => void) | null;
 }

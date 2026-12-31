@@ -154,24 +154,29 @@ function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
 }
 
 /**
- * Divides out the factors that the numerator and
- * denominator of each fraction have in common, as in
- * `(x² − 1)/(x − 1) → x + 1`.
+ * Simplifies fractions by cancelling what the top and bottom have in common.
+ * For example, `(x² − 1)/(x − 1)` becomes `x + 1`, and `6x/4` becomes `3x/2`.
  *
- * Both sides are first factored completely, as {@link factor} does, and
- * common numbers are divided out too. A factor also cancels with its
- * opposite, leaving `−1`, so `(1 − x)/(x − 1)` gives `−1`. What remains is
- * left factored. A fraction with nothing in common is returned as the same
- * node.
+ * To find what they share, it factors both sides completely, as {@link factor}
+ * does. Whatever remains is left in factored form. Opposites cancel too,
+ * leaving `−1`, so `(1 − x)/(x − 1)` becomes `−1`.
  *
- * Cancelling can widen the domain: `x²/x` has no value at `0`, but `x` does.
- * Call {@link cancelWhere} to get the conditions that are lost.
+ * Cancelling can lose information. `x²/x` has no value when `x` is `0`, but the
+ * result, `x`, does. If that matters to you, use {@link cancelWhere}, which
+ * also tells you which values to rule out.
+ *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means). Every fraction in it is simplified.
+ * @param options - Lets you simplify only one part of the expression. Usually
+ *   left out.
+ * @returns A new struct, or the same object you passed in if nothing cancelled.
  *
  * @example
  * ```ts
  * import { cancel } from "@bamboo-math/compute";
  * import { divide, power, subtract } from "@bamboo-math/structs";
  *
+ * // (x² − 1)/(x − 1)
  * cancel(divide(subtract(power("x", 2), 1), subtract("x", 1))); // → x + 1
  * ```
  */
@@ -180,14 +185,38 @@ export function cancel(node: Node, options: OperationOptions = {}): Node {
 }
 
 /**
- * Cancels like {@link cancel}, and also returns
- * the conditions under which the result equals the input. For example
- * `x²/x` gives `x` where `x ≠ 0`, and `(x² − 1)/(x − 1)` gives `x + 1` where
- * `x ≠ 1`.
+ * Simplifies fractions as {@link cancel} does, and also tells you when the
+ * result is equal to the original. For example, `x²/x` gives `x`, with the
+ * condition `x ≠ 0`, because the original has no value at `0`.
  *
- * There is one condition for each factor divided out of a denominator,
- * saying it isn't `0`. A factor that is still in a denominator afterwards
- * keeps its own restriction, so `x/x²` gives `1/x` with no conditions.
+ * Use this instead of `cancel` when you need to show or check those conditions,
+ * as in "`x + 1`, where `x ≠ 1`".
+ *
+ * You get one condition for each factor that disappears from the bottom of a
+ * fraction. If the factor is still there after cancelling, there's no condition
+ * for it, since the result already has no value there. So `x/x²` gives `1/x`
+ * with no conditions.
+ *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means). Every fraction in it is simplified.
+ * @param options - Lets you simplify only one part of the expression. Usually
+ *   left out.
+ * @returns The simplified expression as `node`, and the conditions as a list in
+ *   `where`. To join them into one statement, such as `y = x + 1 and x ≠ 1`,
+ *   use {@link conditionOf}.
+ *
+ * @example
+ * ```ts
+ * import { cancelWhere } from "@bamboo-math/compute";
+ * import { divide, power, subtract } from "@bamboo-math/structs";
+ *
+ * // (x² − 1)/(x − 1)
+ * const { node, where } = cancelWhere(
+ *   divide(subtract(power("x", 2), 1), subtract("x", 1)),
+ * );
+ * node; // → x + 1
+ * where; // → [x ≠ 1]
+ * ```
  */
 export function cancelWhere(
   node: Node,

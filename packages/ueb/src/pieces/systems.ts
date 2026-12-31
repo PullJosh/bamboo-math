@@ -16,10 +16,20 @@ const systemParselet: UebParselet = defineLeafParselet({
 });
 
 /**
- * System beads, written on one line with a large brace before each equation:
- * `,_<x"6y"7#c ,_<x"-y"7#a`. If more math follows, a closing brace, `,_>`,
- * says where the last one ends. Equations on lines of their own, each with a
- * closing brace, or with `⣍` between them, read as them too.
+ * Converts systems of equations to and from Unified English Braille (UEB). It's
+ * one of the pieces that make up {@link defaultUeb}, which {@link ueb} uses by
+ * default, so you only need it if you're choosing the pieces yourself, as in
+ * `ueb([symbolsUeb(), systemsUeb()])`.
+ *
+ * The equations are written on one line, with a large brace before each. The
+ * system x + y = 3 and x − y = 1 is `⠠⠸⠣⠭⠐⠖⠽⠐⠶⠼⠉⠀⠠⠸⠣⠭⠐⠤⠽⠐⠶⠼⠁`. In Braille
+ * ASCII, which spells each braille cell as a keyboard character, that's
+ * `,_<x"6y"7#c ,_<x"-y"7#a`, and `,_<` is the large brace. If more math
+ * follows, a closing brace, `,_>`, shows where the last equation ends. Putting
+ * the equations on one line is Bamboo's own convention, and may change.
+ *
+ * It can also read equations that are each on their own line, that each have a
+ * closing brace, or that have `⣍` between them.
  */
 export const systemsUeb = defineUebPiece("systems", () => ({
   parselets: [systemParselet],

@@ -18,55 +18,47 @@ import { maxIndexTerms, termCount } from "./overIndex.js";
 import type { Scope } from "./scope.js";
 
 /**
- * One reason an expression can't be given a value,
- * from {@link evaluationProblems}, told apart by `kind`.
+ * Describes one reason an expression can't be evaluated. You get a list of
+ * these from {@link evaluationProblems}, and can use them to write a helpful
+ * error message. The `kind` says what's wrong:
+ *
+ * - `unknown`: `symbol` has no value in the scope. It's a letter, or the name
+ *   of a function that's called.
+ * - `circular`: the definition of `symbol` refers back to itself, as when `a`
+ *   is `b + 1` and `b` is `a`.
+ * - `arity`: the function `symbol` is called with the wrong number of
+ *   arguments. It takes `expected`, and was `given` another number.
+ * - `notANumber`: `node` can't be a real number, as an equation, a set or `i`
+ *   can't. This is also the kind for a limit or integral that has no value, for
+ *   a sum whose bounds aren't whole numbers, and for an endless sum that isn't
+ *   geometric, since those aren't worked out.
+ * - `diverges`: `node` is an endless geometric sum that doesn't approach any
+ *   number, such as `∑_{n=0}^∞ 2ⁿ`.
+ * - `tooLarge`: `node` is a sum or product with more than 10,000 terms, which
+ *   isn't worked out at all.
+ *
+ * If you ask for the `exact` option, there are more reasons, about why there's
+ * no exact value. `node` is the first part of the expression without one:
+ *
+ * - `inexact`: its value is only known approximately, as for `∛2`, `e` or
+ *   `sin 1`.
+ * - `noValue`: it has no real value, as for `1/0`.
+ * - `tooLarge`: it's too large to work out exactly.
+ *
+ * For `inexact`, and for a value that's only too large to be exact,
+ * {@link evaluateExact} still gives you an approximate number.
  */
 export type EvaluationProblem =
-  /**
-   * `symbol` has no value in the scope. It is
-   * either a symbol or the name of a function that is called.
-   */
   | { readonly kind: "unknown"; readonly symbol: SymbolNode }
-  /**
-   * The definition of `symbol` in the scope refers
-   * back to itself, directly or through other definitions.
-   */
   | { readonly kind: "circular"; readonly symbol: SymbolNode }
-  /**
-   * The function `symbol` is called with `given`
-   * arguments, but its definition in the scope takes `expected`.
-   */
   | {
       readonly kind: "arity";
       readonly symbol: SymbolNode;
       readonly expected: number;
       readonly given: number;
     }
-  /**
-   * `node` can't be a real number, as an equation,
-   * a set or `i` can't, and nor can a sum over an index whose bounds aren't
-   * whole numbers. A sum to `∞` whose terms aren't geometric is here too,
-   * since it isn't worked out even when it converges.
-   */
   | { readonly kind: "notANumber"; readonly node: Node }
-  /**
-   * `node` is a geometric sum to `∞` that doesn't approach any number, as
-   * `∑_{n=0}^∞ 2ⁿ` doesn't: its ratio isn't between `−1` and `1`.
-   */
   | { readonly kind: "diverges"; readonly node: Node }
-  /**
-   * `node` is the first part of the expression with
-   * no exact value. Reported only with the `exact` option of
-   * {@link evaluationProblems}, except that a sum or a product over an index
-   * with more than 10,000 terms is always reported as `tooLarge`, and has no
-   * approximate value either.
-   *
-   * The `kind` says why: `inexact` when its value is known only
-   * approximately, as for `∛2`, `e` or `sin 1`; `noValue` when it has no
-   * real value, as for `1/0`; and `tooLarge` when it's too large to work out
-   * exactly. {@link evaluateExact} still gives an approximate value for
-   * `inexact` and `tooLarge`.
-   */
   | {
       readonly kind: "inexact" | "noValue" | "tooLarge";
       readonly node: Node;
@@ -75,17 +67,16 @@ export type EvaluationProblem =
 /** Options for {@link evaluationProblems}. */
 export interface EvaluationProblemsOptions {
   /**
-   * The names of the variables a compiled function
-   * will take, such as `["x"]` for `compileFloat(node, scope, "x")`. They
-   * aren't reported as unknown, and any value the scope gives them is
-   * ignored.
+   * Names that don't need a value yet, because you'll supply it later. If
+   * you're going to call `compileFloat(node, scope, "x")`, pass `["x"]` here so
+   * that `x` isn't reported as unknown. Any value the scope gives these names
+   * is ignored.
    */
   readonly variables?: readonly string[];
   /**
-   * Whether to also look for a reason
-   * {@link evaluateExact} can't give an exact value, once no other problem is
-   * found. At most one more problem is added. It can't be combined with
-   * `variables`.
+   * Whether to also explain why {@link evaluateExact} can't give an exact
+   * answer. This adds at most one problem, and only if there are no others. It
+   * can't be combined with `variables`.
    *
    * @defaultValue `false`
    */
@@ -93,17 +84,29 @@ export interface EvaluationProblemsOptions {
 }
 
 /**
- * Lists what keeps an expression from having a
- * value in `scope`: symbols the scope doesn't give, definitions that refer
- * back to themselves, functions called with the wrong number of arguments,
- * and parts that can't be numbers. Definitions in the scope are checked too.
- * Each problem is listed once, in the order it's first met.
+ * Tells you what's stopping an expression from being evaluated, such as a
+ * letter with no value. Use it to show a helpful message instead of just
+ * "error" or `NaN`.
  *
- * An empty list means every symbol has a value. Check an expression once
- * with this before evaluating it at many points: when the list is empty, a
- * `NaN` from {@link compileFloat} or {@link evaluateFloat} means the
- * expression has no real value at that point, as `1/x` has none at `0`.
+ * It finds letters and functions that `scope` doesn't define, definitions that
+ * refer back to themselves, functions called with the wrong number of
+ * arguments, and things that can't be numbers, such as an equation. It looks
+ * through the definitions in the scope too. Each problem is listed once, in the
+ * order it's found.
  *
+ * An empty list means nothing is missing or misused. The expression can still
+ * have no value for particular numbers, as `1/x` has none at `0`, and those
+ * aren't reported unless you use the `exact` option. So if you're going to
+ * evaluate at many points with {@link compileFloat}, check once with this
+ * first, and name the variables in the `variables` option. After that, a `NaN`
+ * means there's no value at that point.
+ *
+ * @param node - The expression to check, as a struct (an object that describes
+ *   what math means).
+ * @param scope - The values you plan to evaluate it with, such as `{ x: 1 }`.
+ * @param options - Lets you name letters that will get values later, or ask why
+ *   the answer isn't exact.
+ * @returns The problems, or an empty list if there are none.
  * @throws {TypeError} When `exact` and `variables` are both given.
  *
  * @example
@@ -111,6 +114,7 @@ export interface EvaluationProblemsOptions {
  * import { evaluationProblems } from "@bamboo-math/compute";
  * import { add } from "@bamboo-math/structs";
  *
+ * // x + y, with only x known
  * evaluationProblems(add("x", "y"), { x: 1 });
  * // → [{ kind: "unknown", symbol: y }]
  * ```

@@ -9,14 +9,15 @@ import type { ClipboardContent } from "./clipboard.js";
  */
 export interface KeyPress {
   /**
-   * The key, named as `KeyboardEvent.key` names it,
-   * such as `"a"`, `"^"` or `"ArrowLeft"`.
+   * The key, as the browser's `KeyboardEvent.key` names it, such as `"a"`,
+   * `"^"` or `"ArrowLeft"`.
    */
   key: string;
   /**
-   * The physical key, named as `KeyboardEvent.code`
-   * names it, such as `"KeyR"`. It doesn't change when a modifier changes
-   * `key`, as Option does on a Mac. Left out for an on-screen key.
+   * Where the key is on the keyboard, as the browser's `KeyboardEvent.code`
+   * names it, such as `"KeyR"`. Unlike `key`, it stays the same when a modifier
+   * changes what the key types, as Option does on a Mac. Leave it out for a key
+   * on an on-screen keyboard.
    */
   code?: string;
   /** Whether Shift is held. */
@@ -31,10 +32,9 @@ export interface KeyPress {
    */
   meta?: boolean;
   /**
-   * Present only when the press comes with access
-   * to the clipboard, from a copy, cut or paste. For a paste it holds what
-   * the clipboard holds. For a copy or cut it's empty, and the key handler
-   * can put content on the clipboard.
+   * What's on the clipboard, by MIME type. It's only there when the press is a
+   * copy, cut or paste. For a paste, it holds what's being pasted. For a copy
+   * or cut it's empty, and the key handler can put something on the clipboard.
    */
   clipboard?: ClipboardContent;
 }

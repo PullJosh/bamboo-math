@@ -16,9 +16,26 @@ import type { InputConfig } from "./config.js";
 export const latexMimeType = "application/x-latex";
 
 /**
- * The formats an input copies and pastes, keyed by the MIME type each is on
- * the clipboard as. Beads are always copied too, so math pastes back into an
- * input without loss, and `{}` leaves only those.
+ * Chooses which text formats math is copied as and pasted from, for exchanging
+ * it with other apps. Pass it to {@link createInput} as `clipboard`. By
+ * default, an input uses plain text and LaTeX.
+ *
+ * Each key is a MIME type, the clipboard's name for a kind of content. Each
+ * value is a format, such as `latex()` from `@bamboo-math/latex`. Most apps
+ * paste `text/plain`, so that's the one to change if you want people to get
+ * LaTeX when they paste into a text editor.
+ *
+ * Math copied between two Bamboo inputs always keeps its exact structure,
+ * whichever formats you choose. An empty object, `{}`, leaves only that.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@bamboo-math/input/dom";
+ * import { latex } from "@bamboo-math/latex";
+ *
+ * // Copies math as LaTeX, for pasting into any text.
+ * createInput("#answer", { clipboard: { "text/plain": latex() } });
+ * ```
  */
 export type ClipboardFormats = Readonly<Record<string, Format>>;
 

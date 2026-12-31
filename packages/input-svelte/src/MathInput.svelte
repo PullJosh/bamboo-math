@@ -40,160 +40,219 @@
     "onchange" | "onselectionchange"
   > {
     /**
-     * The contents, as a root strand. Use
-     * `bind:value` to keep a variable in step with the input, or pass a value
-     * once to set the starting contents.
+     * The math in the input. Use `bind:value` to keep a variable in step with
+     * what the user types, or pass a value once to set the starting contents.
      *
-     * Setting it to the strand the input last reported keeps the selection
-     * and the undo history. Setting any other strand replaces the contents,
-     * puts the caret at the end and clears the undo history.
+     * The math is a strand: an array of the characters and structures, such as
+     * fractions, that were typed. An empty array is an empty input. To start
+     * with some math, build a strand with `chars("2x+1")` from
+     * `@bamboo-math/strands`, or from LaTeX with
+     * `latex().read("\\frac{1}{2}").result` from `@bamboo-math/latex`.
+     *
+     * Setting it to the strand the input last reported, as `bind:value` does,
+     * keeps the user's selection and undo history. Setting any other strand
+     * replaces the contents, puts the caret at the end and clears the undo
+     * history.
      */
     value?: Strand;
     // ADR 0037: named as Svelte names a text field's attribute.
     /**
-     * Whether the user is kept from changing the
-     * contents, as a read-only `<textarea>` is. They can still focus it,
-     * move the selection and copy, and setting `value` or calling
-     * `input.act(…)` still changes it. The element is marked with
-     * `data-readonly`, for styling. Defaults to `false`.
+     * Whether to keep the user from changing the math, as with a read-only
+     * `<textarea>`. They can still focus the input, move through it and copy
+     * from it. Your code can still change it, by setting `value` or with
+     * `input.act(…)`. Defaults to `false`.
+     *
+     * To style read-only inputs, select on the `data-readonly` attribute. For
+     * math that nobody needs to focus or move through, use `MathStatic`
+     * instead.
      */
     readonly?: boolean;
     // ADR 0038.
     /**
-     * Whether the input is disabled, as a disabled
-     * `<textarea>` is. It can't be focused and leaves the tab order, and
-     * nothing the user does changes it or its selection, but setting `value`
-     * or calling `input.act(…)` still changes it. The element is marked with
-     * `data-disabled`, and the default stylesheet dims it. Defaults to
-     * `false`.
+     * Whether to turn the input off, as with a disabled `<textarea>`. The user
+     * can't focus it, reach it with Tab, or change anything in it. Your code
+     * can still change it, by setting `value` or with `input.act(…)`. Defaults
+     * to `false`.
+     *
+     * The default stylesheet dims a disabled input. To style it yourself,
+     * select on the `data-disabled` attribute.
      */
     disabled?: boolean;
     // ADR 0029: the list is the whole list of plugins.
     /**
-     * Every plugin the input is made of. Defaults
-     * to `[defaults()]`. The list is compared by identity, and a new list
-     * makes the input set up its plugins again, so create it once rather
-     * than inline in the markup.
+     * The features the input has, such as typing fractions, undo and Greek
+     * letters. Each one is a plugin. Defaults to `[defaults()]`, which has all
+     * the usual ones, so you only need this to add, remove or configure a
+     * feature.
+     *
+     * The list replaces the default one, so to add a plugin, include the
+     * defaults too: `[defaults(), myPlugin()]`. To leave one out, use an option
+     * of `defaults`, such as `[defaults({ greek: false })]`.
+     *
+     * Create the list once, in the component's script, and not inline in the
+     * markup. A new list makes the input set itself up again.
      */
     plugins?: Plugins;
     /**
-     * Changes to how the plugins' bead types are
-     * drawn or read aloud, keyed by bead type name. Compared by identity,
-     * like `plugins`.
+     * Changes how certain kinds of math are drawn or read aloud, without
+     * writing a plugin. For example, you could have screen readers say "ratio"
+     * for a fraction.
+     *
+     * The keys are the names of bead types, which are the kinds of items math
+     * is made of, such as `fraction`. Create the object once, as for `plugins`.
      */
     overrides?: NoInfer<Overrides<Plugins>>;
     // ADR 0031: the grammar is separate from the plugins.
     /**
-     * The grammar pieces the contents are parsed
-     * with. Defaults to `[defaultGrammar()]`, and `null` turns parsing off.
-     * Compared by identity, like `plugins`.
+     * The rules for turning what the user types into its mathematical meaning,
+     * which you can read from `input.parsed`. Defaults to `[defaultGrammar()]`,
+     * which understands all of the built-in notation, so you only need this to
+     * change the rules or add notation of your own. With `null`, the math isn't
+     * given a meaning at all.
+     *
+     * To say what particular names mean, such as that `f` is a function, set
+     * `structsContext` on the input you get from `bind:input` instead. Create
+     * the list once, as for `plugins`.
      */
     grammar?: readonly GrammarPiece[] | null;
     /**
-     * The formats copied and pasted, keyed by the MIME type each is on the
-     * clipboard as. Defaults to plain text and LaTeX. Beads are always copied
-     * too. Compared by identity, like `plugins`.
+     * The text formats that math is copied and pasted as, for moving it to and
+     * from other apps. Defaults to plain text and LaTeX. The keys are MIME
+     * types, such as `"text/plain"`, and the values are formats, such as
+     * `latex()`.
+     *
+     * Math copied from one Bamboo input pastes into another exactly as it was,
+     * whatever formats you choose. Create the object once, as for `plugins`.
      */
     clipboard?: ClipboardFormats;
     // ADR 0043: editing modes share the contents.
     /**
-     * The ways the user can edit the input, such as drawn math and LaTeX, made
-     * with `richMode` and `textMode`. The user switches with Alt+Shift+F, and
-     * the parent can with the `editingMode` preference. Defaults to
-     * `defaultModes`: drawn math, plain text, LaTeX, Nemeth and UEB. Give
-     * `[richMode("math")]` for only drawn math. Compared by identity,
-     * so make the list once.
+     * The ways the user can choose to edit the math. By default they can edit
+     * it as drawn math, plain text, LaTeX, or Nemeth or UEB braille, and switch
+     * with Alt+Shift+F (Option+Shift+F on a Mac). To offer only the drawn math,
+     * give `[richMode("math")]`.
+     *
+     * Make each mode with `richMode`, for drawn math, or `textMode`, for a text
+     * format. The default list is `defaultModes`. To switch modes from your own
+     * code, use the `editingMode` preference in `preferences`. Create the list
+     * once, as for `plugins`.
      */
     modes?: readonly EditingMode[];
     /**
-     * Called with the new state after every edit
-     * that changes the contents, whether from a key press or from
-     * `input.act(…)`. Not called when setting `value` replaces the contents.
+     * Called after every edit that changes the math, whether the user made it
+     * or your code did with `input.act(…)`. It isn't called when setting
+     * `value` replaces the contents.
+     *
+     * The math is in `state.root`, as a strand that you can save or turn into
+     * LaTeX. The rest of `state` is the selection and the undo history.
+     * `info.held` is `true` while an edit is still in progress, such as during
+     * a drag, so code that saves the math can wait until it's `false`.
      */
     onchange?: (state: InputState, info: EditInfo) => void;
     /**
-     * Called with the new state after every edit
-     * that moves the selection, whether or not it changes the contents too.
-     * When one edit does both, `onchange` is called first.
+     * Called when the caret moves or what's selected changes, whether or not
+     * the math changes too. When both change at once, `onchange` is called
+     * first. It isn't called when a new `value` replaces the contents. Most
+     * apps don't need this. The new selection is in `state.selection`.
      */
     onselectionchange?: (state: InputState, info: EditInfo) => void;
     // ADR 0018 covers preferences and their stores.
     /**
-     * User preferences to control from the parent,
-     * usually with `bind:preferences`.
+     * User preferences that you want to control yourself, such as
+     * `{ verbosity: "brief" }` for how much screen readers say. Usually given
+     * with `bind:preferences`. Without this, the input looks after them: the
+     * user changes them on its help screen, and they're remembered in the
+     * browser's `localStorage`, for every input on your site.
      *
-     * For each preference listed, the input uses the value given, and when
-     * the user changes it, the input writes a new object with the change
-     * back to this prop. Preferences not listed are kept in their preference
-     * store.
+     * The input uses the values you give here. When the user changes one, the
+     * input sets this prop to a new object with the change. Any preference you
+     * don't list still works the usual way.
      */
     preferences?: Partial<Preferences>;
     /**
-     * Called when the user changes a preference in
-     * the input, such as from its help screen, whether or not the preference
-     * is listed in `preferences`.
+     * Called with a preference's name and new value when the user changes it
+     * with a keyboard shortcut, or your code changes it with `input.act(…)`.
+     *
+     * For the preferences you list in `preferences`, it's also called when the
+     * user changes one on the help screen. For the others, a change on the help
+     * screen only goes to the preference's store, which you can choose and
+     * watch with `preferenceOptions`.
      */
     onpreferencechange?: <K extends PreferenceName>(
       name: K,
       value: Preferences[K],
     ) => void;
     /**
-     * Each preference's starting value, allowed
-     * values and preference store. The store of a preference listed in
-     * `preferences` is ignored.
+     * Sets up the user preferences: the value each one starts at, the values
+     * the user can choose from, and where their choice is remembered. For
+     * example, `{ verbosity: { start: "brief" } }` starts everyone with shorter
+     * screen reader announcements, and lets them change it.
+     *
+     * For a preference that's also in `preferences`, the place to remember it
+     * (its `store`) is ignored, since you're keeping the value yourself.
      */
     preferenceOptions?: PreferenceOptions;
     /**
-     * The platform key presses come from, which
-     * decides whether `Mod` in a shortcut means Command or Control. Detected
-     * from the browser by default.
+     * The operating system to follow for keyboard shortcuts, such as Command+Z
+     * on a Mac and Ctrl+Z elsewhere. It's detected from the browser, so you
+     * only need this to try out how the input behaves on another system.
      */
     platform?: Platform;
     // ADR 0021 covers announcements.
     /**
-     * Receives the text of each screen reader
-     * announcement, so the app can speak it through its own live region.
-     * When set, the input doesn't create a live region of its own. Of
-     * several announcements in quick succession, only the last is passed on.
+     * Speaks the input's screen reader announcements in your own way. You only
+     * need this if your app already has a live region (an element whose changes
+     * screen readers read out) that all announcements should go through.
+     * Without it, the input makes its own.
      *
-     * Adding or removing this prop mounts the input again, keeping its
-     * state.
+     * It's called with the text to speak. When several announcements come in
+     * quick succession, you only get the last. Adding or removing this prop
+     * creates the input again, keeping its contents, selection and undo
+     * history.
      */
     announce?: (message: string) => void;
     // ADR 0022 covers the help screen.
     /**
-     * Opens the help screen, when the user presses
-     * the help key or code calls `input.act((tx) => tx.showHelp())`.
-     * Defaults to `helpScreen()` from `@bamboo-math/input/dom`, and
-     * `helpScreen(options)` makes a configured one.
+     * Opens the help screen, which lists the keyboard shortcuts and the user's
+     * preferences. The input calls this when the user presses the help key,
+     * Alt+Shift+H (Option+Shift+H on a Mac), or when your code calls
+     * `input.act((tx) => tx.showHelp())`.
+     *
+     * Defaults to `helpScreen()` from `@bamboo-math/input/dom`, a dialog. Pass
+     * `helpScreen(options)` to change its wording or sections, or a function of
+     * your own to show something else.
      */
     showHelp?: (input: Input) => void;
     /**
-     * Writes the hint that tells screen reader
-     * users about the help key, given the key as it's spoken, such as
-     * "Option Shift H". Return `undefined` for no hint. The default hint is
-     * "Option Shift H for math commands".
+     * Writes the hint that tells screen reader users how to open help. By
+     * default they hear "Option Shift H for math commands" on a Mac. Use this
+     * to translate or reword it.
+     *
+     * It's given the keys as they're spoken, such as "Option Shift H". Return
+     * `undefined` for no hint.
      */
     helpHint?: (keys: string) => string | undefined;
     // ADR 0033 covers math fonts.
     /**
-     * The name of the math font to draw the input
-     * in, such as `"stix-two"`. Also import the font's stylesheet, such as
-     * `@bamboo-math/input/fonts/stix-two.css`. Without a font, the input
-     * uses its built-in drawing.
+     * The math font to draw the input in, such as `"stix-two"`. Import the
+     * font's stylesheet too, such as `@bamboo-math/input/fonts/stix-two.css`.
+     * Without this, the input uses its built-in look.
      */
     font?: string;
     /**
-     * The {@link Input} the component mounts, for
-     * calling its methods directly, such as `focus()` or `act(…)`. Read it
-     * with `bind:input`. Changing `element` or adding or removing `announce`
-     * mounts a new one.
+     * Gives you the {@link Input} object behind the component, with
+     * `bind:input`. Use it to do things that props can't, such as
+     * `input.focus()`, inserting math from a button with `input.act(…)`, or
+     * finding out what the math means with `input.parsed`.
+     *
+     * Read it, but don't set it. Changing `element`, or adding or removing
+     * `announce`, creates a new one.
      */
     input?: Input;
     /**
-     * Which element the input is mounted in.
-     * Defaults to `"span"`, which can sit inside a line of text. Changing it
-     * mounts the input again, keeping its state.
+     * The HTML element to put the input in. Defaults to `"span"`, which can sit
+     * in a line of text. Changing it creates the input again, keeping its
+     * contents, selection and undo history.
      */
     element?: "span" | "div";
   }
@@ -429,21 +488,66 @@
 
 <!--
 @component
-A math input as a Svelte component.
+A text field for typing math, as a Svelte component. Typing `/` makes a
+fraction, `^` makes an exponent, and so on.
 
-Use `bind:value` to keep a variable in step with the contents, and give the
-input an accessible name with `aria-label`, as with any form control. To call
-the input's methods, use `bind:input`.
+Import `@bamboo-math/input/dom/defaults.css` once in your app, or the math won't
+be laid out properly. Give each input an accessible name with `aria-label`, as
+with any form control.
+
+Use `bind:value` to keep a variable in step with what's typed. The value isn't a
+string. It's a strand: an array of what was typed, in order, where an item can be
+a character or a structure such as a fraction. It's plain data, so you can save
+it as JSON. To get something else from it:
+
+- **LaTeX:** call `latex().write(value).result`, as in the first example below.
+  Other formats, such as `plainText()`, work the same way.
+- **What the math means**, to check an answer or calculate with it: read
+  `input.parsed.result`, as in the second example. It's a struct, an object that
+  describes the math, such as "1 plus 2". Packages such as
+  `@bamboo-math/compute` work with structs.
+
+To show math that can't be edited, use `MathStatic`.
+
+This example shows the LaTeX for what's typed:
 
 ```svelte
 <script lang="ts">
   import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/dom/defaults.css";
+  import { latex } from "@bamboo-math/latex";
   import type { Strand } from "@bamboo-math/strands";
 
+  const format = latex();
   let value: Strand = $state([]);
 </script>
 
 <MathInput aria-label="Answer" bind:value />
+<p>LaTeX: {format.write(value).result}</p>
+```
+
+This one calculates what's typed. `bind:input` gives it the object behind the
+component:
+
+```svelte
+<script lang="ts">
+  import { evaluateFloat } from "@bamboo-math/compute";
+  import type { Input } from "@bamboo-math/input/dom";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/dom/defaults.css";
+
+  let input: Input | undefined = $state.raw();
+  let answer: number | undefined = $state();
+
+  function calculate() {
+    // There's no struct while the math is empty or unfinished, as in "1+".
+    const struct = input?.parsed?.result;
+    answer = struct && evaluateFloat(struct);
+  }
+</script>
+
+<MathInput aria-label="Calculation" bind:input onchange={calculate} />
+<p>= {answer}</p>
 ```
 -->
 

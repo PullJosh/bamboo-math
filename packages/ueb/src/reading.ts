@@ -14,7 +14,19 @@ import {
 } from "@bamboo-math/strands";
 import { digitOf, spacedSigns } from "./table.js";
 
-/** A parselet that reads UEB's cells and builds the beads they write. */
+/**
+ * A `UebParselet` is one rule for turning Unified English Braille (UEB) into
+ * math, such as "this cell starts a fraction". You write one when you add
+ * notation of your own with {@link defineUebPiece}. Naming this type is only
+ * useful if you define the rule outside that call, so that TypeScript knows
+ * what its `reader` is.
+ *
+ * Make one with a function such as `defineLeafParselet` from
+ * `@bamboo-math/parse`. Its `parse` gets a `reader` that moves through the
+ * braille cells, and returns the beads they stand for: a list of characters and
+ * structures such as fractions. It returns `undefined` if the cells aren't its
+ * notation, and the next rule is tried.
+ */
 export type UebParselet = Parselet<BrailleToken, Strand, FormatReadContext>;
 
 /**
@@ -58,10 +70,20 @@ const takeEmpty = (reader: BrailleReader): boolean =>
   (/^[ .)>+,59]$/.test(valueAt(reader, 3) ?? " ") && take(reader, "$#d"));
 
 /**
- * Reads what's next as the contents of a slot: everything up to a cell that
- * can't go on in it, such as the indicator that ends the slot. It's empty if
- * the sign for an empty slot is there, or nothing is. Read the indicator that
- * ends the slot yourself afterwards.
+ * Reads the math inside a piece of Unified English Braille (UEB) notation, such
+ * as what's in a box. Use it in a parsing rule of your own, right after you've
+ * taken the cells that start the notation. {@link defineUebPiece} has a full
+ * example.
+ *
+ * It reads as far as it can, and stops at the first cell that can't be part of
+ * the math, which should be the one that ends your notation. Check for that
+ * cell yourself afterwards, with `take` from `@bamboo-math/braille`.
+ *
+ * It returns the math as a list of beads: characters, and structures such as
+ * fractions. The list is empty if there's nothing to read, or if the next cells
+ * are Bamboo's sign for an empty place in UEB, `$#d:`.
+ *
+ * @param reader The reader your parsing rule was given.
  */
 export const parseUebSlot = (reader: BrailleReader): Strand =>
   parseIn(reader, "slot");

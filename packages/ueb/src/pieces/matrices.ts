@@ -35,10 +35,19 @@ const matrixParselet: UebParselet = defineLeafParselet({
 });
 
 /**
- * Matrix beads, written on one line with each row in its own enlarged
- * brackets: `,.<#a #b,.> ,.<#c #d,.>`. Rows on lines of their own, or with `_`
- * after each, or in one pair of brackets with `⣍` between them, read as them
- * too.
+ * Converts matrices to and from Unified English Braille (UEB). It's one of the
+ * pieces that make up {@link defaultUeb}, which {@link ueb} uses by default, so
+ * you only need it if you're choosing the pieces yourself, as in
+ * `ueb([symbolsUeb(), matricesUeb()])`.
+ *
+ * A matrix is written on one line, with each row in its own large brackets and
+ * a space between entries. The matrix with rows 1 2 and 3 4 is
+ * `⠠⠨⠣⠼⠁⠀⠼⠃⠠⠨⠜⠀⠠⠨⠣⠼⠉⠀⠼⠙⠠⠨⠜`. In Braille ASCII, which spells each braille cell
+ * as a keyboard character, that's `,.<#a #b,.> ,.<#c #d,.>`. Putting it all on
+ * one line is Bamboo's own convention, and may change.
+ *
+ * It can also read a matrix with each row on its own line, with `_` after each
+ * row, or with one pair of brackets around all the rows and `⣍` between them.
  */
 export const matricesUeb = defineUebPiece("matrices", () => ({
   parselets: [matrixParselet],

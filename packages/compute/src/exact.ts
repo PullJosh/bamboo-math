@@ -511,38 +511,42 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
 }
 
 /**
- * Works out the value of an expression, exactly
- * where it can, with its symbols valued by `scope`.
+ * Calculates the value of an expression, keeping it exact where possible. `√8`
+ * gives `2√2` instead of `2.828…`, and `1/3 + 2/3` gives exactly `1`.
  *
- * An exact value is a rational number, or a sum of rational multiples of
- * square roots and powers of π. It comes back written one way however the
- * input was written: a rational as a single number, so `1/3 + 2/3` is `1`
- * and `(−8)^(1/3)` is `−2`, and anything else with its rational part first,
- * then roots, then π, and any minus outside a fraction. For example `√8`
- * gives `2√2`, `½π` gives `π/2`, and `sin(π/4)` gives `√2/2`.
+ * Use it when a person will see the answer. If you only need an ordinary
+ * JavaScript number, {@link evaluateFloat} is quicker.
  *
- * A value that isn't one of these, such as `∛2`, `e` or `sin 1`, or that
- * holds an approximate number or is too large to work out exactly, comes back
- * as an approximate number with up to 15 significant digits. Call
- * {@link evaluationProblems} with `{ exact: true }` to find out why.
+ * An answer can be exact when it's made of whole numbers, fractions, square
+ * roots and `π`. For example, `sin(π/4)` gives `√2/2`. Equal answers are always
+ * written the same way, however the expression was written: `½π` and `π/2` both
+ * give `π/2`.
  *
- * A sum to `∞` whose terms are geometric has its exact value too, so
- * `∑_{n=0}^∞ 1/2ⁿ` is `2`. No other sum to `∞` has a value yet, even one
- * that converges.
+ * Any other value, such as `∛2`, `e` or `sin 1`, comes back as an approximate
+ * number with up to 15 significant digits. So does a value too large to work
+ * out exactly, or one calculated from an approximate number. To find out why an
+ * answer isn't exact, call {@link evaluationProblems} with `{ exact: true }`.
  *
- * A piecewise function has the value of its first case whose condition
- * holds, tested as {@link holds} tests it. A condition with an undefined
- * side doesn't hold.
+ * - An endless sum has a value only if it's geometric, meaning each term is the
+ *   one before times a fixed ratio. For example, `∑_{n=0}^∞ 1/2ⁿ` is `2`. Other
+ *   endless sums aren't worked out, even if they do approach a number.
+ * - A piecewise function has the value of its first case whose condition is
+ *   true, as tested by {@link holds}. A condition that has no value at that
+ *   point, such as `1/x > 0` at `0`, counts as not true.
  *
- * Returns `undefined` when the expression has no real value, as for `1/0`,
- * `√−1` or a symbol `scope` doesn't give.
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param scope - The values of the letters in the expression, such as
+ *   `{ x: 2 }`.
+ * @returns The value as a struct, or `undefined` if there's no real value. That
+ *   happens for `1/0`, for `√(−1)`, and when `scope` is missing a letter.
  *
  * @example
  * ```ts
  * import { evaluateExact } from "@bamboo-math/compute";
  * import { call, constants, divide, sqrt } from "@bamboo-math/structs";
  *
- * evaluateExact(sqrt(8)); // → 2√2
+ * evaluateExact(sqrt("x"), { x: 8 }); // → 2√2
  * evaluateExact(call(constants.sin, divide(constants.pi, 4))); // → √2/2
  * evaluateExact(divide(1, 0)); // → undefined
  * ```

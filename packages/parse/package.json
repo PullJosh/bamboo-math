@@ -2,7 +2,7 @@
   "name": "@bamboo-math/parse",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "A Pratt parser core built from small, replaceable parselets.",
+  "description": "The small parser that Bamboo is built on, for adding your own notation. To parse math, start with @bamboo-math/strands instead.",
   "keywords": [
     "math",
     "experimental"

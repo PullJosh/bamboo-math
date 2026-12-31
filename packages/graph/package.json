@@ -2,7 +2,7 @@
   "name": "@bamboo-math/graph",
   "version": "0.2.0",
   "license": "MIT AND OFL-1.1",
-  "description": "Graphs of math: what an equation or inequality draws, and polished images of it with alt text.",
+  "description": "Draws graphs of equations, inequalities and points as images, with alt text that describes them. It can also work out what to draw for an app with its own graphs.",
   "keywords": [
     "math",
     "graph",

@@ -14,16 +14,24 @@ import type { Scope } from "./scope.js";
 import { linksOf, setWhere, type SetSolving } from "./solveSet.js";
 
 /**
- * What {@link domain} returns: either the `set`
- * where the expression has a value, or the `problem` that kept it from being
+ * A `DomainResult` is what {@link domain} returns: either the `set` of numbers
+ * where the expression has a value, or a `problem` that says why it couldn't be
  * found. Check `problem` first.
+ *
+ * The `kind` of the problem is one of these, or one of those listed at
+ * {@link SolveProblem}:
+ *
+ * - `otherSymbols`: the answer depends on another letter, as for `1/(x − a)`.
+ *   Give that letter a number in the scope.
+ * - `endless`: the expression has gaps that go on forever, as `tan x` does, so
+ *   they can't be listed.
  */
 export type DomainResult =
   | {
       /**
-       * Where the expression has a real value:
-       * `ℝ`, `∅`, an interval, a finite set of lone points, or a union of
-       * these in increasing order.
+       * Where the expression has a real value. It's all real numbers (`ℝ`), the
+       * empty set, an interval, a finite set of separate points, or several of
+       * these joined in increasing order.
        */
       readonly set: Node;
       readonly problem?: undefined;
@@ -31,44 +39,46 @@ export type DomainResult =
   | {
       readonly set?: undefined;
       /**
-       * Why the domain couldn't be found:
-       * `otherSymbols` when a restriction depends on a symbol without a
-       * number, `endless` when a restriction's boundaries go on forever, or
-       * the problem solving one of them.
+       * Why the domain couldn't be found. `otherSymbols` and `endless` are
+       * described above. The others come from solving for the places where the
+       * expression starts or stops having a value.
        */
       readonly problem: NonNullable<SetSolving["problem"]>;
     };
 
 /**
- * Finds the real numbers at which an expression in
- * `variable` has a real value, as one set: `√(3/x)` gives `(0, ∞)`, and
- * `1/x` gives `(−∞, 0) ∪ (0, ∞)`. An expression with no
- * {@link restrictions} gives `ℝ`.
+ * Finds the domain of an expression: all the real numbers you can put in for
+ * the variable and get a real value out. For example, `1/x` works for
+ * everything except `0`, so its domain is `(−∞, 0) ∪ (0, ∞)`.
  *
- * It's where every one of the expression's {@link restrictions} holds, so
- * like them it's read from the expression as written: `x²/x` leaves out
- * `0`. The restrictions' boundaries are solved with {@link solveSet}, and
- * the result is in the form `solveSet` gives an inequality: intervals and
- * lone points, in increasing order. Definitions and functions given in
- * `scope` are followed, and symbols it gives numbers are put in, so
- * `1/(x − a)` with `a = 2` gives `(−∞, 2) ∪ (2, ∞)`.
+ * The answer is about the expression as it's written, before any simplifying.
+ * `x²/x` has no value at `0`, so its domain leaves out `0`, even though it
+ * simplifies to `x`. An expression that always has a value gives `ℝ`, all real
+ * numbers.
  *
- * A piecewise function has a value where a case holds whose own value does.
+ * If you'd rather have a list of conditions, such as `x ≠ 0`, use
+ * {@link restrictions}. It's what this function solves to get its answer, and
+ * it works in some cases where this can't.
  *
- * It can't always be found, and then `problem` says why, as for
- * {@link solveSet}: `otherSymbols` when a restriction depends on a symbol
- * without a number, as `x − a ≠ 0` does without one for `a`; `endless` when
- * a restriction's boundaries go on forever, as `tan x`'s do; `inside` for a
- * piecewise function whose cases can't be told apart; or the problem solving
- * a boundary.
+ * The domain can't always be found, and then the result has a `problem`.
+ * `1/(x − a)` needs a number for `a`, and the gaps in `tan x` go on forever. It
+ * can also fail because a gap can't be solved for, or because it can't work out
+ * where the cases of a piecewise function change. A piecewise function has a
+ * value wherever one of its cases applies and that case has a value.
  *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param scope - The values of any other letters, and the definitions of any
+ *   functions. With `{ a: 2 }`, `1/(x − a)` gives `(−∞, 2) ∪ (2, ∞)`.
  * @param variable - The name of the variable. Defaults to `"x"`.
+ * @returns The domain as a `set`, or a `problem`. Check `problem` first.
  *
  * @example
  * ```ts
  * import { domain } from "@bamboo-math/compute";
  * import { divide, sqrt } from "@bamboo-math/structs";
  *
+ * // √(3/x)
  * domain(sqrt(divide(3, "x"))).set; // → (0, ∞)
  * ```
  */

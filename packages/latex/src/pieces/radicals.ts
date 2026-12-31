@@ -19,7 +19,11 @@ const radicalParselet: LatexParselet = defineLeafParselet({
   },
 });
 
-/** Radical beads, written `\sqrt{x}`, or `\sqrt[3]{x}` with an index. */
+/**
+ * Lets {@link latex} convert square roots, such as `\sqrt{x}`, and other roots,
+ * such as the cube root `\sqrt[3]{x}`. It's part of {@link defaultLatex}, so you
+ * need it only when you're choosing pieces yourself.
+ */
 export const radicalsLatex = defineLatexPiece("radicals", () => ({
   parselets: [radicalParselet],
   writers: {

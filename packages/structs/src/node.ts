@@ -4,14 +4,43 @@ import type { ConstantName } from "./known-constants.js";
 // how it was written in `style` (ADR 0002).
 
 /**
- * Any piece of math that structs can represent.
- * Every node is plain, readonly data that survives a round trip through JSON.
- * Switch on `kind` to narrow it to one of the node types.
+ * A `Node` is one piece of math, such as the number 5, the sum `x + 1` or an
+ * equation. It's the type nearly everything in this package builds, takes or
+ * returns. The docs also call a node a struct.
  *
- * Build nodes with the builders, such as {@link add} and {@link fraction},
- * rather than writing object literals. The builders put each node in the one
- * shape every package expects, so `x - 2` is always a sum with a negated term
- * and `-2` is always the rational −2.
+ * A node says what math means, rather than how it looks on the page. Most nodes
+ * hold other nodes: `x + 1` is a sum holding the symbol `x` and the number 1.
+ * So a longer expression is a tree of nodes.
+ *
+ * Every node is a plain, readonly object that survives a round trip through
+ * JSON, so you can store it or send it anywhere. Its `kind` says what sort of
+ * math it is. Check `kind` to find out which other fields a node has, as the
+ * example does.
+ *
+ * To make a node, call a function such as {@link add} or {@link fraction}
+ * rather than writing the object yourself. These functions, called builders,
+ * store the same math in the same shape every time, which other Bamboo packages
+ * rely on. For example, `x - 2` is always stored as a sum of `x` and −2.
+ *
+ * @example
+ * ```ts
+ * import { add, type Node } from "@bamboo-math/structs";
+ *
+ * function describe(node: Node): string {
+ *   switch (node.kind) {
+ *     case "rational":
+ *       return `the number ${node.numerator}/${node.denominator}`;
+ *     case "symbol":
+ *       return `the symbol ${node.name}`;
+ *     case "apply":
+ *       return `${node.operator} of ${node.args.map(describe).join(" and ")}`;
+ *     default:
+ *       return node.kind;
+ *   }
+ * }
+ *
+ * describe(add("x", 5)); // → "add of the symbol x and the number 5/1"
+ * ```
  */
 export type Node =
   | Rational
@@ -38,49 +67,69 @@ export type Node =
   | Tuple;
 
 /**
- * The `kind` of a node, such as `"rational"`,
- * `"apply"` or `"setBuilder"`.
+ * A `NodeKind` is the name of one sort of math, such as `"rational"` for an
+ * exact number, `"relation"` for an equation or inequality, or `"apply"` for an
+ * operation such as a sum. It's the type of the `kind` field that every
+ * {@link Node} (one piece of math) has.
  */
 export type NodeKind = Node["kind"];
 
 /**
- * The node type with the given `kind`:
- * `NodeOf<"call">` is {@link Call}.
+ * Gives the type of the {@link Node} (one piece of math) that has a certain
+ * `kind`. For example, `NodeOf<"call">` is {@link Call} and
+ * `NodeOf<"rational">` is {@link Rational}.
+ *
+ * It's useful in generic code, such as a table with one handler for each kind
+ * of node. When you know the kind ahead of time, use the node's own type
+ * instead.
+ *
+ * @typeParam K - The `kind` to look up, such as `"call"`.
  */
 export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
 
 /**
- * The style field that every kind of node accepts:
- * the brackets it was written inside.
+ * Records the brackets that someone wrote around a piece of math, such as the
+ * parentheses in `(x + 1)`. Every node (one piece of math) can have them, in
+ * its `style` field, which holds how the math was written.
+ *
+ * You rarely need to write this type. Use {@link grouped} to put brackets
+ * around a node, and read `node.style?.grouped` to see which ones it has.
  */
 export interface Grouped {
   /**
-   * The brackets around the node, outermost first.
-   * `((x))` has `["round", "round"]` and `[(x)]` has `["square", "round"]`.
-   * Brackets never change a node's value, so {@link equals} ignores them.
-   * Leave the field out when there are none, rather than giving an empty
+   * The brackets written around this math, outermost first: `["round"]` for
+   * `(x)`, and `["square", "round"]` for `[(x)]`. They're a record of how the
+   * math was written and never change its value, so {@link equals} ignores
+   * them. Leave the field out when there are none, rather than giving an empty
    * array.
    */
   readonly grouped?: readonly Bracket[];
 }
 
 /**
- * A kind of bracket: `"round"` for `( )`,
- * `"square"` for `[ ]` and `"curly"` for `{ }`.
+ * Names a kind of bracket: `"round"` for `( )`, `"square"` for `[ ]` or
+ * `"curly"` for `{ }`. You pass one to {@link grouped} to choose which brackets
+ * to write around some math.
  */
 export type Bracket = "round" | "square" | "curly";
 
 // Numbers
 
 /**
- * An exact rational number. Integers, decimals,
- * fractions, mixed numbers, percentages and scientific notation are all
- * rationals; they differ only in `style`.
+ * A `Rational` is an exact number: an integer, or a fraction of two integers.
+ * Decimals, mixed numbers, percentages and numbers in scientific notation are
+ * rationals too, so 0.5, ½ and 50% are all the same number. What differs is
+ * their `style`, which records how each was written.
  *
- * The value is always stored in lowest terms with a positive denominator,
- * so `0.50`, `2/4` and `1/2` hold the same numerator and denominator. Both
- * are base-10 integer strings, which keeps integers of any size exact
- * through JSON.
+ * Make one with {@link integer}, {@link fraction}, {@link decimal},
+ * {@link percent}, {@link mixed}, {@link scientific} or {@link rational}. For a
+ * number that's only known to some digits, such as 3.14159 for π, there's
+ * {@link Approximate}.
+ *
+ * The value is always in lowest terms, with a positive denominator. Both parts
+ * are strings of digits rather than JavaScript numbers, so integers of any size
+ * stay exact, even as JSON. To calculate with them, {@link rationalParts} gives
+ * them as bigints.
  *
  * @example
  * ```ts
@@ -95,16 +144,34 @@ export interface Rational {
   /** Identifies the node as a {@link Rational}. */
   readonly kind: "rational";
   /**
-   * The numerator in lowest terms, as an integer
-   * string. It carries the number's sign: `"-1"` for −½.
+   * The top of the fraction in lowest terms, as a string of digits. It carries
+   * the number's sign: `"-1"` for −½.
    */
   readonly numerator: string;
   /**
-   * The denominator in lowest terms, as an integer
-   * string. Always positive, and `"1"` for an integer.
+   * The bottom of the fraction in lowest terms, as a string of digits. It's
+   * always positive, and it's `"1"` for an integer.
    */
   readonly denominator: string;
-  /** How the number was written. */
+  /**
+   * How the number was written. Its `notation` is one of these, each with
+   * details of its own:
+   *
+   * - `"decimal"`, as in `0.50`. `places` counts the digits after the point
+   *   when there are more than the value needs. `leadingZero: false` is for
+   *   `.5`, and `trailingPoint: true` for `30.`.
+   * - `"fraction"`, as in `2/4`. `scale` is what both parts were multiplied by,
+   *   `"2"` here. `sign: "numerator"` puts a minus sign on top, as in `(−1)/2`,
+   *   rather than in front.
+   * - `"mixed"`, as in `1 1/2`. `scale` is the same for its fraction part.
+   * - `"percent"`, as in `12.5%`, with `places` as for a decimal.
+   * - `"scientific"`, as in `1.2 × 10³`. `exponent` is the power of ten, and
+   *   `places` counts digits after the point in `1.2`.
+   *
+   * With no `notation`, the number is written as an integer if it is one, and
+   * as a fraction in lowest terms if it isn't. Brackets around it are in
+   * `grouped`.
+   */
   readonly style?: RationalStyle;
 }
 
@@ -112,9 +179,9 @@ export interface Rational {
 // 0002).
 
 /**
- * How a {@link Rational} was written. With no
- * `notation`, it's written as an integer when its denominator is 1 and as a
- * fraction otherwise, with any minus sign in front of the bar.
+ * Records how a {@link Rational} (an exact number) was written, such as `0.5`
+ * or `1/2`. With no `notation`, it's written as an integer when its denominator
+ * is 1 and as a fraction otherwise, with any minus sign in front of the bar.
  *
  * The style never repeats the value. A fraction written `2/4` stores ½ with
  * `scale: "2"`, not the 2 and the 4.
@@ -123,17 +190,15 @@ export type RationalStyle = Grouped &
   (RationalNotation | { readonly notation?: undefined });
 
 /**
- * The notations a {@link Rational} can be written
- * in, other than the default integer or fraction, each with the options that
- * apply to it.
+ * Lists the ways to write a {@link Rational} (an exact number), other than as a
+ * plain integer or fraction, each with the options that apply to it.
  */
 export type RationalNotation =
   | {
       readonly notation: "decimal";
       /**
-       * Digits after the decimal point, when more
-       * were written than the value needs: `0.50` has 2. Never fewer than the
-       * value needs.
+       * How many digits follow the decimal point, when more were written than
+       * the value needs: `0.50` has 2. It's never fewer than the value needs.
        */
       readonly places?: number;
       /**
@@ -150,9 +215,9 @@ export type RationalNotation =
   | {
       readonly notation: "fraction";
       /**
-       * The factor both written parts were
-       * multiplied by, as a positive integer string. `2/4` is ½ with scale
-       * `"2"`. Leave it out for a fraction in lowest terms.
+       * What both written parts were multiplied by, as a string of digits.
+       * `2/4` is ½ with scale `"2"`. Leave it out for a fraction in lowest
+       * terms.
        */
       readonly scale?: string;
       /**
@@ -165,39 +230,41 @@ export type RationalNotation =
   | {
       readonly notation: "mixed";
       /**
-       * The factor the fraction part was multiplied
-       * by: `1 2/4` is 1½ with scale `"2"`.
+       * What both parts of the fraction were multiplied by: `1 2/4` is 1½ with
+       * scale `"2"`.
        */
       readonly scale?: string;
     }
   | {
       readonly notation: "percent";
       /**
-       * Digits after the decimal point, when more
-       * were written than the value needs: `12.50%` has 2.
+       * How many digits follow the decimal point, when more were written than
+       * the value needs: `12.50%` has 2.
        */
       readonly places?: number;
     }
   | {
       readonly notation: "scientific";
       /**
-       * The power of ten: 3 in `1.2 × 10³`. The
-       * mantissa isn't stored, since it follows from the value and the
-       * exponent.
+       * The power of ten: 3 in `1.2 × 10³`. The 1.2 (the mantissa) isn't
+       * stored, since it follows from the value and the exponent.
        */
       readonly exponent: number;
       /**
-       * Digits after the mantissa's decimal point,
-       * when more were written than it needs: `1.20 × 10³` has 2.
+       * How many digits follow the mantissa's decimal point, when more were
+       * written than it needs: `1.20 × 10³` has 2.
        */
       readonly places?: number;
     };
 
 /**
- * A number known only to some number of
- * significant digits, such as the result of evaluating π numerically. Use
- * {@link Rational} for exact numbers. Packages never treat an approximate
- * number as exact.
+ * An `Approximate` is a number that's only known to some of its digits, such as
+ * 3.14159 for π. You usually get one from a calculation whose answer can't be
+ * written exactly. To make one yourself, call {@link approximate}.
+ *
+ * An exact number, including a decimal such as `0.5`, is a {@link Rational}
+ * instead. Bamboo keeps the two apart so that a rounded value is never mistaken
+ * for an exact one.
  */
 export interface Approximate {
   /**
@@ -206,11 +273,14 @@ export interface Approximate {
    */
   readonly kind: "approximate";
   /**
-   * The value as plain base-10 digits, such as
-   * `"3.14159"` or `"0.0000001"`. Never in exponent form.
+   * The value as plain digits, such as `"3.14159"` or `"0.0000001"`. It's never
+   * in exponent form, such as `"1e-7"`.
    */
   readonly value: string;
-  /** How many digits of `value` are significant. */
+  /**
+   * How many of the digits in `value` can be relied on, not counting zeros at
+   * the start. It may be fewer than `value` has.
+   */
   readonly significantDigits: number;
   /** How the number was written. */
   readonly style?: ApproximateStyle;
@@ -219,8 +289,8 @@ export interface Approximate {
 /** How an {@link Approximate} number was written. */
 export interface ApproximateStyle extends Grouped {
   /**
-   * `"scientific"` for a mantissa times a power of
-   * ten. Left out, the number is written as a plain decimal.
+   * `"scientific"` to write the number with a power of ten, as in
+   * `6.02 × 10²³`. Left out, it's written as a plain decimal.
    */
   readonly notation?: "scientific";
 }
@@ -228,39 +298,56 @@ export interface ApproximateStyle extends Grouped {
 // Names
 
 /**
- * A name with no fixed meaning, such as `x`, `θ`
- * or `x₁`. Build one with {@link symbol}.
+ * A `SymbolNode` is a letter or name in math, such as `x`, `θ`, `speed` or
+ * `x₁`. Make one with {@link symbol}. The functions that build math also take a
+ * plain string in its place, so `add("x", 1)` works without making the symbol
+ * first.
  *
- * A symbol isn't a variable on its own. A {@link Context} says which symbols
- * are variables, and whether a subscript is part of the name (`x₁` as its
- * own variable) or an index into it (`x₁` as the first entry of `x`).
+ * A symbol on its own doesn't say what the name stands for. That's described
+ * separately, in a {@link Context}, which can say that `x` is a variable, or
+ * that the 1 in `x₁` picks out the first entry of `x` instead of being part of
+ * the name.
+ *
+ * Names whose meaning is fixed, such as `π` and `sin`, are {@link Constant}s
+ * instead. The type is called `SymbolNode` because JavaScript already has a
+ * `Symbol`.
  */
 export interface SymbolNode {
   /** Identifies the node as a {@link SymbolNode}. */
   readonly kind: "symbol";
-  /**
-   * The name, which may be any Unicode string:
-   * `"x"`, `"θ"`, `"speed"` or `"🍎"`.
-   */
+  /** The name, which can be any text: `"x"`, `"θ"`, `"speed"` or `"🍎"`. */
   readonly name: string;
-  /** The subscript, if the symbol has one. */
+  /**
+   * The small math written below and after the name, if there is any: the 1 in
+   * `x₁`. It can be any node, so `xₙ₊₁` works too.
+   */
   readonly subscript?: Node;
   /** The brackets the symbol was written inside. */
   readonly style?: Grouped;
 }
 
 /**
- * A known constant: a name with a fixed meaning
- * that no context can change, such as `π`, `ℝ` or `sin`. Its name is a
- * {@link ConstantName}. Take one from {@link constants}, and give it a style
- * with {@link withStyle}.
+ * A `Constant` is a name whose meaning never changes, such as the number `π`,
+ * the set of real numbers `ℝ` or the function `sin`. Take one from
+ * {@link constants}, as in `constants.pi`.
+ *
+ * A name that could mean anything, such as `x` or `f`, is a {@link SymbolNode}
+ * instead. {@link ConstantName} lists every constant there is.
  */
 export type Constant = ConstantOf<ConstantName>;
 
 /**
- * The {@link Constant} with the given name. An
- * inverse trig function's style can also say whether it was written `arcsin`
- * or `sin⁻¹`; any other constant's style holds only its brackets.
+ * Gives the type of one particular {@link Constant} (a name with a fixed
+ * meaning, such as π). For example, `ConstantOf<"pi">` is the type of
+ * `constants.pi`. You'll mostly see it in the types of other things; to accept
+ * any constant, use {@link Constant}.
+ *
+ * Like all math here, a constant can have a `style` that records how it was
+ * written. It holds the brackets around the constant, if any. For `arcsin`,
+ * `arccos` and `arctan` it can also have `notation: "inverse"`, which means it
+ * was written as `sin⁻¹`, `cos⁻¹` or `tan⁻¹`.
+ *
+ * @typeParam N - The constant's name, such as `"pi"` or `"arcsin"`.
  */
 export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
   ? {
@@ -275,14 +362,14 @@ export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
     };
 
 /**
- * The known constants that can be written two
- * ways, such as `arcsin` or `sin⁻¹`.
+ * Names the constants that can be written two ways, such as `arcsin` or
+ * `sin⁻¹`.
  */
 export type InverseTrigName = "arcsin" | "arccos" | "arctan";
 
 /**
- * How an inverse trig function was written. Left
- * out, it's written by name, as `arcsin`.
+ * Records how an inverse trig function was written. Left out, it's written by
+ * name, as `arcsin`.
  */
 export interface InverseTrigStyle extends Grouped {
   /** `"inverse"` when written as `sin⁻¹`. */
@@ -294,18 +381,51 @@ export type { ConstantName } from "./known-constants.js";
 // Operations
 
 /**
- * An operator applied to arguments, such as a sum,
- * a product or a union. The operator is an id, either one of the
- * {@link BuiltinOperator}s or one a {@link Context} adds.
+ * An `Apply` is an operation on other math, such as the sum `x + 1`, the
+ * fraction `x/2` or the union `A ∪ B`. Its `operator` says which operation it
+ * is, and its `args` hold the math it works on. So `x + 1` has the operator
+ * `"add"`, and its arguments are `x` and 1.
  *
- * Give the type an operator id to get the node for that operator, with that
- * operator's style: `Apply<"divide">["style"]` is the style of a quotient,
- * and `Apply<"multiply">["style"]` that of a product. Narrowing
- * an `Apply` on `operator` narrows its style the same way. An operator a
- * context adds can only be grouped.
+ * You don't usually write one out. Call the function for the operation, such as
+ * {@link add}, {@link divide} or {@link union}. There isn't an operator for
+ * subtraction: `a − b` is the sum of `a` and `−b`, which {@link subtract} makes
+ * for you. Functions such as `sin x` and `f(x)` are {@link Call}s, not
+ * operations.
  *
- * Functions such as `sin` and `f` are applied with a {@link Call}, not an
- * `Apply`.
+ * To work with one operation, name it in the type: `Apply<"divide">` is a
+ * division. Plain `Apply` is any operation, and checking its `operator` narrows
+ * it.
+ *
+ * `style` records how the operation was written, and never changes its value.
+ * Any operation can have `grouped`, the brackets around it. These have more:
+ *
+ * - `multiply` has `sign`: `"implicit"` for `2x`, `"times"` for `×` or `"dot"`
+ *   for `·`.
+ * - `divide` has `notation`: `"slash"` for `a/b` or `"obelus"` for `a ÷ b`.
+ *   Left out, it's a fraction with a bar.
+ * - `negate` has `afterPlus: true` for a minus that follows a plus, as in
+ *   `3 + −x`. Left out, that's `3 − x`. It's only for terms after the first in
+ *   a sum.
+ * - `power` has `onFunction: true` for `sin²x`. Left out, that's `(sin x)²`.
+ * - `root` has `showIndex: true` for a square root with its 2 written, `²√x`.
+ * - `abs` has `notation: "function"` for `abs(x)` rather than `|x|`.
+ * - `and`, `or` and `not` have `notation: "words"`. Left out, they're written
+ *   `∧`, `∨` and `¬`.
+ *
+ * {@link BuiltinOperator} lists all the operators. A {@link Context}, which
+ * says what names and operators mean, can define more.
+ *
+ * @typeParam O - The operator's name, such as `"add"`. Leave it out for any
+ * operation.
+ *
+ * @example
+ * ```ts
+ * import { divide, type Apply } from "@bamboo-math/structs";
+ *
+ * const half: Apply<"divide"> = divide.slash("x", 2);
+ * half.args[1]; // the number 2
+ * half.style?.notation; // → "slash"
+ * ```
  */
 export type Apply<O extends string = string> = string extends O
   ? BuiltinApply | ContextApply
@@ -316,9 +436,9 @@ export type Apply<O extends string = string> = string extends O
 interface ApplyOf<O extends string, S> {
   /** Identifies the node as an {@link Apply}. */
   readonly kind: "apply";
-  /** The id of the operator applied. */
+  /** The name of the operation, such as `"add"`. */
   readonly operator: O;
-  /** The operator's arguments, in order. */
+  /** The math the operation works on, in order. */
   readonly args: readonly Node[];
   /** How the operation was written. */
   readonly style?: S;
@@ -329,15 +449,21 @@ type BuiltinApply = {
 }[BuiltinOperator];
 
 /**
- * An {@link Apply} of an operator that a
- * {@link Context} adds. Its style can only hold brackets.
+ * A `ContextApply` is an operation that isn't built into Bamboo, such as a
+ * `mod` or cross product that your own code defines. You only meet it if you
+ * add operators, which you do in a {@link Context}. Build one with
+ * {@link apply}: `apply("mod", [17, 5])`.
+ *
+ * It has the same shape as any other {@link Apply} (an operation on other
+ * math): the operation's name in `operator` and the math it works on in `args`.
+ * Its `style` can only record the brackets written around it.
  */
 export type ContextApply = ApplyOf<string, ContextApplyStyle>;
 
 /**
- * The style of an operator that a context adds:
- * only {@link Grouped}. None of the built-in operators' style fields are
- * allowed, which keeps narrowing on a built-in operator id working.
+ * Records how an operation that a context adds was written, which can only be
+ * the brackets around it. None of the built-in operators' style fields are
+ * allowed, which keeps narrowing on a built-in operator's name working.
  */
 export type ContextApplyStyle = Grouped & {
   readonly [F in BuiltinStyleField]?: never;
@@ -349,15 +475,25 @@ type BuiltinStyleField = Exclude<
 >;
 
 /**
- * The id of an operator that every context knows,
- * such as `"add"` or `"union"`. {@link operatorDefinition} gives their
- * definitions.
+ * A `BuiltinOperator` is the name of an operation that Bamboo knows without
+ * being told about it. It's what you'll find in the `operator` field of an
+ * {@link Apply}, such as `"add"` for `x + 1`.
+ *
+ * - Arithmetic: `"add"`, `"multiply"`, `"divide"`, `"negate"` (`−a`),
+ *   `"plusMinus"` (`±a`), `"power"`, `"root"`, `"abs"` (`|a|`), `"sign"`
+ *   (whether a number is negative, zero or positive) and `"factorial"`
+ * - Logic: `"and"`, `"or"` and `"not"`
+ * - Sets: `"union"`, `"intersection"` and `"setDifference"`
+ *
+ * Subtraction isn't listed because `a − b` is stored as `a` plus `−b`. For how
+ * many arguments an operator takes, see {@link operatorDefinition}. You can
+ * define operators of your own in a {@link Context}.
  */
 export type BuiltinOperator = keyof ApplyStyles;
 
 /**
- * The style type of each built-in operator, by
- * operator id. Its keys are the {@link BuiltinOperator}s.
+ * Gives the style type of each built-in operator, by the operator's name. Its
+ * keys are the {@link BuiltinOperator}s.
  */
 export interface ApplyStyles {
   /** A sum, `a + b + c`. Subtraction is a sum too. */
@@ -472,49 +608,59 @@ export interface LogicStyle extends Grouped {
 // Relations
 
 /**
- * A relation sign: `"eq"` (=), `"ne"` (≠), `"lt"`
- * (<), `"le"` (≤), `"gt"` (>) or `"ge"` (≥).
+ * Names the sign in an equation or inequality, such as `"eq"` for an equals
+ * sign. You pass these to {@link chain}, and find them in the `operators` of a
+ * {@link Relation} (an equation, an inequality or a chain of them).
+ *
+ * - `"eq"` is `=`, and `"ne"` is `≠`
+ * - `"lt"` is `<`, and `"le"` is `≤`
+ * - `"gt"` is `>`, and `"ge"` is `≥`
  */
 export type RelationOperator = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
 
 /**
- * An equation, inequality, or chain of them such
- * as `1 < x ≤ 3`. Build one with {@link eq}, {@link lt} and the like, or
- * {@link chain} for more than one sign.
+ * A `Relation` is an equation such as `x = 2`, an inequality such as `x < 5`,
+ * or a chain of them such as `1 < x ≤ 3`. For one sign, make it with
+ * {@link eq}, {@link ne}, {@link lt}, {@link le}, {@link gt} or {@link ge}. For
+ * a chain, use {@link chain}.
  *
- * `operands` has one more entry than `operators`, and operator `i` sits
- * between operands `i` and `i + 1`. An equation `a = b` is a chain of
- * length one.
+ * The math on either side of the signs is in `operands`, and the signs are in
+ * `operators`. So `1 < x ≤ 3` has three operands (1, `x` and 3) and two
+ * operators (`"lt"` and `"le"`). Operator `i` always sits between operands `i`
+ * and `i + 1`, and there's one more operand than there are operators.
  */
 export interface Relation {
   /** Identifies the node as a {@link Relation}. */
   readonly kind: "relation";
-  /** The relation signs, left to right. */
+  /** The signs, left to right, such as `"eq"` for `=` or `"lt"` for `<`. */
   readonly operators: readonly RelationOperator[];
-  /** The expressions being related, left to right. */
+  /** The math between the signs, left to right. */
   readonly operands: readonly Node[];
   /** The brackets the relation was written inside. */
   readonly style?: Grouped;
 }
 
 /**
- * A node that is true or false once its symbols
- * have values: a {@link Relation}, a {@link System}, or `and`, `or` or `not`
- * of conditions, such as `x < −1 ∨ x > 1`. Check a node with
+ * A `Condition` is math that's either true or false once its symbols have
+ * values, such as `x > 0`. Some functions only accept conditions: for example,
+ * {@link piecewise} takes one to say when each of its values applies.
+ *
+ * It can be an equation or inequality (a {@link Relation}), a {@link System} of
+ * them, or conditions combined with {@link and}, {@link or} and {@link not}, as
+ * in `x < −1 or x > 1`. To find out whether some math is a condition, call
  * {@link isCondition}.
  */
 export type Condition =
   Relation | System | Apply<"and"> | Apply<"or"> | Apply<"not">;
 
 /**
- * A system of equations or inequalities, which
- * holds when every one of its relations holds. Build one with
- * {@link system}.
+ * A `System` is a list of equations or inequalities that must all be true at
+ * once, such as `x + y = 3` and `x − y = 1`. Make one with {@link system}.
  */
 export interface System {
   /** Identifies the node as a {@link System}. */
   readonly kind: "system";
-  /** The relations, in the order written. */
+  /** The equations and inequalities, in the order written. */
   readonly relations: readonly Relation[];
   /** The brackets the system was written inside. */
   readonly style?: Grouped;
@@ -523,16 +669,19 @@ export interface System {
 // Sets
 
 /**
- * A set given by listing its elements, such as
- * `{1, 2, 3}`. With no elements it's the empty set. Build one with
- * {@link finiteSet}, or {@link emptySet} for `∅`.
+ * A `FiniteSet` is a set written by listing what's in it, such as `{1, 2, 3}`.
+ * Make one with {@link finiteSet}. With nothing listed it's the empty set,
+ * which {@link emptySet} writes as `∅`.
+ *
+ * For a set described by a rule, such as `{x | x > 0}`, see {@link SetBuilder}.
+ * For all the numbers between two ends, see {@link Interval}.
  */
 export interface FiniteSet {
   /** Identifies the node as a {@link FiniteSet}. */
   readonly kind: "finiteSet";
   /**
-   * The elements, in the order written. Repeats
-   * are kept as written.
+   * What's in the set, in the order written. An element that was written twice
+   * is listed twice.
    */
   readonly elements: readonly Node[];
   /** How the set was written. */
@@ -542,29 +691,30 @@ export interface FiniteSet {
 /** How a {@link FiniteSet} was written. */
 export interface FiniteSetStyle extends Grouped {
   /**
-   * `true` when the empty set was written `∅`
-   * rather than `{}`. Only valid on a set with no elements.
+   * `true` when the empty set was written `∅` rather than `{}`. It's only valid
+   * on a set with no elements.
    */
   readonly emptySymbol?: true;
 }
 
 /**
- * An interval of the real line, such as `[0, 1)`.
- * Each end is open or closed. Build one with {@link interval}.
+ * An `Interval` is every number between two ends, such as `[0, 1)`. A square
+ * bracket means that end is included, and a parenthesis means it isn't, so
+ * `[0, 1)` has 0 in it but not 1. Make one with {@link interval}.
  */
 export interface Interval {
   /** Identifies the node as an {@link Interval}. */
   readonly kind: "interval";
   /**
-   * The lower end. May be `−∞`. An interval whose
-   * lower end is above its upper end is a problem {@link validate} reports.
+   * The lower end, which can be `−∞`. It shouldn't be above the upper end;
+   * {@link validate} reports an interval where it is.
    */
   readonly lower: Node;
-  /** The upper end. May be `∞`. */
+  /** The upper end, which can be `∞`. */
   readonly upper: Node;
-  /** Whether the interval includes its lower end. */
+  /** Whether the lower end is part of the interval, as in `[0, 1)`. */
   readonly lowerClosed: boolean;
-  /** Whether the interval includes its upper end. */
+  /** Whether the upper end is part of the interval, as in `(0, 1]`. */
   readonly upperClosed: boolean;
   /** How the interval was written. */
   readonly style?: IntervalStyle;
@@ -573,37 +723,44 @@ export interface Interval {
 /** How an {@link Interval} was written. */
 export interface IntervalStyle extends Grouped {
   /**
-   * `"outwardSquare"` when an open end was written
-   * as a square bracket facing out, as in `]a, b[`. Left out, open ends are
-   * parentheses, `(a, b)`.
+   * `"outwardSquare"` when an end that isn't included was written as a square
+   * bracket facing away, as in `]a, b[`. Left out, it's a parenthesis, as in
+   * `(a, b)`.
    */
   readonly openEnd?: "outwardSquare";
 }
 
 /**
- * A set given by a rule, such as `{2k | k ∈ ℤ}`
- * or `{x | x > 0}`. Build one with {@link setBuilder}.
+ * A `SetBuilder` is a set described by a rule, such as `{x | x > 0}`, "every x
+ * where x is greater than 0". Make one with {@link setBuilder}. For a set that
+ * lists what's in it, see {@link FiniteSet}.
  *
- * The variables in `bindings` are bound in `element` and `conditions`, so
- * they aren't free symbols of the set and {@link substitute} leaves them
- * alone. Their domains are outside that scope.
+ * The rule has three parts. In `{2k | k ∈ ℤ, k > 0}`, `element` is `2k`,
+ * `bindings` holds the variable `k` with the set `ℤ` it comes from, and
+ * `conditions` holds `k > 0`.
+ *
+ * The variables in `bindings` belong to the set, so they have no meaning
+ * outside it. Replacing `k` in a larger expression with {@link substitute}
+ * leaves the `k`s in the element and conditions alone. The set that a variable
+ * comes from isn't covered by this: a `k` there is some other `k`.
  */
 export interface SetBuilder {
   /** Identifies the node as a {@link SetBuilder}. */
   readonly kind: "setBuilder";
   /**
-   * The expression before the bar, describing
-   * each element: `2k` in `{2k | k ∈ ℤ}`.
+   * The math before the bar, which describes each thing in the set: `2k` in
+   * `{2k | k ∈ ℤ}`.
    */
   readonly element: Node;
   /**
-   * The variables the set ranges over, each with
-   * the set it's drawn from if one was given.
+   * The variables that the rule uses. Each is an object with the `variable`,
+   * and a `domain` if the set it comes from was written: `k` and `ℤ` for
+   * `k ∈ ℤ`.
    */
   readonly bindings: readonly Binding[];
   /**
-   * The conditions after the bar, which must all
-   * hold: `x > 0` in `{x | x > 0}`.
+   * The conditions after the bar, which must all be true: `x > 0` in
+   * `{x | x > 0}`.
    */
   readonly conditions: readonly Node[];
   /** How the set was written. */
@@ -613,44 +770,48 @@ export interface SetBuilder {
 /** How a {@link SetBuilder} was written. */
 export interface SetBuilderStyle extends Grouped {
   /**
-   * `"colon"` when the separator was a colon, as
-   * in `{x : x > 0}`. Left out, it's a bar.
+   * `"colon"` when a colon was written instead of the bar, as in `{x : x > 0}`.
    */
   readonly separator?: "colon";
 }
 
 /**
- * A variable that a {@link SetBuilder} ranges
- * over, with the set it's drawn from: `k ∈ ℤ`.
+ * Holds a variable that a {@link SetBuilder} uses, with the set it comes from:
+ * `k ∈ ℤ`.
  */
 export interface Binding {
-  /** The bound variable. */
+  /** The variable, such as `k`. */
   readonly variable: SymbolNode;
-  /** The set it's drawn from, if one was given. */
+  /** The set it comes from, such as `ℤ`, if one was written. */
   readonly domain?: Node;
 }
 
 // Functions
 
 /**
- * A function applied to arguments, such as
- * `f(x, y)`, `sin x` or `log₂ x`. Build one with {@link call}.
+ * A `Call` is a function used on something, such as `f(x, y)`, `sin x` or
+ * `log₂ x`. Make one with {@link call}.
  *
- * A logarithm's base is its second argument: `log₂ x` is `log` called on
- * `x` and `2`, and `log x` with one argument has base 10. Read it with
- * {@link logBase}.
+ * The function is usually a built-in one such as `sin`, which is a
+ * {@link Constant}, or a name such as `f`, which is a {@link SymbolNode}.
+ * Operations written with signs, such as `x + 1` and `|x|`, are {@link Apply}
+ * nodes instead.
+ *
+ * A logarithm's base is its second argument: `log₂ x` is `log` called on `x`
+ * and `2`. With one argument, as in `log x`, the base is 10. Use
+ * {@link logBase} to read it.
  */
 export interface Call {
   /** Identifies the node as a {@link Call}. */
   readonly kind: "call";
   /**
-   * The function called: usually a known
-   * {@link Constant} such as `sin` or a {@link SymbolNode} such as `f`, but
-   * any node that stands for a function, such as a {@link Lambda} or
-   * {@link FunctionDerivative}.
+   * The function being called. It's usually a {@link Constant} such as `sin` or
+   * a {@link SymbolNode} such as `f`. It can be any math that stands for a
+   * function, such as a {@link Lambda} (a function without a name) or a
+   * {@link FunctionDerivative} (`f′`).
    */
   readonly function: Node;
-  /** The arguments, in order. */
+  /** What the function is called on, in order. */
   readonly args: readonly Node[];
   /** How the call was written. */
   readonly style?: CallStyle;
@@ -662,22 +823,27 @@ export interface Call {
  */
 export interface CallStyle extends Grouped {
   /**
-   * `false` when the argument was written without
-   * parentheses, as in `sin x`.
+   * `false` when the argument was written without parentheses, as in `sin x`.
+   * Left out, it has them, as in `sin(x)`.
    */
   readonly parentheses?: false;
 }
 
 /**
- * An anonymous function, `(x, y) ↦ body`. Build
- * one with {@link lambda}. Its parameters are bound in its body.
+ * A `Lambda` is a function written out without giving it a name, such as
+ * `x ↦ x²`, "the function that squares x". Make one with {@link lambda}.
+ *
+ * Its parameters only have meaning inside it. In `x ↦ x + a`, the `a` is
+ * whatever `a` is elsewhere, but the `x` is just a placeholder for what the
+ * function is given. Replacing `x` with {@link substitute} leaves the function
+ * alone.
  */
 export interface Lambda {
   /** Identifies the node as a {@link Lambda}. */
   readonly kind: "lambda";
-  /** The parameters, in order. */
+  /** The names of the function's inputs, in order. */
   readonly params: readonly SymbolNode[];
-  /** The value the function gives. */
+  /** What the function gives back: `x²` in `x ↦ x²`. */
   readonly body: Node;
   /** The brackets the function was written inside. */
   readonly style?: Grouped;
@@ -686,28 +852,29 @@ export interface Lambda {
 // Calculus
 
 /**
- * The derivative of an expression, such as
- * `d/dx (x²)`, `dy/dx`, `y′` or `∂²f/∂x∂y`. Build one with
+ * A `Derivative` describes the derivative of an expression without working it
+ * out, such as `d/dx (x²)`, `dy/dx`, `y′` or `∂²f/∂x∂y`. Make one with
  * {@link derivative}.
  *
- * `variables` lists one variable per differentiation, in order, so its
- * length is the order: `d²y/dx²` has `[x, x]` and `∂²f/∂x∂y` has `[x, y]`.
+ * `variables` has one entry for each time the expression is differentiated, so
+ * `d²y/dx²` has `[x, x]` and `∂²f/∂x∂y` has `[x, y]`.
  *
- * The variables are free, since the derivative's value depends on them, but
- * a value can't be put in for one before differentiating: `d/dx x²` at 3
- * is 6, not `d/dx 9`. {@link substitute} throws if asked to.
+ * You can't put a number in for one of those variables until you've found the
+ * derivative. At 3, the derivative of `x²` is 6, but replacing `x` too early
+ * would give `d/dx 9`, which is 0. So {@link substitute} throws instead.
  *
- * For the derivative of a function, such as `f′`, use
+ * This is the derivative of an expression. For a function that has been
+ * differentiated, such as `f′` before it's used on anything, see
  * {@link FunctionDerivative}.
  */
 export interface Derivative {
   /** Identifies the node as a {@link Derivative}. */
   readonly kind: "derivative";
-  /** The expression differentiated. */
+  /** The expression being differentiated: `x²` in `d/dx (x²)`. */
   readonly body: Node;
   /**
-   * The variables differentiated with respect to,
-   * one per differentiation, in order. Never empty.
+   * The variable of each differentiation, in order. There should be at least
+   * one; {@link validate} reports a derivative without any.
    */
   readonly variables: readonly SymbolNode[];
   /** How the derivative was written. */
@@ -720,23 +887,23 @@ export interface Derivative {
  */
 export interface DerivativeStyle extends Grouped {
   /**
-   * `"fraction"` for `dy/dx`, `"prime"` for `y′`,
-   * or `"dot"` for `ẏ`. Primes and dots don't name the variable, so whoever
-   * builds the node, such as a parser, has to supply it.
+   * `"fraction"` for `dy/dx`, `"prime"` for `y′` or `"dot"` for `ẏ`. Left out,
+   * it's `d/dx` in front of the expression. Primes and dots don't show the
+   * variable, but `variables` still has to name it.
    */
   readonly notation?: "fraction" | "prime" | "dot";
-  /** `true` when written with `∂`. */
+  /** `true` when written with `∂`, as in `∂f/∂x`. */
   readonly partial?: true;
 }
 
 /**
- * The derivative of a function, which is itself a
- * function: `f′`, `f″` or `f⁽⁴⁾`. Build one with
- * {@link functionDerivative}.
+ * A `FunctionDerivative` is the derivative of a function, such as `f′` or `f″`.
+ * It's a function too, so you can use it on something: `f′(x)` is a
+ * {@link Call} of it. Make one with {@link functionDerivative}.
  *
- * `f′(x)` is a {@link Call} of a function derivative. It isn't the same as
- * differentiating the call `f(x)`: `f′(2x)` and `d/dx f(2x)` differ by a
- * factor of 2.
+ * This is different from the {@link Derivative} of an expression. `f′(2x)`
+ * finds the derivative of `f` and then uses it on `2x`, while `d/dx f(2x)` is
+ * the derivative of the whole expression, which is twice as much.
  */
 export interface FunctionDerivative {
   /**
@@ -745,13 +912,14 @@ export interface FunctionDerivative {
    */
   readonly kind: "functionDerivative";
   /**
-   * The function differentiated: a symbol naming
-   * one, a lambda, or a known function.
+   * The function that's differentiated. It can be a name such as `f`, a
+   * built-in function such as `sin`, or a {@link Lambda} (a function without a
+   * name).
    */
   readonly function: Node;
   /**
-   * How many times it's differentiated, a
-   * positive integer: 2 for `f″`.
+   * How many times it's differentiated: 1 for `f′`, 2 for `f″`. It should be a
+   * positive integer.
    */
   readonly order: number;
   /** How the derivative was written. */
@@ -764,35 +932,33 @@ export interface FunctionDerivative {
  */
 export interface FunctionDerivativeStyle extends Grouped {
   /**
-   * `"parenthesizedOrder"` for `f⁽⁴⁾` or `"dot"`
-   * for `ḟ`.
+   * `"parenthesizedOrder"` for `f⁽⁴⁾` or `"dot"` for `ḟ`. Left out, it's
+   * written with primes, `f″`.
    */
   readonly notation?: "parenthesizedOrder" | "dot";
 }
 
 /**
- * A limit, such as `lim_{x→2} x²` or
- * `lim_{x→0⁺} ln x`. Build one with {@link limit}.
+ * A `Limit` is the value an expression gets close to as a variable gets close
+ * to some point, such as `lim_{x→2} x²`. It describes the limit without working
+ * it out. Make one with {@link limit}.
  *
- * `variable` is bound in `body` but not in `point`.
+ * The variable only has meaning inside `body`. Replacing `x` elsewhere with
+ * {@link substitute} leaves the body alone, but does change an `x` in `point`.
  */
 export interface Limit {
   /** Identifies the node as a {@link Limit}. */
   readonly kind: "limit";
-  /** The expression whose limit is taken. */
+  /** The expression whose limit is taken: `x²` in `lim_{x→2} x²`. */
   readonly body: Node;
   /** The variable that approaches `point`. */
   readonly variable: SymbolNode;
-  /**
-   * The value the variable approaches. May be the
-   * constant `∞` or its negation.
-   */
+  /** The value the variable gets close to. It can be `∞` or `−∞`. */
   readonly point: Node;
   /**
-   * For a one-sided limit, the side the variable
-   * approaches from: `"left"` for `x → a⁻` or `"right"` for `x → a⁺`. Left
-   * out, the limit is two-sided. This is part of the limit's value, not of
-   * how it was written.
+   * Which side the variable comes from, for a one-sided limit: `"left"` for
+   * `x → a⁻` or `"right"` for `x → a⁺`. Left out, it comes from both. The two
+   * sides can give different limits, so this isn't part of `style`.
    */
   readonly side?: "left" | "right";
   /** The brackets the limit was written inside. */
@@ -800,28 +966,28 @@ export interface Limit {
 }
 
 /**
- * An integral, such as `∫ x² dx` or
- * `∫₀¹ x² dx`. Build one with {@link integral}.
+ * An `Integral` describes the integral of an expression without working it out,
+ * such as `∫ x² dx` or `∫₀¹ x² dx`. Make one with {@link integral}.
  *
- * A definite integral, one with `bounds`, binds `variable` in `body`: its
- * value doesn't depend on it, so `∫₀¹ x² dx` is `1/3`. An indefinite
- * integral doesn't: its value is a function of `variable`, as a
- * derivative's is, so its variable stays free.
+ * With `bounds`, as in `∫₀¹ x² dx`, it's a definite integral. This one is the
+ * number 1/3 whatever `x` is elsewhere, so the variable only has meaning inside
+ * `body`, and {@link substitute} leaves it alone there.
+ *
+ * Without `bounds`, it's an indefinite integral, whose answer is an expression
+ * in `x`. You can't put a number in for `x` until you've integrated, so
+ * {@link substitute} throws if you try.
  */
 export interface Integral {
   /** Identifies the node as an {@link Integral}. */
   readonly kind: "integral";
-  /** The expression integrated, the integrand. */
+  /** The expression being integrated: `x²` in `∫ x² dx`. */
   readonly body: Node;
-  /**
-   * The variable of integration, the `x` of `dx`.
-   */
+  /** The variable to integrate over: the `x` of `dx`. */
   readonly variable: SymbolNode;
   /**
-   * For a definite integral, the bounds it's taken
-   * between: `lower` below the sign and `upper` above it. Left out, the
-   * integral is indefinite. Either bound may be the constant `∞` or its
-   * negation.
+   * Where a definite integral starts and ends: `lower`, written below the sign,
+   * and `upper`, written above it. Either can be `∞` or `−∞`. Left out, the
+   * integral is indefinite.
    */
   readonly bounds?: { readonly lower: Node; readonly upper: Node };
   /** The brackets the integral was written inside. */
@@ -829,24 +995,25 @@ export interface Integral {
 }
 
 /**
- * A sum in sigma notation, such as `∑_{n=1}^5 n²`.
- * Build one with {@link summation}. A sum written with `+` is an `add`
- * {@link Apply} instead.
+ * A `Summation` adds up an expression as a variable counts from one number to
+ * another, written with a sigma. For example, `∑_{n=1}^5 n²` adds up `n²` for
+ * every `n` from 1 to 5. Make one with {@link summation}. A sum written out
+ * with plus signs, such as `x + 1`, is an {@link Apply} instead.
  *
- * `variable`, the index, steps by one from the lower bound to the upper. It's
- * bound in `body` but not in `bounds`.
+ * The variable `n` counts the steps, and only has meaning inside `body`.
+ * Replacing `n` elsewhere with {@link substitute} leaves the body alone, but
+ * does change an `n` in `bounds`.
  */
 export interface Summation {
   /** Identifies the node as a {@link Summation}. */
   readonly kind: "summation";
-  /** The expression added up, the summand. */
+  /** The expression that's added up at each step: `n²` in `∑_{n=1}^5 n²`. */
   readonly body: Node;
-  /** The index, the `n` of `n=1` below the sign. */
+  /** The variable that counts the steps, called the index: the `n` in `n=1`. */
   readonly variable: SymbolNode;
   /**
-   * The index's first and last values: `lower`
-   * below the sign and `upper` above it. Either may be the constant `∞` or
-   * its negation.
+   * The first and last values of `variable`: `lower`, written below the sign,
+   * and `upper`, written above it. Either can be `∞` or `−∞`.
    */
   readonly bounds: { readonly lower: Node; readonly upper: Node };
   /** The brackets the sum was written inside. */
@@ -854,24 +1021,26 @@ export interface Summation {
 }
 
 /**
- * A product over an index, such as `∏_{n=1}^5 n²`.
- * Build one with {@link product}. A product of factors written out is a
- * `multiply` {@link Apply} instead.
+ * A `Product` multiplies an expression together as a variable counts from one
+ * number to another, written with a capital pi. For example, `∏_{n=1}^5 n²`
+ * multiplies `n²` for every `n` from 1 to 5. Make one with {@link product}. An
+ * ordinary multiplication, such as `2x` or `3 × 4`, is an {@link Apply}
+ * instead.
  *
- * `variable`, the index, steps by one from the lower bound to the upper. It's
- * bound in `body` but not in `bounds`.
+ * The variable `n` counts the steps, and only has meaning inside `body`.
+ * Replacing `n` elsewhere with {@link substitute} leaves the body alone, but
+ * does change an `n` in `bounds`.
  */
 export interface Product {
   /** Identifies the node as a {@link Product}. */
   readonly kind: "product";
-  /** The expression multiplied together, each factor. */
+  /** The expression that gives each factor: `n²` in `∏_{n=1}^5 n²`. */
   readonly body: Node;
-  /** The index, the `n` of `n=1` below the sign. */
+  /** The variable that counts the steps, called the index: the `n` in `n=1`. */
   readonly variable: SymbolNode;
   /**
-   * The index's first and last values: `lower`
-   * below the sign and `upper` above it. Either may be the constant `∞` or
-   * its negation.
+   * The first and last values of `variable`: `lower`, written below the sign,
+   * and `upper`, written above it. Either can be `∞` or `−∞`.
    */
   readonly bounds: { readonly lower: Node; readonly upper: Node };
   /** The brackets the product was written inside. */
@@ -879,41 +1048,49 @@ export interface Product {
 }
 
 /**
- * A value given by cases, such as
- * `{ −x if x < 0; x if x ≥ 0 }`. Build one with {@link piecewise}.
+ * A `Piecewise` is math whose value depends on which condition is true, such as
+ * `−x if x < 0; x if x ≥ 0`. It's often written with a large curly brace. Make
+ * one with {@link piecewise}.
  *
- * Its value is that of the first case whose condition holds, so where two
- * cases overlap the earlier one wins. Where none holds it's `otherwise`, and
- * without an `otherwise` it has no value there.
+ * The first case whose condition is true gives the value, so when two overlap,
+ * the earlier one wins. If none is true, the value is `otherwise`. Without an
+ * `otherwise`, there's no value there.
  */
 export interface Piecewise {
   /** Identifies the node as a {@link Piecewise}. */
   readonly kind: "piecewise";
-  /** The cases, in the order written. */
+  /** The values and when each applies, in the order written. */
   readonly cases: readonly PiecewiseCase[];
   /**
-   * The value where no case's condition holds, if
-   * one was given. Left out, there's no value there. A last condition
-   * written out, such as `x ≥ 0`, is a case and not an `otherwise`.
+   * The value when no case's condition is true. Left out, there's no value
+   * there. If the last line was written with a condition, such as `x ≥ 0`, it's
+   * one of the `cases` instead.
    */
   readonly otherwise?: Node;
   /** How the cases were written. */
   readonly style?: PiecewiseStyle;
 }
 
-/** One case of a {@link Piecewise}: `−x if x < 0`. */
+/**
+ * A `PiecewiseCase` is one line of a {@link Piecewise} (math whose value
+ * depends on a condition): a value, and when it applies. In `−x if x < 0`, the
+ * value is `−x` and the condition is `x < 0`.
+ *
+ * You find these in a piecewise node's `cases`. To make a piecewise node, give
+ * the values and conditions to {@link piecewise} as pairs.
+ */
 export interface PiecewiseCase {
-  /** The value where the condition holds. */
+  /** The value when the condition is true. */
   readonly value: Node;
-  /** When the case applies. */
+  /** When this case applies. */
   readonly condition: Condition;
 }
 
 /** How a {@link Piecewise} was written. */
 export interface PiecewiseStyle extends Grouped {
   /**
-   * What was written between each value and its
-   * condition. Left out, it's the word "if".
+   * What was written between each value and its condition. Left out, it's the
+   * word "if".
    */
   readonly separator?: "comma" | "semicolon" | "space";
 }
@@ -921,16 +1098,19 @@ export interface PiecewiseStyle extends Grouped {
 // Collections
 
 /**
- * A vector, such as `[1, 2]`. Build one with
- * {@link vector}. Whether it's a row or a column is part of its value,
- * since the two multiply differently.
+ * A `Vector` is a list of values written in a row or a column, such as `[1, 2]`
+ * or `⟨1, 2⟩`. Make one with {@link vector}.
+ *
+ * Rows and columns multiply differently, so a row vector and a column vector
+ * aren't equal even when their entries are. For a point such as `(1, 2)`, see
+ * {@link Tuple}.
  */
 export interface Vector {
   /** Identifies the node as a {@link Vector}. */
   readonly kind: "vector";
   /** The entries, in order. */
   readonly entries: readonly Node[];
-  /** Whether it's a row or a column vector. */
+  /** Whether the entries are in a row or a column. */
   readonly orientation: "row" | "column";
   /** How the vector was written. */
   readonly style?: VectorStyle;
@@ -942,21 +1122,21 @@ export interface Vector {
  */
 export interface VectorStyle extends Grouped {
   /**
-   * `"round"` for `(1, 2)` or `"angle"` for
-   * `⟨1, 2⟩`.
+   * `"round"` for `(1, 2)` or `"angle"` for `⟨1, 2⟩`. Left out, they're square,
+   * `[1, 2]`.
    */
   readonly brackets?: "round" | "angle";
 }
 
 /**
- * A matrix, as a list of rows. Build one with
- * {@link matrix}. Every row should have the same length; a matrix whose rows
- * differ is a problem {@link validate} reports.
+ * A `Matrix` is a grid of values in rows and columns. Make one with
+ * {@link matrix}. Every row should have the same number of entries;
+ * {@link validate} reports a matrix whose rows differ.
  */
 export interface Matrix {
   /** Identifies the node as a {@link Matrix}. */
   readonly kind: "matrix";
-  /** The rows, top to bottom, each left to right. */
+  /** The rows, top to bottom. Each is a list of its entries, left to right. */
   readonly rows: readonly (readonly Node[])[];
   /** How the matrix was written. */
   readonly style?: MatrixStyle;
@@ -967,21 +1147,24 @@ export interface Matrix {
  * brackets are square.
  */
 export interface MatrixStyle extends Grouped {
-  /** `"round"` for parentheses. */
+  /**
+   * `"round"` for a matrix in parentheses. Left out, its brackets are square.
+   */
   readonly brackets?: "round";
 }
 
 /**
- * An ordered list of values, such as the point
- * `(1, 2)` or the bare list `1, 2`. Build one with {@link tuple}.
+ * A `Tuple` is a list of values in a certain order, such as the point `(1, 2)`
+ * or the plain list `1, 2`. Make one with {@link tuple}.
  *
- * A tuple's own brackets are part of its style's `brackets`, not
- * `grouped`, so `((1, 2))` is a point inside one pair of grouping brackets.
+ * The parentheses of `(1, 2)` are the tuple's own, so they're in the style's
+ * `brackets`. Only extra ones around it are in `grouped`, where other math
+ * keeps its brackets: `((1, 2))` is a tuple with one extra pair.
  */
 export interface Tuple {
   /** Identifies the node as a {@link Tuple}. */
   readonly kind: "tuple";
-  /** The elements, in order. */
+  /** The values, in order. */
   readonly elements: readonly Node[];
   /** How the tuple was written. */
   readonly style?: TupleStyle;
@@ -993,16 +1176,34 @@ export interface Tuple {
  */
 export interface TupleStyle extends Grouped {
   /**
-   * The tuple's own brackets, or `"none"` for a
-   * bare list such as `1, 2`.
+   * The tuple's own brackets, or `"none"` for a plain list such as `1, 2`. Left
+   * out, they're parentheses, `(1, 2)`.
    */
   readonly brackets?: Bracket | "none";
 }
 
 /**
- * Whether `node` is a {@link Condition}: a
- * relation, a system, or `and`, `or` or `not` whose arguments are all
- * conditions. `and(1, 2)` isn't one.
+ * Checks whether some math is a {@link Condition}, which is math that's either
+ * true or false once its symbols have values. `x > 0` is one, but `x + 1`
+ * isn't.
+ *
+ * It's useful before passing math you didn't build yourself to a function that
+ * needs a condition, such as {@link piecewise}. In TypeScript, it also narrows
+ * the node's type to {@link Condition}.
+ *
+ * Equations, inequalities and systems of them are conditions. So are `and`,
+ * `or` and `not`, but only when everything inside them is a condition:
+ * `and(1, 2)` isn't.
+ *
+ * @param node - The math to check.
+ *
+ * @example
+ * ```ts
+ * import { add, gt, isCondition } from "@bamboo-math/structs";
+ *
+ * isCondition(gt("x", 0)); // → true
+ * isCondition(add("x", 1)); // → false
+ * ```
  */
 export function isCondition(node: Node): node is Condition {
   if (node.kind === "relation" || node.kind === "system") return true;

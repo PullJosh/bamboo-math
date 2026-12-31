@@ -42,25 +42,54 @@ const writerFor = (name: string, type: BigOperator): FormatWriter<LatexPart> =>
     ),
   ]);
 
-/** Sum beads, written `\sum_{i=1}^{n}`. */
+/**
+ * Lets {@link latex} convert sums written with a sigma, such as
+ * `\sum_{i=1}^{n} i`. It's part of {@link defaultLatex}, so you need it only
+ * when you're choosing pieces yourself.
+ *
+ * It handles the sign and its limits, and either limit can be left out. What's
+ * being added up comes after them as ordinary math.
+ */
 export const sumsLatex = defineLatexPiece("sums", () => ({
   parselets: [parseletFor("sum", sum)],
   writers: { sum: writerFor("sum", sum) },
 }));
 
-/** Product beads, written `\prod_{i=1}^{n}`. */
+/**
+ * Lets {@link latex} convert products written with a capital pi, such as
+ * `\prod_{i=1}^{n} i`. It's part of {@link defaultLatex}, so you need it only
+ * when you're choosing pieces yourself. For ordinary multiplication, such as
+ * `2 \times 3`, see {@link symbolsLatex}.
+ *
+ * It handles the sign and its limits, and either limit can be left out. What's
+ * being multiplied comes after them as ordinary math.
+ */
 export const productsLatex = defineLatexPiece("products", () => ({
   parselets: [parseletFor("prod", product)],
   writers: { product: writerFor("prod", product) },
 }));
 
-/** Integral beads, written `\int_{0}^{1}`. */
+/**
+ * Lets {@link latex} convert integrals, such as `\int_{0}^{1} x\,dx`. It's part
+ * of {@link defaultLatex}, so you need it only when you're choosing pieces
+ * yourself.
+ *
+ * It handles the sign and its limits, and either limit can be left out. What's
+ * being integrated, including the `dx`, comes after them as ordinary math.
+ */
 export const integralsLatex = defineLatexPiece("integrals", () => ({
   parselets: [parseletFor("int", integral)],
   writers: { integral: writerFor("int", integral) },
 }));
 
-/** Limit beads, written `\lim_{x\to0}`. */
+/**
+ * Lets {@link latex} convert limits, such as `\lim_{x\to0} \frac{1}{x}`. It's
+ * part of {@link defaultLatex}, so you need it only when you're choosing pieces
+ * yourself.
+ *
+ * It handles `\lim` and what's written under it. The expression that the limit
+ * is of comes after them as ordinary math.
+ */
 export const limitsLatex = defineLatexPiece("limits", () => ({
   parselets: [parseletFor("lim", limit)],
   writers: { limit: writerFor("lim", limit) },

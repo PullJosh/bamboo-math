@@ -18,9 +18,8 @@ export interface Composable<Name extends string = string> {
 }
 
 /**
- * An item of a list where the first match wins,
- * such as a list of parselets or key handlers. An item with `fallback: true`,
- * such as a catch-all, is tried after every item without it.
+ * Adds an optional `fallback` field to `T`. An item with `fallback: true`, such
+ * as a catch-all, is tried only after every item without it.
  */
 export type WithFallback<T> = T & { fallback?: boolean };
 
@@ -48,12 +47,35 @@ export interface ComposableFactory<
 export type AnyComposableFactory = ComposableFactory<string, any, any>;
 
 /**
- * The options a preset made from `Factories`
- * takes, with one optional key per part, named after the part.
+ * `PresetOptions` is the type of the options you pass to a preset, which is a
+ * ready-made bundle of smaller parts. {@link defaultGrammar}, for example,
+ * bundles the parsing rules for numbers, fractions, matrices and more. The
+ * options have one key for each part, named after it, so you can turn parts off
+ * or configure them.
  *
- * `false` leaves the part out and `true` makes it with no options. An object
- * is passed to the part's factory. Leaving the key out uses the preset's own
- * default for that part.
+ * For each part, you can pass:
+ *
+ * - `false` to leave it out.
+ * - `true` to include it with its own default options.
+ * - An object to include it with those options.
+ *
+ * If you leave a part's key out, the preset decides. Most parts are included,
+ * but a preset can have some turned off until you pass `true`.
+ *
+ * You rarely write this type yourself. It's what makes your editor suggest the
+ * right keys when you call a preset.
+ *
+ * @typeParam Factories The functions that make the preset's parts, as a tuple
+ *   type.
+ *
+ * @example
+ * ```ts
+ * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
+ *
+ * const grammar = resolveGrammar([
+ *   defaultGrammar({ matrices: false, names: { symbols: ["cost"] } }),
+ * ]);
+ * ```
  */
 export type PresetOptions<Factories extends readonly AnyComposableFactory[]> = {
   [Factory in Factories[number] as Factory["name"]]?:

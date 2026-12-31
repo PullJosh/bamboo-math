@@ -1,20 +1,26 @@
 ---
-description: Graphs drawn by the graph package, with the code that draws them.
+description: "Examples of making pictures of graphs with Bamboo: curves, inequalities and number lines, with alt text written for you."
 ---
 
 # Graph examples
 
-Images of graphs, each with the alt text it comes with, and what the package says about the math in them. Every block of code is run when the docs are built, so the results are exactly what the package returns.
+The graph package turns math such as `"y = x^2"` into a finished picture, with alt text that describes it for people who can't see it. These pages show the graphs you can make, with the code for each one.
+
+The code is run whenever the docs are built, so the results are always what you'd get yourself.
 
 ## What to graph
 
-`graphImage` draws rows of math, written as plain text or built as structs.
+`graphImage` makes a picture of a graph, as an SVG. You give it a list of rows, like the rows of a graphing calculator. Each row is an equation, an inequality, a function, some points, or a definition that other rows use.
+
+A row is usually plain text, such as `"y = x^2"`. If your math is already a struct, the kind of object Bamboo uses to describe what math means, you can pass that instead.
 
 ### A curve
 
 ```ts run
 graphImage({ rows: ["y = x^2 - 4x + 3"], x: [-3, 7], y: [-3, 7] });
 ```
+
+`x` and `y` are the ends of each axis.
 
 ### A function
 
@@ -26,7 +32,7 @@ graphImage({
 });
 ```
 
-Rows are read together, so one can use what another defines.
+A row can use what another row defines, so the second row can use f.
 
 ### A value for a letter
 
@@ -34,7 +40,7 @@ Rows are read together, so one can use what another defines.
 graphImage({ rows: ["a = 3", "y = a - x^2"], x: [-5, 5], y: [-5, 5] });
 ```
 
-A row that only defines something draws nothing, but `y = a - x^2` couldn't be drawn without it.
+The row `a = 3` draws nothing itself. It says what a stands for, which the other row needs before it can be drawn.
 
 ### A hole
 
@@ -42,11 +48,15 @@ A row that only defines something draws nothing, but `y = a - x^2` couldn't be d
 graphImage({ rows: ["y = (x^2 - 1)/(x - 1)"], x: [-5, 5], y: [-5, 5] });
 ```
 
+This looks like the line y = x + 1, but it has no value at x = 1. An open circle marks the gap.
+
 ### An asymptote
 
 ```ts run
 graphImage({ rows: ["y = 1/(x - 1)"], x: [-5, 5], y: [-5, 5] });
 ```
+
+The dashed line marks where the curve runs off to infinity.
 
 ### A piecewise function
 
@@ -58,7 +68,7 @@ graphImage({
 });
 ```
 
-A jump has a closed dot on the end that's part of the function and an open circle on the end that isn't.
+Where the graph jumps, the closed dot is on the end that's part of the function, and the open circle is on the end that isn't.
 
 ### An equation that isn't a function
 
@@ -66,13 +76,15 @@ A jump has a closed dot on the end that's part of the function and an open circl
 graphImage({ rows: ["x^2 + y^2 = 9"], x: [-5, 5], y: [-5, 5] });
 ```
 
+The equation doesn't need to start with “y =”.
+
 ### An equation that can't be solved for y
 
 ```ts run
 graphImage({ rows: ["x^3 + y^3 = 3xy"], x: [-3, 3], y: [-3, 3] });
 ```
 
-It's drawn where its two sides are equal, without solving it.
+The curve goes through every point where the two sides of the equation are equal, so nothing has to be solved.
 
 ### A system of inequalities
 
@@ -80,7 +92,7 @@ It's drawn where its two sides are equal, without solving it.
 graphImage({ rows: ["y <= x + 2", "y > x^2 - 2"], x: [-5, 5], y: [-5, 5] });
 ```
 
-A boundary is solid where it's part of the region, and dashed where it isn't.
+Each row's region is shaded. A solid edge is part of the region, and a dashed edge isn't.
 
 ### Points
 
@@ -88,15 +100,21 @@ A boundary is solid where it's part of the region, and dashed where it isn't.
 graphImage({ rows: ["(-3, 1), (1, 2), (3, 4)"], x: [-5, 5], y: [-5, 5] });
 ```
 
+A row can list several points, separated by commas.
+
 ### A struct
 
 ```ts run
 graphImage({ rows: [eq("y", power("x", 3))], x: [-5, 5], y: [-5, 5] });
 ```
 
+This row is built in code with functions from the structs package, instead of being written as text.
+
 ## Axes
 
-`graphImage` shows from −10 to 10 along both axes unless it's told otherwise. The ends of an axis and its step can be numbers, or math written as text.
+`graphImage` shows both axes from −10 to 10 unless you choose something else. You can set where each axis starts and ends, the space between its grid lines, and its name, or leave out the numbers and grid.
+
+Positions and spacing can be numbers, or math written as text, such as `"pi/2"`.
 
 ### Without a window
 
@@ -115,7 +133,7 @@ graphImage({
 });
 ```
 
-The numbers along an axis are written the way its step is.
+The numbers along an axis are written in the same way as its spacing. Since `xStep` is π/2 here, they're written with π.
 
 ### Axes with other names
 
@@ -130,7 +148,7 @@ graphImage({
 });
 ```
 
-The names are only labels. The math is still written in x and y.
+Only the labels change. You still write the math with x and y.
 
 ### A blank grid
 
@@ -138,7 +156,7 @@ The names are only labels. The math is still written in x and y.
 graphImage({ rows: [], x: [-5, 5], y: [-5, 5], numbers: false });
 ```
 
-Something for students to draw on.
+With no rows, you get an empty grid for students to draw on.
 
 ### No grid
 
@@ -148,7 +166,9 @@ graphImage({ rows: ["y = 2^x"], x: [-5, 5], y: [-2, 8], grid: false });
 
 ## Color and labels
 
-`graphImage` gives rows the colors in `graphColors` in turn, and tells them apart by name where there's no color.
+`graphImage` gives each row the next color in `graphColors`, a list of colors that comes with the package. You can choose your own colors instead, or turn color off for printing.
+
+Without color, rows are told apart by names written beside them.
 
 ### Black and white
 
@@ -161,7 +181,7 @@ graphImage({
 });
 ```
 
-This is for printing and photocopying. A function has its own name, and other rows are A, B, C and so on.
+Use this for pages that will be printed or photocopied. A function is labeled with its own name, such as f, and other rows are labeled A, B, C and so on.
 
 ### Colors and labels of your own
 
@@ -177,21 +197,27 @@ graphImage({
 });
 ```
 
+To style a row, pass an object with its math in `math`. `color` is a name from `graphColors` or a hex code, and `labels: true` shows the labels even though the graph has color.
+
 ### The usual colors
 
 ```ts run
 graphColors;
 ```
 
+Rows take these in order, starting again from the first when they run out.
+
 ## Number lines
 
-`graphImage` draws a number line when `dimension` is 1, with the solutions of rows in x.
+`graphImage` draws a number line instead of a plane when `dimension` is 1. It shows the values of x that make each row true, which suits inequalities such as −1 < x ≤ 3.
 
 ### An inequality
 
 ```ts run
 graphImage({ rows: ["-1 < x <= 3"], dimension: 1, x: [-5, 5] });
 ```
+
+A closed dot means that the end is included, and an open circle means that it isn't.
 
 ### An equation
 
@@ -205,6 +231,8 @@ graphImage({ rows: ["x^2 = 4"], dimension: 1, x: [-5, 5] });
 graphImage({ rows: ["sin(x) > 0", "cos(x) = x"], dimension: 1, x: [-7, 7] });
 ```
 
+The first has endlessly many solutions, and the second can't be solved with algebra. The ones in view are found by searching along the line.
+
 ### Numbers in a list
 
 ```ts run
@@ -217,9 +245,11 @@ graphImage({ rows: ["1, 2, 5/2"], dimension: 1, x: [0, 4] });
 graphImage({ rows: ["x >= 3/4"], dimension: 1, x: [0, 2], xStep: "1/4" });
 ```
 
+The numbers are written as fractions because `xStep` is one.
+
 ## Alt text
 
-`graphImage` describes each image it makes in words, as someone looking at it would read it.
+`graphImage` writes alt text for every picture it makes, in `alt`. It describes what someone looking at the graph would see, such as where a curve rises and where it crosses the axes. The same text is included in the SVG.
 
 ### Without the equation
 
@@ -227,7 +257,7 @@ graphImage({ rows: ["x >= 3/4"], dimension: 1, x: [0, 2], xStep: "1/4" });
 graphImage({ rows: ["y = 2x + 1"], x: [-5, 5], y: [-5, 5] }).alt;
 ```
 
-The equation is left out, since it could give away the answer to a question about the graph.
+The description leaves out the equation, since it could give away the answer to a question about the graph.
 
 ### With the equation
 
@@ -236,13 +266,15 @@ graphImage({ rows: ["y = 2x + 1"], x: [-5, 5], y: [-5, 5], altEquations: true })
   .alt;
 ```
 
+Set `altEquations` when it's fine for the reader to know the equation.
+
 ### Several rows
 
 ```ts run
 graphImage({ rows: ["y = 3", "y = -1"], x: [-5, 5], y: [-5, 5] }).alt;
 ```
 
-Rows are told apart as they are in the image: by color, or by the names beside them in one without color.
+Each row is identified in the way it is in the picture: by its color, or by the label beside it.
 
 ### Alt text of your own
 
@@ -255,9 +287,11 @@ graphImage({
 }).alt;
 ```
 
+Your text replaces the description. Use this when you know what the graph is about and Bamboo doesn't.
+
 ## Problems
 
-`graphImage` draws what it can, and says what it couldn't.
+`graphImage` draws the rows it can, and lists the ones it couldn't in `problems`. Each problem has the number of its row, counting from 0, and a message to show to the person who wrote it.
 
 ### A name with no value
 
@@ -265,7 +299,7 @@ graphImage({
 graphImage({ rows: ["y = x", "y = b x"] }).problems;
 ```
 
-The first row is still drawn. Check that `problems` is empty before using an image nobody will look at.
+The first row is still drawn. If nobody will look at the picture before it's used, check that `problems` is empty.
 
 ### Math in three dimensions
 
@@ -273,17 +307,26 @@ The first row is still drawn. Check that `problems` is empty before using an ima
 graphImage({ rows: ["z = x + y"] }).problems;
 ```
 
+A picture can show a plane or a number line, but not a graph in 3D.
+
 ### A window that ends before it starts
 
 ```ts run throws
 graphImage({ rows: ["y = x"], x: [3, 1] });
 ```
 
-Options that make no sense throw, unlike math that can't be graphed.
+Options that make no sense throw an error, since that's a mistake in your code and not in someone's math.
 
 ## What rows mean
 
-`rowMeaning` says what a row draws, for an app that draws graphs itself, as a graphing calculator does. It needs what all of the rows define, from `rowScope`, and rows that were read with `rowContext`.
+These functions are for building your own graphing calculator, where you do the drawing. If you only need a picture, use `graphImage` instead.
+
+`rowMeaning` looks at one row and says what to draw for it: a curve, a region, some points, or a message when there's nothing to draw. First, two steps prepare the rows:
+
+1. Parse each row with `rowContext`, which says that f, g and h are functions.
+2. Pass all of the parsed rows to `rowScope`, which collects what they define, such as `a = 2`. Then `rowMeaning` can use those definitions.
+
+The last argument of `rowMeaning` is the number of dimensions your graph shows: 1, 2 or 3.
 
 ### A curve
 
@@ -297,7 +340,7 @@ const { scope, repeated } = rowScope(rows.map((row) => row.result));
 rowMeaning(rows[1], scope, repeated, 2);
 ```
 
-`node` is y, to evaluate with the scope and a value for x.
+`node` is the expression for y. To get points to draw, evaluate it with the scope and a value for x.
 
 ### A definition
 
@@ -311,7 +354,7 @@ const { scope, repeated } = rowScope(rows.map((row) => row.result));
 rowMeaning(rows[0], scope, repeated, 2);
 ```
 
-There's nothing to draw, but its number can have a slider.
+There's nothing to draw. `slider` is the number a is set to, so that you can show a slider for changing it.
 
 ### A name with no value
 
@@ -323,6 +366,8 @@ const read = (text: string) =>
 rowMeaning(read("y = b x"), {}, new Set(), 2);
 ```
 
+`message` says what's wrong, in words you can show beside the row. `missing` is the name that needs a value, so you can offer to add it.
+
 ### A surface
 
 ```ts run
@@ -332,6 +377,8 @@ const read = (text: string) =>
 
 rowMeaning(read("z = x + y"), {}, new Set(), 3);
 ```
+
+In three dimensions, this row is a surface. `node` is the expression for z.
 
 ### Three dimensions, where two are shown
 
@@ -343,6 +390,8 @@ const read = (text: string) =>
 rowMeaning(read("z = x + y"), {}, new Set(), 2);
 ```
 
+The same row can't be drawn on a plane. `needs` is the number of dimensions it would take.
+
 ### What every row defines
 
 ```ts run
@@ -353,4 +402,4 @@ const read = (text: string) =>
 rowScope(["a = 2", "y = a x", "a = 5"].map((text) => read(text).result));
 ```
 
-The name `a` is defined twice. Other rows use its last value, and the two that define it say it's defined more than once.
+Two rows define a. Other rows use the last value, 5, and `rowMeaning` gives both of the rows that define it a message saying so.

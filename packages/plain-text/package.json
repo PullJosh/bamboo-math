@@ -2,7 +2,7 @@
   "name": "@bamboo-math/plain-text",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "Reads math written as plain text into beads, and writes beads as plain text.",
+  "description": "Turns math typed as plain text, such as (x+1)/2, into Bamboo math, and Bamboo math into plain text.",
   "keywords": [
     "math",
     "experimental"

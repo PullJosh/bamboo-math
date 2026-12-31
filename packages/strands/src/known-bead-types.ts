@@ -32,10 +32,36 @@ export function isBead(
 }
 
 /**
- * The name of a bead type that some bead uses but
- * that isn't among `beadTypes`, or `undefined` when every bead's type is
- * known. Beads inside slots are checked too, at any depth. When several
- * types are unknown, it returns one of them.
+ * Finds a kind of bead that you don't support in a piece of typed math. Use it
+ * on math from elsewhere, such as saved or pasted math, before you hand it to
+ * code that only knows certain kinds.
+ *
+ * It looks at every bead, including those inside other beads, such as in a
+ * fraction's numerator.
+ *
+ * @param beads The math to check.
+ * @param beadTypes The kinds of bead you support, such as {@link char} and
+ *   {@link fraction}.
+ * @returns The name of an unsupported kind, such as `"matrix"`, or `undefined`
+ *   if there's nothing you don't support. If there are several, you get one of
+ *   them.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   bead,
+ *   char,
+ *   chars,
+ *   fraction,
+ *   matrix,
+ *   unknownBeadType,
+ * } from "@bamboo-math/strands";
+ *
+ * const supported = [char, fraction];
+ *
+ * unknownBeadType(chars("x+1"), supported); // → undefined
+ * unknownBeadType([bead(matrix)], supported); // → "matrix"
+ * ```
  */
 export function unknownBeadType(
   beads: readonly Bead[],

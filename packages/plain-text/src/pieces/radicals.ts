@@ -60,8 +60,15 @@ const radicalParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * Radical beads, written `sqrt(x)` and `root(3)(x)`. `√x` and `∛x` read as
- * them, and so do both words inside a run of letters, as in `2asqrt2`.
+ * Converts square roots and other roots to and from plain text. A square root
+ * is `sqrt(x)`, and a cube root is `root(3)(x)`. It's one of the pieces that
+ * make up {@link defaultPlainText}, which {@link plainText} uses by default, so
+ * you only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), radicalsPlainText()])`.
+ *
+ * It also reads `√x` and `∛x`. Both words are found even with other letters
+ * before them, and `sqrt` doesn't need parentheses around a single number or
+ * letter, so `2asqrt2` works.
  */
 export const radicalsPlainText = definePlainTextPiece("radicals", () => ({
   parselets: [radicalParselet],

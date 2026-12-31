@@ -46,61 +46,83 @@ import { cellAt, findWaves, through, type Waves } from "./waves.js";
 // outer faces enclose it with no gaps. The boundary is found by where a
 // relation starts to fail, by bisection, and never solved for.
 
-/** One side of a solid, from {@link compileSolid}: where one of its relations is about to fail. */
+/**
+ * A `SolidSide` is one of the surfaces that bound a solid, such as `z = xy` for
+ * the solid `z > xy`. For an equation, it's the equation's whole surface. You
+ * get them from {@link compileSolid}, one for each inequality that has to hold.
+ */
 export interface SolidSide {
   /**
-   * Three vertices for each triangle, by number,
-   * counterclockwise seen from outside the solid.
+   * The side's triangles, as three vertex numbers each. The vertices are in the
+   * sample's `positions`. Seen from outside the solid, the triangles go
+   * counterclockwise.
    */
   readonly triangles: Uint32Array;
   /**
-   * Whether the side is part of the solid, as it is for
-   * `z ≥ xy` and isn't for `z > xy`.
+   * Whether the side is part of the solid: `true` for `z ≥ xy` and `false` for
+   * `z > xy`. You might draw one that isn't more faintly.
    */
   readonly included: boolean;
 }
 
 /**
- * A solid sampled inside a box, ready to draw, from
- * the function {@link compileSolid} returns. The triangles of its `sides` and
- * `ends` together enclose it, with no gaps.
+ * A `SolidSample` holds everything you need to draw a 3D inequality such as
+ * `z > xy`, or the surface of an equation. You get one from the function that
+ * {@link compileSolid} returns.
+ *
+ * Draw the triangles of its `sides` and `ends`, which together enclose the solid
+ * with no gaps. They share one list of vertices, in `positions` and `normals`.
+ * The other properties are for conditions that leave out a surface, hold only
+ * along lines or at points, or wave very fast.
  */
 export interface SolidSample {
-  /** Three numbers for each vertex: the values of the variables, in order. */
+  /**
+   * The vertices, as three numbers each: the values of the variables, in the order
+   * you gave their names. Vertex `n` starts at index `3 * n`.
+   */
   readonly positions: Float64Array;
   /**
-   * Three numbers for each vertex, in the same order as
-   * its position: the unit vector at right angles to the solid's side,
-   * pointing out of it.
+   * The direction the solid's outside faces at each vertex, for lighting it. There
+   * are three numbers for each, in the same order as `positions`: a unit vector
+   * pointing out of the solid. An equation's surface has no outside, so its normals
+   * point to where the equation's left side is greater than its right.
    */
   readonly normals: Float32Array;
-  /** The solid's own sides, one for each relation that bounds it. */
+  /**
+   * The surfaces where the solid itself stops, one for each inequality that bounds
+   * it. For an equation, its surface.
+   */
   readonly sides: readonly SolidSide[];
   /**
-   * The triangles where the box cuts the solid off,
-   * though the solid itself goes on. They're numbered as a side's are.
+   * The flat triangles that close the solid where your ranges cut it off, though
+   * it really goes on. As in a side, there are three vertex numbers for each. An
+   * equation has none.
    */
   readonly ends: Uint32Array;
   /**
-   * For an equation, the space its surface goes all through where it goes back
-   * and forth too fast for the grid to follow, as that of `sin(1000xyz) = 0`
-   * does, if it does anywhere, or that it holds all through, as `|x| = x` does
-   * where x ≥ 0. The sides leave it out. It's cut off by the box.
+   * For an equation, the space to fill where drawing a surface isn't enough.
+   * That's where its surface waves too fast for the samples to show, as that of
+   * `sin(1000xyz) = 0` does, or where it holds all through some space, as
+   * `|x| = x` does where `x ≥ 0`. It's cut off at the ends of your ranges, and
+   * it's missing when there's no such space.
    */
   readonly filled?: FilledSpace;
   /**
-   * Surfaces with nothing between them: those left out of the solid, as `z ≠ x`
-   * leaves out a plane, which aren't included, and those that are all there
-   * is of it, as of `(x − z)² ≤ 0`, which are.
+   * Surfaces that don't enclose anything. Some are left out of the solid, as
+   * `z ≠ x` leaves out a plane, and have `included` as `false`. Others are all
+   * there is of it, as the plane where `(x − z)² ≤ 0` is, and have it as `true`.
    */
   readonly sheets: readonly SolidSide[];
   /**
-   * Lines that are part of it, three numbers for each place along one: where
-   * two equations both hold, as `x = y = z` does, or all there is of
-   * `x² + z² ≤ 0`.
+   * Lines where the condition holds with nothing around them, such as where two
+   * equations both hold, as in `x = y = z`, or all there is of `x² + z² ≤ 0`. Each
+   * is a list of places, as three numbers each.
    */
   readonly lines: readonly Float64Array[];
-  /** Points that are part of it, three numbers for each. */
+  /**
+   * Single points where the condition holds with nothing around them, as three
+   * numbers each.
+   */
   readonly points: Float64Array;
 }
 
@@ -132,47 +154,70 @@ const boxEnds = boxTetrahedra.map((corners) =>
 );
 
 /**
- * Prepares the solid where `condition` holds, in three
- * `variables`, for drawing, and returns a function that samples it inside a
- * box. Calling that function with `(ranges, step)` gives triangles that
- * enclose the solid, from samples at every multiple of `step` in each
- * variable's range, and at both ends.
+ * Turns a 3D inequality such as `z > xy` into triangles that enclose the solid
+ * where it holds, ready to draw. It also draws the surface of an equation that
+ * isn't solved for `z`, such as `x² + y² + z² = 9`.
  *
- * The solid is closed: where the box cuts it off, `ends` covers the cut. So
- * what's drawn can be filled, and not only a shell. Any line through it
- * goes in as many times as it comes out.
+ * Call `compileSolid` once per condition. It returns a function that you call
+ * with the ranges that are in view and the distance between samples, as in
+ * `sample({ x: [-5, 5], y: [-5, 5], z: [-5, 5] }, 0.25)`. The ranges make a box,
+ * and the solid is cut off at its walls.
  *
- * The condition can be an inequality, a chain such as `0 < z < xy`, a system,
- * or any of these combined with `and`, `or` and `not`. Nothing has to be
- * solved for, so `sin(xyz) > 0` will do. Each relation that has to hold gives
- * a side of its own, and sides meet in sharp edges. Edges inside an `or` or a
- * `not` are rounded off to the size of a step.
+ * You get back a {@link SolidSample}. Draw its `sides`, where the solid itself
+ * stops, and its `ends`, where only the box cuts it off. Together they close the
+ * shape with no gaps, so you can draw it as a filled object instead of a hollow
+ * shell.
  *
- * The solid ends where a side of a relation has no value, as
- * `z < √(1 − x² − y²)` does around a cylinder, and where one jumps past the
- * other at a pole.
+ * You can pass:
  *
- * An equation holds only on a surface, so it encloses nothing: the surface is
- * given as its one side, facing where the left of the equation is greater, with
- * no `ends`. So `x³ + y³ + z³ = 3xyz + z` can be drawn, which can't be solved
- * for any of its variables. Points and lines that stand apart from any surface,
- * as all there is of `|x| + |z| = 0`, are in `points` and `lines`.
+ * - **An inequality**, such as `z > xy`, or a chain such as `0 < z < xy`.
+ * - **Several conditions**, as a system or combined with `and`, `or` and `not`.
+ * - **An equation**, such as `x² + y² + z² = 9`. It encloses nothing, so you get
+ *   its surface as one side, and no `ends`. Where all there is of it is lines or
+ *   points, as for `|x| + |z| = 0`, they're in `lines` and `points`.
+ * - **An equation with inequalities**, such as `z = xy < 3`. You get the part of
+ *   the surface where the rest holds.
+ * - **Several equations** that all have to hold. Two give the `lines` where their
+ *   surfaces meet, as `x = y = z` does, and three give `points`.
  *
- * An equation with other relations, as in `z = xy < 3`, gives its surface only
- * where they hold. Two equations, as in `x = y = z`, give the lines where they
- * meet, and three give points.
+ * If you can write an equation as `z = …`, {@link compileSurface} finds more
+ * about it, such as where it breaks.
  *
- * Where a side goes back and forth too fast for the grid to follow, as that of
- * `z < sin(1000xy)` does, the solid is filled as far as it goes. An equation's
- * surface there is given as `filled`, the space it goes all through.
+ * **How precise it is.** Nothing has to be solved for, so even `sin(xyz) > 0`
+ * works. The sides are found between neighboring samples, so anything narrower
+ * than `step` can be missed. Sides meet in sharp edges, except inside an `or` or
+ * a `not`, where edges are rounded off to about the size of a step.
  *
- * Solutions that are only dense, as those of `y < x^x` are where `x < 0`, fill
- * nothing and aren't part of the solid: {@link compileDenseSolid} samples those.
+ * **Where part of the condition has no value.** The solid stops there. So
+ * `z < √(1 − x² − y²)` is cut off by a cylinder, since the square root has a
+ * value only inside the unit circle.
  *
- * For a grid that's finer in some places than others, `step` can instead list
- * the places to sample at along each variable, as `{ x: […], y: […], z: […] }`.
- * The boundary is found where it passes between two neighboring samples, so
- * anything narrower than the grid can be missed.
+ * **Sides that wave too fast.** The side of `z < sin(1000xy)` goes up and down
+ * many times between one sample and the next. The solid is filled up to the
+ * tops of the waves there. For an equation, you get the space its surface passes
+ * through as `filled`.
+ *
+ * **Solids that aren't solid.** Where a negative number is raised to a power
+ * that varies, as in `y < x^x` where `x < 0`, the solutions are only separate
+ * thin sheets. They're left out, and {@link compileDenseSolid} draws them.
+ *
+ * @param condition - The inequality, equation or combination of them to draw,
+ *   such as `z > xy`. Build it with functions such as `gt` from
+ *   `@bamboo-math/structs`, or parse math that someone typed.
+ * @param scope - The values of any other symbols and functions in it, such as
+ *   `{ a: 2 }` for `z > axy`. Pass `{}` if there are none.
+ * @param variables - The names of the three variables, such as
+ *   `["x", "y", "z"]`. Their order is the order of the coordinates you get back.
+ *
+ * @returns A function that takes two arguments:
+ *
+ * - `ranges`: the lowest and highest value of each variable, as in
+ *   `{ x: [-5, 5], y: [-5, 5], z: [-5, 5] }`. It throws a `TypeError` if one is
+ *   missing.
+ * - `step`: the distance between samples. A smaller one gives a smoother solid,
+ *   but takes much longer: half the step is eight times as many samples. For a
+ *   grid that's finer in some places, list the places to sample at for each
+ *   variable instead, as in `{ x: [0, 1, 4], y: [0, 2, 4], z: [0, 4] }`.
  *
  * @example
  * ```ts
@@ -180,11 +225,17 @@ const boxEnds = boxTetrahedra.map((corners) =>
  * import { gt, multiply } from "@bamboo-math/structs";
  *
  * const sample = compileSolid(gt("z", multiply("x", "y")), {}, ["x", "y", "z"]);
- * const { positions, sides, ends } = sample(
+ * const { positions, normals, sides, ends } = sample(
  *   { x: [-5, 5], y: [-5, 5], z: [-5, 5] },
  *   0.25,
  * );
- * // sides → one, along z = xy, that isn't included
+ * sides.map((side) => side.included); // → [false], since > leaves out z = xy
+ *
+ * // The corners of the first triangle, each as x, y, z:
+ * [0, 1, 2].map((k) => {
+ *   const vertex = sides[0]!.triangles[k]!;
+ *   return positions.slice(3 * vertex, 3 * vertex + 3);
+ * });
  * ```
  */
 export function compileSolid(

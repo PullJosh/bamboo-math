@@ -33,10 +33,18 @@ const functionParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * The built-in functions of `@bamboo-math/structs`, such as `sin`, which read
- * as the letters of their names. A name is found anywhere in a run of letters,
- * as in `2xsin(x)`, and a slash before one takes its whole call: `1/sin(x)`.
- * It has no writers, since the letters write themselves.
+ * Recognizes function names such as `sin` when it reads plain text, so that
+ * `1/sin(x)` has all of `sin(x)` under the line. It's part of
+ * {@link defaultPlainText}, which {@link plainText} uses by default, so you
+ * only need it if you're choosing the pieces yourself.
+ *
+ * It knows the functions built into `@bamboo-math/structs`. A name is found
+ * even with other letters before it, as in `2xsin(x)`. Without parentheses, a
+ * slash takes only the name: `1/sin x` is 1/sin, then x.
+ *
+ * A name is read as its separate letters, just as if someone had typed them, so
+ * this piece has no part in writing. Letters are written the same way with or
+ * without it.
  */
 export const functionsPlainText = definePlainTextPiece("functions", () => ({
   parselets: [functionParselet],

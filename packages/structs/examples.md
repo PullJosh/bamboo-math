@@ -1,14 +1,20 @@
 ---
-description: Examples of every kind of struct, and of the functions that build, compare and walk them.
+description: Examples of how Bamboo represents math as structs, from whole numbers to integrals, and of how to build, compare and search them.
 ---
 
 # Structs examples
 
-What structs builds for each piece of math. Each example shows the math, then the code that builds it and the JSON it returns. Every block of code is run when the docs are built, so the JSON is exactly what structs builds.
+A struct is a plain JavaScript object that describes what a piece of math means, such as "x plus 1". These pages show the struct for each kind of math, and the function that builds it.
+
+Each example shows the math, the code that builds it, and the JSON the code returns. The code is run whenever the docs are built, so the JSON is always what you'd get yourself.
 
 ## Numbers
 
-Every exact number is a rational in lowest terms, stored as integer strings, as `integer` and `rational` build them. How it was written is kept in its style: `decimal`, `fraction`, `mixed`, `percent` and `scientific` build numbers written those ways. `approximate` builds a number known only to some significant digits.
+Structs keep numbers exact. A number such as 0.5 is stored as the fraction 1/2 in lowest terms, with its numerator and denominator as strings, so nothing is rounded however large or precise it is. `integer` and `rational` build these exact numbers.
+
+How a number was written is stored beside its value, as its style, so 0.5, 50% and 2/4 all have the value 1/2 but can still be told apart. `decimal`, `fraction`, `mixed`, `percent` and `scientific` build numbers written in those ways.
+
+For a number that's only known to some significant digits, such as a rounded result, use `approximate`.
 
 ### Integer
 
@@ -30,7 +36,7 @@ $$
 integer(-7);
 ```
 
-The sign lives on the numerator. `negate(7)` builds this same number: a minus on a number folds into it.
+The minus sign is stored in the numerator. `negate(7)` builds this same number, since negating a number changes the number itself instead of adding an operation around it.
 
 ### Integer beyond JavaScript's safe range
 
@@ -42,7 +48,7 @@ $$
 integer("123456789012345678901234567890");
 ```
 
-Digits are strings, so any size survives JSON.
+Pass a large integer as a string. Its digits are stored as a string too, so none are lost when the struct is saved as JSON.
 
 ### Rational with no style
 
@@ -54,7 +60,7 @@ $$
 rational(6, 8);
 ```
 
-The 6/8 is not saved anywhere. `rational()` keeps only the reduced value, 3/4, and adds no style, so the JSON can't tell 6/8 from 3/4. To keep the written form, use `fraction(6, 8)` (see “Fraction kept as written”).
+`rational()` keeps only the reduced value, 3/4, and forgets that you wrote 6/8. To remember how it was written, use `fraction(6, 8)` (see “Fraction kept as written”).
 
 ### Plain JavaScript numbers
 
@@ -66,7 +72,7 @@ $$
 add(1, 0.5);
 ```
 
-Builders accept numbers in place of nodes. They become rationals with no style, so 0.5 is stored as 1/2 and the decimal form is lost.
+You can pass ordinary numbers to any function that builds a struct. They become exact numbers with no style, so 0.5 is stored as 1/2, without a record that it was written as a decimal.
 
 ### Decimal with a trailing zero
 
@@ -78,7 +84,7 @@ $$
 decimal("0.50");
 ```
 
-The value is 1/2; the style records only the formatting choice, 2 places, which is more than the value needs.
+The value is 1/2. The style records that it was written with 2 decimal places, which is one more than the value needs.
 
 ### Negative decimal
 
@@ -100,7 +106,7 @@ $$
 fraction(2, 4);
 ```
 
-The value reduces to 1/2. The style keeps a scale of 2 (both parts as written are twice the value's), so a checker can tell the student didn't simplify.
+The value is reduced to 1/2. The style's `scale` of 2 says that both parts were written twice as large, so you can tell that a student didn't simplify.
 
 ### Negative fraction
 
@@ -112,7 +118,7 @@ $$
 rational(-3, 4);
 ```
 
-By default a negative fraction has its minus outside the bar.
+A negative fraction is written with its minus sign in front, unless its style says otherwise.
 
 ### Minus on the numerator
 
@@ -124,7 +130,7 @@ $$
 fraction(-3, 4);
 ```
 
-The style records sign: "numerator".
+The value is the same as `rational(-3, 4)`. The style's `sign: "numerator"` records where the minus sign was written.
 
 ### Mixed number
 
@@ -146,7 +152,7 @@ $$
 mixed(-2, 1, 3);
 ```
 
-A negative whole part negates the whole number: −(2 + 1/3), not −2 + 1/3.
+The minus sign applies to the whole number, fraction included: this is −(2 + 1/3), not −2 + 1/3.
 
 ### Percent
 
@@ -158,7 +164,7 @@ $$
 percent("12.5");
 ```
 
-The value is 1/8.
+The value is stored as 1/8, and the style records that it was written as a percent.
 
 ### Scientific notation
 
@@ -190,7 +196,7 @@ $$
 approximate("3.14159");
 ```
 
-Not exact, unlike every rational. Significant digits are counted from the value.
+This is a rounded value, not an exact one. The number of significant digits, here 6, is counted from the digits you give.
 
 ### Approximate number with leading zeros
 
@@ -202,7 +208,7 @@ $$
 approximate("0.00120");
 ```
 
-Leading zeros aren't significant; the trailing zero is.
+This has 3 significant digits. The zeros at the start only place the decimal point, so they don't count, but the zero at the end does.
 
 ### Approximate number, given precision
 
@@ -213,6 +219,8 @@ $$
 ```ts run
 approximate(2.7, 2);
 ```
+
+The second argument is the number of significant digits, for when you have the value as a JavaScript number.
 
 ### Approximate number in scientific style
 
@@ -226,11 +234,13 @@ withStyle(approximate("602200000000000000000000", 4), {
 });
 ```
 
-There's no builder argument for this style, so `withStyle`() adds it.
+`approximate` has no option for scientific notation, so `withStyle` adds it afterward.
 
 ## Symbols
 
-A symbol, built with `symbol`, is a name with no fixed meaning. Whether it is a variable, a function, or an indexed family is up to a context, not the tree.
+A symbol is a name in a piece of math, such as x, θ or “speed”. You build one with `symbol`.
+
+The symbol doesn't say what its name stands for. Whether f is a variable or a function, for example, is described separately, in a context that you pass alongside the math. See [Context](/reference/structs/examples/context).
 
 ### Single letter
 
@@ -272,7 +282,7 @@ $$
 symbol("🍎");
 ```
 
-Any Unicode string is a name.
+A name can be any text, emoji included.
 
 ### Strings stand for symbols
 
@@ -284,7 +294,7 @@ $$
 add("x", "y");
 ```
 
-Builders turn a string into a symbol, so "x" is `symbol("x")`.
+The functions that build structs turn a string into a symbol, so "x" is short for `symbol("x")`.
 
 ### Numeric subscript
 
@@ -296,7 +306,7 @@ $$
 symbol("x", 1);
 ```
 
-Whether x₁ is its own variable or entry 1 of x is decided by context. See Context.
+The struct doesn't say whether x₁ is a variable of its own or entry 1 of a list x. A [context](/reference/structs/examples/context) decides that.
 
 ### Symbolic subscript
 
@@ -330,7 +340,9 @@ symbol("v", "max");
 
 ## Known constants
 
-Names with a fixed meaning that no context can rebind: numbers, number sets, and built-in functions. Each is available as `constants.<name>`.
+Some names always mean the same thing: numbers such as π, sets of numbers such as ℝ, and functions such as sin. They're ready-made structs, available as `constants.<name>`.
+
+They're separate from symbols, so nothing can give them another meaning. `constants.e` is Euler's number, while `symbol("e")` is just a variable named e.
 
 ### Pi
 
@@ -544,7 +556,9 @@ constants.exp;
 
 ## Arithmetic
 
-Operations are apply nodes naming an operator id: `add`, `subtract`, `multiply`, `divide`, `negate`, `plusMinus`, `power`, `sqrt`, `root`, `abs` and `factorial` build them, and `apply` builds one for any id. `grouped` records brackets as they were written. Trees are structural: nothing is flattened, reordered, or simplified.
+Each operation has a function that builds it: `add`, `subtract`, `multiply`, `divide`, `negate`, `plusMinus`, `power`, `sqrt`, `root`, `abs` and `factorial`. They all make the same kind of struct, which holds the operator's name and its arguments. `apply` builds one from any operator's name, including operators you define yourself.
+
+Brackets are only recorded if you ask for them, with `grouped`. Operations are never reordered or worked out, so the struct matches the math you wrote. To simplify, use the compute package.
 
 ### Addition
 
@@ -566,7 +580,7 @@ $$
 add("a", "b", "c");
 ```
 
-add is n-ary: one node with three arguments.
+A sum can have any number of terms. This is one operation with three arguments.
 
 ### Nested addition
 
@@ -578,7 +592,7 @@ $$
 add(add("a", "b"), "c");
 ```
 
-Looks the same as the one above, but it's a different tree. Structs don't flatten.
+This builds the same struct as the sum above. `add` turns a sum inside a sum into one longer sum. To keep the inner sum separate, put it in brackets with `grouped`.
 
 ### Adding zero is kept
 
@@ -590,7 +604,7 @@ $$
 add("x", 0);
 ```
 
-Simplifying is compute's job.
+Structs record the math as it was written. To simplify it, use `simplifyArithmetic` from the compute package.
 
 ### Subtraction
 
@@ -602,7 +616,7 @@ $$
 subtract("x", "y");
 ```
 
-A sum with a negated term: `add(x, negate(y))`. A negative term after the first is written as subtraction.
+There's no separate subtraction operator. This is stored as a sum, x + (−y), and it's displayed with a minus sign.
 
 ### Polynomial
 
@@ -614,7 +628,7 @@ $$
 add(multiply(3, power("x", 2)), negate(multiply(2, "x")), 5);
 ```
 
-One sum of three terms, whatever mix of + and − joins them.
+This is a single sum of three terms, even though it's written with both − and +.
 
 ### Negation
 
@@ -636,7 +650,7 @@ $$
 plusMinus("x", 1);
 ```
 
-± is unary only: this is the sum x + (±1), the same shape as subtraction.
+This is stored as x + (±1), a sum whose second term is ±1, in the same way that subtraction is stored.
 
 ### Unary plus or minus
 
@@ -648,7 +662,7 @@ $$
 plusMinus(3);
 ```
 
-The `plusMinus` operator, which always has one argument.
+With one argument, `plusMinus` puts ± in front of it.
 
 ### Both solutions at once
 
@@ -670,6 +684,8 @@ $$
 multiply("a", "b");
 ```
 
+Nothing here says how the product was written, so Bamboo chooses a sign, or none, when it's displayed.
+
 ### Implicit multiplication
 
 $$
@@ -680,7 +696,7 @@ $$
 multiply.implicit(2, "x");
 ```
 
-multiply.implicit, .times, and .dot set the multiplication style.
+Implicit multiplication has no sign at all. `multiply.implicit`, `multiply.times` and `multiply.dot` record which way a product was written.
 
 ### multiply.implicit is shorthand
 
@@ -694,7 +710,7 @@ const b = apply("multiply", [2, "x"], { sign: "implicit" });
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-The same node, built the long way.
+Both lines build the same struct. The second one spells out the operator and its style.
 
 ### Times sign
 
@@ -726,7 +742,7 @@ $$
 divide("x", 2);
 ```
 
-With no style, a quotient is written with a fraction bar. divide.slash and .obelus set its notation.
+Division is displayed with a fraction bar unless you ask for something else. `divide.slash` and `divide.obelus` record the other ways to write it.
 
 ### Division with a slash
 
@@ -768,7 +784,7 @@ $$
 power(2, power(3, 2));
 ```
 
-Powers group to the right, so the tower is 2^(3^2).
+Powers are worked out from the top down, so this tower means 2^(3^2).
 
 ### Euler's identity, left side
 
@@ -790,7 +806,7 @@ $$
 sqrt("x");
 ```
 
-`sqrt()` is `root()` with index 2. There is no separate square-root node.
+A square root is stored as a root with index 2, so `sqrt("x")` is the same as `root("x", 2)`.
 
 ### Cube root
 
@@ -802,7 +818,7 @@ $$
 root(8, 3);
 ```
 
-`root(radicand, index)`: the radicand comes first.
+The first argument is what's under the root sign, and the second is which root to take.
 
 ### Absolute value
 
@@ -824,7 +840,7 @@ $$
 abs.function("x");
 ```
 
-Bars are the default. abs.function sets the notation.
+Absolute values are displayed with bars by default. `abs.function` records that this one was written as abs(x).
 
 ### Factorial
 
@@ -846,7 +862,7 @@ $$
 multiply.implicit(2, grouped(add("x", 1)));
 ```
 
-`grouped()` records the parentheses in the style. Parentheses are the default; "square" and "curly" are the other options.
+`grouped` records that there were parentheses here. For other brackets, pass "square" or "curly" as the second argument.
 
 ### Square brackets
 
@@ -877,7 +893,7 @@ multiply.implicit(
 );
 ```
 
-Each level records which symbols it was written with.
+Each pair of brackets records which kind it is.
 
 ### Redundant parentheses are kept
 
@@ -889,6 +905,8 @@ $$
 add(grouped(multiply.implicit("a", "b")), "c");
 ```
 
+These parentheses don't change the meaning, but they're kept because someone wrote them.
+
 ### Parentheses around a symbol
 
 $$
@@ -899,7 +917,7 @@ $$
 grouped("x");
 ```
 
-Any kind of node can be grouped, not only operator applications.
+Anything can go in brackets, even a single symbol.
 
 ### Parentheses around a negative number
 
@@ -929,7 +947,9 @@ divide(
 
 ## Operator registry
 
-Apply nodes refer to operators by id. The definitions live in a registry, not in the tree, where `operatorDefinition` finds them, and say only what an operator means (arity, commutativity, associativity). How it's written belongs to each way of writing math; the optional debug fields are only for `toDebugString`.
+An operation such as x + 1 refers to its operator by name, `"add"`. What that name means is kept in a separate list of definitions, and `operatorDefinition` looks one up. You'd use it to ask how many arguments an operator takes, or whether their order matters.
+
+A definition says nothing about how to display the operator, since that depends on the format, such as LaTeX. Its fields that start with `debug` are only used by `toDebugString`, which writes a struct as text for you to inspect.
 
 ### Some built-in operators
 
@@ -942,7 +962,7 @@ Object.fromEntries(
 );
 ```
 
-Every context knows the built-in operators. A context can add more, or override one by reusing its id.
+These operators are always available. A context can add more, or replace one by using the same name.
 
 ### Looking up an operator
 
@@ -956,11 +976,13 @@ operatorDefinition("power");
 operatorDefinition("mod") ?? null;
 ```
 
-Unknown ids give undefined unless a context defines them. See Context.
+The result is `undefined` when nothing defines the operator (it's turned into `null` here to show it). You can define your own in a [context](/reference/structs/examples/context).
 
 ## Logic
 
-`and`, `or` and `not` are operators like any other, written ∧, ∨ and ¬ unless their style asks for words. compute's `holds` tests them.
+`and`, `or` and `not` combine conditions, such as “x > 0 and x < 5”. They're operators, built in the same way as addition.
+
+They're displayed as the symbols ∧, ∨ and ¬, unless their style asks for words, as it does in these examples. To find out whether a condition is true, use `holds` from the compute package.
 
 ### And
 
@@ -972,7 +994,7 @@ $$
 withStyle(and(gt("x", 0), lt("x", 5)), { notation: "words" });
 ```
 
-Compare the chain 0 < x < 5 under Relations.
+The same condition is often written as a chain, 0 < x < 5. A chain is a different struct: see [Relations](/reference/structs/examples/relations).
 
 ### Or
 
@@ -1006,7 +1028,9 @@ withStyle(or(eq("x", 2), eq("x", -2)), { notation: "words" });
 
 ## Relations
 
-A relation is a chain of operands joined by =, ≠, <, ≤, >, ≥: `eq`, `ne`, `lt`, `le`, `gt` and `ge` build one link, and `chain` builds longer ones. An equation is a chain of length one. A `system` holds several relations at once.
+A relation compares two or more things with =, ≠, <, ≤, > or ≥. Equations and inequalities are both relations.
+
+`eq`, `ne`, `lt`, `le`, `gt` and `ge` each compare two things. `chain` compares several in a row, as in 1 < x ≤ 3. `system` groups several relations that all have to be true at once.
 
 ### Equation
 
@@ -1078,7 +1102,7 @@ $$
 chain(1, "lt", "x", "le", 3);
 ```
 
-One relation node with two operators and three operands.
+This is a single relation, with three values and the two signs between them.
 
 ### Chain of equalities
 
@@ -1100,7 +1124,7 @@ $$
 eq(call("f", "x"), power("x", 2));
 ```
 
-Just an equation with a call on the left. Nothing marks it as a definition.
+This is an ordinary equation with f(x) on its left side. Nothing in the struct marks it as a definition.
 
 ### System of equations
 
@@ -1124,7 +1148,9 @@ system(ge("y", 0), lt("y", add(multiply.implicit(2, "x"), 1)));
 
 ## Sets
 
-Finite sets, intervals, and set-builder notation are nodes, built with `finiteSet`, `emptySet`, `interval` and `setBuilder`. Union, intersection, and difference are operators, built with `union`, `intersection` and `setDifference`.
+There are three ways to describe a set. `finiteSet` lists its elements, and `emptySet` is the set with none. `interval` gives a range of numbers. `setBuilder` describes the elements by a rule, such as “all x where x > 0”.
+
+`union`, `intersection` and `setDifference` combine sets.
 
 ### Finite set
 
@@ -1166,7 +1192,7 @@ $$
 emptySet();
 ```
 
-A finite set with no elements, styled. There's no separate empty-set kind.
+This is the same empty set as `finiteSet()`. Its style records that it was written as ∅ instead of {}.
 
 ### Half-open interval
 
@@ -1177,6 +1203,8 @@ $$
 ```ts run
 interval("[", 0, 1, ")");
 ```
+
+The brackets go around the two ends, in the order you'd write them. A square bracket includes its end, and a round one leaves it out.
 
 ### Closed interval
 
@@ -1208,7 +1236,7 @@ $$
 withStyle(interval("(", 0, 1, ")"), { openEnd: "outwardSquare" });
 ```
 
-`interval()` takes no style, so `withStyle`() adds it.
+Some countries write open intervals this way. `interval` has no option for it, so `withStyle` adds it afterward.
 
 ### Union
 
@@ -1253,7 +1281,7 @@ $$
 setBuilder(multiply.implicit(2, "k"), [["k", constants.integers]]);
 ```
 
-The even integers. k is bound by the set-builder.
+This is the set of even integers. The first argument is what each element looks like, and the second says that k can be any integer.
 
 ### Set-builder with a condition
 
@@ -1264,6 +1292,8 @@ $$
 ```ts run
 setBuilder("x", [["x", constants.reals]], [gt("x", 0)]);
 ```
+
+The third argument lists the conditions that x has to meet.
 
 ### Set-builder with no domain
 
@@ -1289,11 +1319,13 @@ setBuilder(
 );
 ```
 
-The unit circle. Two bindings, one condition.
+This is the unit circle. It uses two variables, x and y, and one condition.
 
 ## Functions
 
-A `call` applies a function to arguments. The function can be a symbol, a built-in constant like sin, or a `lambda`. A `piecewise` value is given by cases, each with the condition it applies under.
+`call` applies a function to its arguments, as in f(x). The function can be a name such as f, a built-in function such as sin, or a function written out in place, which you build with `lambda`.
+
+`piecewise` builds a value that's defined by cases, each with the condition it applies under.
 
 ### Call
 
@@ -1325,7 +1357,7 @@ $$
 call(constants.sin, "x");
 ```
 
-sin is a known constant applied with call, not an operator.
+Built-in functions such as sin are found in `constants`, and you call them like any other function.
 
 ### Function without parentheses
 
@@ -1337,7 +1369,7 @@ $$
 call.bare(constants.sin, "x");
 ```
 
-call.bare() records that the parentheses were left off. It takes one argument.
+`call.bare` records that the parentheses were left off. It takes a single argument.
 
 ### sin x vs. sin(x)
 
@@ -1351,7 +1383,7 @@ const b = call(constants.sin, "x");
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-Leaving off the parentheses is style.
+These mean the same thing, so they're equal. They aren't identical, because one was written without parentheses.
 
 ### Power of a function, exponent on the name
 
@@ -1363,7 +1395,7 @@ $$
 power.onFunction(call.bare(constants.sin, "x"), 2);
 ```
 
-Stored as (sin x)², with style recording that the 2 was written on sin.
+This is stored as the square of sin x. The style records that the 2 was written on sin.
 
 ### sin²x vs. (sin x)²
 
@@ -1377,7 +1409,7 @@ const b = power(grouped(call.bare(constants.sin, "x")), 2);
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-The same tree; only how it was written differs: where the exponent goes, and the parentheses around sin x.
+Both are the square of sin x, so they're equal. They only differ in where the exponent was written, and in the parentheses around sin x.
 
 ### Pythagorean identity
 
@@ -1405,7 +1437,7 @@ $$
 call(constants.arctan, 1);
 ```
 
-With no style, arcsin, arccos, and arctan are written with arc.
+Inverse functions are displayed as arcsin, arccos and arctan unless their style says otherwise.
 
 ### Inverse trig function written with −1
 
@@ -1417,7 +1449,7 @@ $$
 call(withStyle(constants.arcsin, { notation: "inverse" }), "x");
 ```
 
-Still the constant arcsin; the style records the sin⁻¹ notation. Only arcsin, arccos, and arctan accept this style.
+This is still arcsin. Its style records that it was written as sin⁻¹, which only arcsin, arccos and arctan support.
 
 ### arcsin vs. sin⁻¹
 
@@ -1431,7 +1463,7 @@ const b = withStyle(constants.arcsin, { notation: "inverse" });
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-The same function written two ways.
+These are the same function written in two ways, so they're equal but not identical.
 
 ### Logarithm
 
@@ -1443,7 +1475,7 @@ $$
 call(constants.log, 100);
 ```
 
-With no base, log is base 10.
+A log with no base is base 10.
 
 ### Logarithm with a base
 
@@ -1455,7 +1487,7 @@ $$
 call.bare(constants.log, 8, 2);
 ```
 
-The base is the call's optional second argument.
+The base, 2, comes after the number you're taking the log of.
 
 ### Natural log
 
@@ -1507,7 +1539,7 @@ $$
 lambda(["x"], add(power("x", 2), 1));
 ```
 
-Binds x in its body.
+A lambda is a function without a name. The first argument lists its parameters, and the second is the value it returns.
 
 ### Lambda of two variables
 
@@ -1545,7 +1577,7 @@ eq(
 );
 ```
 
-The first case whose condition holds gives the value. Where none holds, there's no value.
+Each case is a value followed by its condition. The first case whose condition is true gives the value, and if none is, there's no value.
 
 ### Piecewise function with an otherwise
 
@@ -1557,7 +1589,7 @@ $$
 piecewise([[fraction(1, 20), chain(20, "le", "x", "le", 40)]], 0);
 ```
 
-`otherwise` is the value where no case applies. A last condition written out, like x ≥ 0 above, stays a case.
+The last argument is the value when no case applies. If you write out a condition for the last case instead, as with x ≥ 0 above, it's stored as an ordinary case.
 
 ### A value on part of the line
 
@@ -1569,11 +1601,16 @@ $$
 piecewise([[power("x", 2), gt("x", 0)]]);
 ```
 
-One case and no `otherwise` restricts where the expression has a value.
+With one case and nothing for “otherwise”, this has a value only where x > 0.
 
 ## Calculus
 
-A `derivative` is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself, built with `functionDerivative`. A `limit` binds its variable in its body and may come from one side. An `integral` is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't. A `summation` is a sum in sigma notation and a `product` is the same with ∏, and each binds its index.
+These functions write down calculus notation without working it out. To find the answer, use `differentiate`, `findLimit` or `integrate` from the compute package.
+
+- `derivative` builds the derivative of an expression, in any notation: d/dx, dy/dx, primes or dots. `functionDerivative` builds f′, which is itself a function that you can call.
+- `limit` builds a limit, from both sides or only one.
+- `integral` builds an integral, with bounds or without.
+- `summation` builds a sum in sigma notation, and `product` builds the same thing with ∏.
 
 ### Derivative
 
@@ -1605,7 +1642,7 @@ $$
 withStyle(derivative("y", "x", "x"), { notation: "fraction" });
 ```
 
-One variable per differentiation: the order is how many there are.
+List the variable once for each time you differentiate, so x twice gives a second derivative.
 
 ### Mixed partial derivative
 
@@ -1620,7 +1657,7 @@ withStyle(derivative("f", "x", "y"), {
 });
 ```
 
-∂ instead of d is style: the value is the same.
+Writing ∂ instead of d is only a matter of style, and doesn't change the meaning.
 
 ### Prime notation
 
@@ -1632,7 +1669,7 @@ $$
 withStyle(derivative("y", "x", "x"), { notation: "prime" });
 ```
 
-Primes don't name the variable, so whoever builds this fills it in.
+The notation y″ doesn't show which variable it's for, so you have to say. Here it's x.
 
 ### Dot notation
 
@@ -1654,7 +1691,7 @@ $$
 call(functionDerivative("f"), "x");
 ```
 
-f′ is a function, called on x. It isn't the derivative of f(x): f′(2x) is not d/dx f(2x).
+f′ is a function, and here it's called on x. This matters when the argument isn't just x: f′(2x) isn't the same as the derivative of f(2x).
 
 ### A function's fourth derivative
 
@@ -1668,6 +1705,8 @@ call(
   "x",
 );
 ```
+
+The second argument of `functionDerivative` is how many times to differentiate. The style displays that number in parentheses instead of as four primes.
 
 ### Limit
 
@@ -1689,7 +1728,7 @@ $$
 limit(call.bare(constants.ln, "x"), "x", 0, "right");
 ```
 
-The side changes the value, so it's part of the node, not style.
+The last argument says which side to approach from. It can change the answer, so it's part of the limit's meaning and not its style.
 
 ### Limit at infinity
 
@@ -1711,7 +1750,7 @@ $$
 integral(power("x", 2), "x");
 ```
 
-With no bounds, there's no bounds field at all.
+Without bounds, the struct has no `bounds` field.
 
 ### Definite integral
 
@@ -1723,7 +1762,7 @@ $$
 integral(power("x", 2), "x", 0, 1);
 ```
 
-The bounds are one object, lower and upper, so an integral has both or neither.
+Pass the lower bound and then the upper one. An integral has either both or neither.
 
 ### Improper integral
 
@@ -1745,7 +1784,7 @@ $$
 integral(integral(multiply("x", "y"), "x"), "y");
 ```
 
-One integral inside another: the inner one is over x.
+This is one integral inside another. The inner one is over x, and the outer one is over y.
 
 ### Sum in sigma notation
 
@@ -1757,7 +1796,7 @@ $$
 summation(power("n", 2), "n", 1, 5);
 ```
 
-The index is bound in the body. A sum written out with + is built with `add` instead.
+The arguments are the term to add up, the variable that counts, and where it starts and ends. To write a sum out with + signs, use `add` instead.
 
 ### Sum to a variable
 
@@ -1769,7 +1808,7 @@ $$
 summation("k", "k", 1, "n");
 ```
 
-Either bound can be any expression. Here n is free and k is bound.
+The start and end can be any expression. Here the sum runs from 1 to n, whatever n is.
 
 ### Infinite series
 
@@ -1791,11 +1830,13 @@ $$
 product("k", "k", 1, "n");
 ```
 
-A `product` has the same parts as a `summation`. A product written out with × is built with `multiply` instead.
+`product` takes the same arguments as `summation`. To write a product out with × signs, use `multiply` instead.
 
 ## Vectors, matrices, and tuples
 
-Ordered collections: `vector`, `matrix` and `tuple`. A vector's orientation is meaning, since a row and a column multiply differently; brackets are style.
+These structs hold values in order. Use `vector` for a row or column vector, `matrix` for a grid of values, and `tuple` for a point such as (1, 2) or a list of answers.
+
+Whether a vector is a row or a column is part of its meaning, because the two multiply differently. The kind of brackets around it is only style.
 
 ### Column vector
 
@@ -1807,7 +1848,7 @@ $$
 vector([1, 2, 3]);
 ```
 
-A vector is a column unless it says otherwise.
+A vector is a column unless you ask for a row.
 
 ### Row vector
 
@@ -1829,7 +1870,7 @@ $$
 vector(["x", "y"], "row", { brackets: "round" });
 ```
 
-Looks like the tuple below, but it's a vector.
+This looks just like the point (x, y), but it's a vector. The two are different structs.
 
 ### Vector in angle brackets
 
@@ -1853,6 +1894,8 @@ matrix([
   [3, 4],
 ]);
 ```
+
+Pass the matrix as a list of rows.
 
 ### Matrix in round brackets
 
@@ -1883,7 +1926,7 @@ matrix([
 ]);
 ```
 
-Note that "e" here is the symbol e, not Euler's number (that is constants.e).
+The "e" here is a variable named e. Euler's number is `constants.e`.
 
 ### Point
 
@@ -1895,7 +1938,7 @@ $$
 tuple(1, 2);
 ```
 
-A tuple is in round brackets unless its style says otherwise.
+A tuple is displayed in round brackets unless its style says otherwise.
 
 ### Point in three dimensions
 
@@ -1917,7 +1960,7 @@ $$
 tuple.bare(1, 2);
 ```
 
-An answer such as “list the solutions”: a tuple with brackets: "none".
+Use this for a plain list, such as the answer to “list the solutions”. It's a tuple whose style says it has no brackets.
 
 ### A point in one more pair of brackets
 
@@ -1929,11 +1972,13 @@ $$
 grouped(tuple(1, 2));
 ```
 
-A tuple's own brackets are its style; brackets around it are its grouping.
+A point already has brackets of its own. `grouped` records the extra pair around it.
 
 ## Context
 
-A context is a separate value saying what the symbols in a tree mean. It's passed alongside a tree, never stored in it, so the same tree can mean different things.
+The same math can mean different things. In one problem f(x) is a function call, and in another it's f times x. A context is an object that says what the names mean, such as which ones are functions and which values a variable can have.
+
+You pass a context alongside the math, to the functions that need it. It's never stored in the struct, so one struct can be used with different contexts.
 
 ### A subscript as part of the name
 
@@ -1946,7 +1991,7 @@ const context = {};
 toDebugString(symbol("x", 1), context);
 ```
 
-With no context, x₁ is a variable of its own, unrelated to x₂. The tree is the same in the next example; only the context differs.
+Without a context, x₁ is a variable of its own, unrelated to x₂. Compare the next example, which has the same struct and a different context.
 
 ### A subscript as an index
 
@@ -1959,7 +2004,7 @@ const context = { indexed: ["x"] };
 toDebugString(symbol("x", 1), context);
 ```
 
-A context that lists x as `indexed` reads x₁ as entry 1 of x.
+This context lists x under `indexed`, so x₁ means entry 1 of x.
 
 ### A variable in the rationals
 
@@ -1974,7 +2019,7 @@ const context = {
 toDebugString(eq(power("x", 2), 2), context);
 ```
 
-The tree is the same in the next example. In a context where x is rational, x² = 2 has no solutions.
+This context says that x is a rational number, so x² = 2 has no solutions. The next example has the same struct and a different context.
 
 ### A variable in the reals
 
@@ -1989,7 +2034,7 @@ const context = {
 toDebugString(eq(power("x", 2), 2), context);
 ```
 
-Where x is real, x² = 2 has the solutions x = ±√2.
+Here x can be any real number, so the solutions of x² = 2 are x = ±√2.
 
 ### An operator the context doesn't define
 
@@ -2002,7 +2047,7 @@ const context = {};
 toDebugString(apply("mod", [17, 5]), context);
 ```
 
-With no context, mod is an unknown operator, printed as id(args).
+Bamboo has no built-in mod operator. Without a definition, `toDebugString` writes it like a function call.
 
 ### An operator the context defines
 
@@ -2027,7 +2072,7 @@ const context = {
 toDebugString(apply("mod", [17, 5]), context);
 ```
 
-The tree is the same; the debug string follows the operator definition the context supplies. Without debug fields, an operator prints as id(args).
+This context defines mod, and its `debug` fields tell `toDebugString` to write mod between its two arguments. The struct itself hasn't changed.
 
 ### f as a function
 
@@ -2040,7 +2085,7 @@ const context = { functions: [{ name: "f", parenthesesRequired: true }] };
 call("f", "x");
 ```
 
-A parser reading “f(x)” uses the context to build a call…
+When text such as “f(x)” is parsed, the context decides which struct it becomes. This context says that f is a function, so it becomes a call…
 
 ### f as a variable
 
@@ -2055,7 +2100,7 @@ const context = {
 multiply.implicit("f", grouped("x"));
 ```
 
-…or, when f is a variable, a product, with the parentheses around x kept as grouping.
+…and this one says that f is a variable, so it becomes f times x, with the parentheses around x recorded.
 
 ### A custom operator for binomial coefficients
 
@@ -2077,9 +2122,11 @@ const context = {
 apply("choose", ["n", "k"]);
 ```
 
+You can define an operator for math that Bamboo doesn't include. Once the context defines `choose`, `apply` can use its name.
+
 ## Building and restyling
 
-Helpers for turning values into nodes (`toNode`), reading a rational's parts (`rationalParts`), and changing how a node was written (`withStyle`).
+These helpers are for code that works with structs directly. `toNode` turns a JavaScript number, bigint or string into a struct, as the other functions here do with their arguments. `rationalParts` gets the numerator and denominator of an exact number, to calculate with. `withStyle` changes how something is written without changing its value.
 
 ### toNode with a decimal number
 
@@ -2091,7 +2138,7 @@ $$
 toNode(0.75);
 ```
 
-Becomes 3/4 with no style.
+The number becomes the exact fraction 3/4, with no style.
 
 ### toNode with a bigint
 
@@ -2127,7 +2174,7 @@ const before = fraction(2, 4);
 });
 ```
 
-The value is unchanged, and the decimal's digits are worked out from it, so the style can't disagree with the value.
+Only the style changes. The digits, 0.5, are worked out from the value when it's displayed, so the two can't disagree.
 
 ### rationalParts
 
@@ -2135,7 +2182,7 @@ The value is unchanged, and the decimal's digits are worked out from it, so the 
 rationalParts(fraction(6, 4));
 ```
 
-A rational's value as bigints, ready for arithmetic. Rationals store strings so any size survives JSON; code doing math (like compute) reads them out with this and builds the result with rational.
+Exact numbers are stored as strings, which you can't do arithmetic on. This gives you the numerator and denominator as bigints, already in lowest terms.
 
 ### rational from bigints
 
@@ -2147,11 +2194,13 @@ $$
 rational(2n, -6n);
 ```
 
-The way back from bigint arithmetic to a node (the reverse of `rationalParts`). Reduces, and moves the sign to the numerator. Add a style with `withStyle`.
+After calculating with bigints, `rational` turns the result back into a struct. It reduces the fraction and moves any minus sign to the numerator.
 
 ## Equality
 
-`equals` compares trees ignoring style; `identical` also compares style. Both are structural, not mathematical.
+`equals` checks whether two structs say the same thing, ignoring how they were written, so 0.5 equals 1/2. `identical` also requires them to be written in the same way.
+
+Neither one does any math. They compare structs piece by piece, so x + 1 and 1 + x aren't equal. To check whether two expressions always have the same value, you'd need to do algebra on them first.
 
 ### Unreduced fraction vs. reduced rational
 
@@ -2165,7 +2214,7 @@ const b = rational(1, 2);
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-Same value, written differently.
+The value is the same, but only the first records that it was written as 2/4.
 
 ### Decimal vs. fraction
 
@@ -2203,7 +2252,7 @@ const b = add(1, "x");
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-Canonical isn't simplified: commutativity isn't applied.
+The terms are in a different order, so these are different structs, even though the sums always have the same value.
 
 ### A minus on a number
 
@@ -2217,7 +2266,7 @@ const b = negate(3);
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-The minus folds into the number, so these are one node. `negate(-3)` stays a negation, so 3 − −3 keeps both signs.
+Negating 3 gives the number −3 itself, so both lines build the same struct. Negating a number that's already negative is kept as an operation, so that 3 − −3 keeps both of its signs.
 
 ### Subtraction vs. adding a negation
 
@@ -2231,7 +2280,7 @@ const b = add("x", withStyle(negate("y"), { afterPlus: true }));
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-One sum either way. `afterPlus` on the negation records the + −.
+Both are stored as x + (−y). The `afterPlus` style records that the second was written with both + and −.
 
 ### Division vs. fraction
 
@@ -2245,7 +2294,7 @@ const b = fraction(2, 4);
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-An operation on two numbers vs. one number.
+The first is a division still to be carried out. The second is a single number, so they're different structs.
 
 ### Parentheses
 
@@ -2259,7 +2308,7 @@ const b = add("x", 1);
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-Parentheses are style.
+Parentheses are part of the style, so these are equal but not identical.
 
 ### Parentheses vs. square brackets
 
@@ -2273,7 +2322,7 @@ const b = grouped(add("x", 1), "square");
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
-Which grouping symbols were used is style too.
+The kind of bracket is part of the style too.
 
 ### Flat vs. nested
 
@@ -2287,6 +2336,8 @@ const b = add(add("a", "b"), "c");
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
+The first is one sum of three terms. The second is a sum inside another sum, so they aren't equal.
+
 ### Point vs. open interval
 
 $$
@@ -2299,9 +2350,17 @@ const b = interval("(", 1, 2, ")");
 ({ equals: equals(a, b), identical: identical(a, b) });
 ```
 
+These look the same on paper, but one is a point and the other is a range of numbers.
+
 ## Paths and traversal
 
-A path is the property names and indices from a root to a node inside it. Diagnostics will use paths to point at part of an answer. `visit` walks a tree with each node's path, `nodeAt` and `children` read it, and `replaceAt` and `mapNodes` rebuild it. `freeSymbols` lists the symbols a tree doesn't bind, and `substitute` and `substituteAll` put values in for them.
+A struct is a tree: an equation contains a sum, which contains a number. Each struct inside it is called a node. A path says where a node is, as a list of property names and indexes to follow from the top, such as `["operands", 0]` for the left side of an equation.
+
+- To look around, `visit` goes through every node with its path, `children` lists the ones directly inside a node, and `nodeAt` gets the node at a path.
+- To make a changed copy, `replaceAt` replaces the node at a path, and `mapNodes` runs a function on every node.
+- To work with variables, `freeSymbols` lists the ones that need a value from outside. `substitute` puts a value in for one, and `substituteAll` for several at once.
+
+Some variables get their values from the math around them, such as n in a sum over n. Those are called bound, and `freeSymbols` and `substitute` leave them alone.
 
 ### Every node in an equation
 
@@ -2317,6 +2376,8 @@ visit(tree, (node, path) => {
 });
 nodes;
 ```
+
+The list starts with the whole equation, whose path is empty. Each node after it has the path that leads to it.
 
 ### Paths into a matrix
 
@@ -2361,7 +2422,7 @@ nodes;
 nodeAt(eq(add("x", 1), 5), ["operands", 0, "args", 1]);
 ```
 
-The 1 in x + 1 = 5.
+This path leads to the 1 in x + 1 = 5: the equation's first side, then that sum's second term.
 
 ### children
 
@@ -2369,7 +2430,7 @@ The 1 in x + 1 = 5.
 children(interval("[", 0, "b", ")"));
 ```
 
-Each direct child with the path to it.
+This gives each node directly inside the interval, with the path to it. It doesn't look any deeper.
 
 ### Free symbols of an expression
 
@@ -2391,7 +2452,7 @@ $$
 freeSymbols(lambda(["x"], add("x", "y")));
 ```
 
-x is bound; y is free.
+Calling the function gives x its value, so x isn't free. The value of y has to come from somewhere else.
 
 ### A set-builder binds its variables
 
@@ -2403,7 +2464,7 @@ $$
 freeSymbols(setBuilder("x", [["x", "A"]], [gt("x", "a")]));
 ```
 
-The domain A is outside the binding, so it is free.
+The set-builder supplies the values of x. They're taken from A, so A itself is free, and so is a.
 
 ### A limit binds its variable in its body
 
@@ -2415,7 +2476,7 @@ $$
 freeSymbols(limit(power("x", 2), "x", "a"));
 ```
 
-The point a is outside the binding, so it is free.
+The limit supplies the values of x, but the point that x approaches, a, has to come from outside.
 
 ### A derivative doesn't bind its variable
 
@@ -2427,7 +2488,7 @@ $$
 freeSymbols(derivative(add(power("x", 2), "c"), "x"));
 ```
 
-Its value, 2x, depends on x, so x stays free.
+The derivative is 2x, which still depends on x, so x is free.
 
 ### A definite integral binds its variable
 
@@ -2439,7 +2500,7 @@ $$
 freeSymbols(integral(multiply("x", "t"), "x", 0, "a"));
 ```
 
-Its value, a²t/2, doesn't depend on x. The bounds are outside the binding, so a is free.
+The integral is a²t/2, which doesn't depend on x. It does depend on the bound a, so a is free.
 
 ### An indefinite integral doesn't bind its variable
 
@@ -2451,7 +2512,7 @@ $$
 freeSymbols(integral("x", "x"));
 ```
 
-Its value, x²/2 + C, depends on x, so x stays free, as for a derivative.
+The integral is x²/2 + C, which still depends on x, so x is free.
 
 ### Same name, bound inside and free outside
 
@@ -2462,6 +2523,8 @@ $$
 ```ts run
 freeSymbols(call(lambda(["x"], "x"), "x"));
 ```
+
+The x inside the function is its parameter. The x it's called with is a separate variable that happens to share the name, and that one is free.
 
 ### replaceAt
 
@@ -2493,6 +2556,8 @@ const before = add(power("x", 2), "x");
 });
 ```
 
+Your function gets each node and returns what to put in its place, or the same node to leave it alone. To put in a value for a variable, `substitute` is safer, as the next example shows.
+
 ### substitute respects binders
 
 $$
@@ -2504,7 +2569,7 @@ const before = add("x", lambda(["x"], power("x", 2)));
 ({ before, after: substitute(before, "x", 3) });
 ```
 
-Unlike replacing symbols with `mapNodes`, substitute leaves bound symbols alone.
+Only the first x is replaced. The one in the function is its own parameter, which `mapNodes` would have replaced too.
 
 ### substitute renames to avoid capture
 
@@ -2517,7 +2582,7 @@ const before = limit(multiply("a", "x"), "x", 2);
 ({ before, after: substitute(before, "a", "x") });
 ```
 
-Putting x in for a would be captured by the limit's x, so that x is renamed first.
+The limit has an x of its own, which would get mixed up with the x you're putting in. `substitute` renames the limit's x to x₁ first, so the meaning doesn't change.
 
 ### substitute gives the shape builders do
 
@@ -2531,7 +2596,7 @@ const after = substitute(before, "n", 2);
 ({ before, after, same: equals(after, subtract("x", 2)) });
 ```
 
-The minus on n joins the number put in for it, as it does when the builders write x − 2.
+The minus sign joins the 2 that replaces n, so the result is the same struct you'd get from `subtract("x", 2)`.
 
 ### substitute into a definite integral
 
@@ -2544,7 +2609,7 @@ const before = integral(multiply("a", "x"), "x", 0, "b");
 ({ before, after: substitute(before, "b", 2) });
 ```
 
-The bound b is free, so it's replaced; the bound x inside is left alone.
+The bound b needs a value from outside, so it's replaced. The x inside gets its values from the integral, so substituting for x would leave it alone.
 
 ### substituteAll replaces at once
 
@@ -2563,9 +2628,13 @@ const before = add("x", "y");
 });
 ```
 
+All of the replacements happen at the same time, so x and y can trade places. Substituting for one and then the other would give x + x.
+
 ## Reported by validate
 
-Builders never throw on math that has no meaning (structs ADR 0003): they build the node as written, and `validate(node, context)` lists what's wrong with it, each problem at its path. A parsed tree has no problems.
+You can build math that doesn't make sense, such as a matrix whose rows have different lengths, without getting an error. `validate` checks a struct and lists the problems it finds, each with a path to where it is. If you use a context, pass it as the second argument.
+
+Use it on structs you build in code. Math that came from the parser doesn't have these problems.
 
 ### Zero denominator
 
@@ -2577,7 +2646,7 @@ $$
 fraction(1, 0);
 ```
 
-A rational over zero has no meaning, so fraction builds the division 1 / 0 it was written as. That's a well-formed tree: its value being undefined is compute's business, so validate reports nothing.
+No number has a denominator of 0, so `fraction` builds the division 1 / 0 instead. `validate` finds nothing wrong with that: the division is put together correctly, and it just has no value, which is for the compute package to report.
 
 ### Ragged matrix
 
@@ -2585,11 +2654,15 @@ A rational over zero has no meaning, so fraction builds the division 1 / 0 it wa
 validate(matrix([[1, 2], [3]]));
 ```
 
+The two rows have different lengths.
+
 ### Unfinished chain
 
 ```ts run
 validate(chain(1, "lt"));
 ```
+
+There's nothing after the < sign.
 
 ### A derivative with no variable
 
@@ -2603,7 +2676,7 @@ validate(derivative(power("x", 2)));
 validate(functionDerivative("f", 0));
 ```
 
-The order is a positive whole number.
+You can differentiate once or more, so the number of times has to be a positive whole number.
 
 ### A piecewise value with no cases
 
@@ -2621,6 +2694,8 @@ $$
 validate(apply("power", [1, 2, 3]));
 ```
 
+A power takes a base and an exponent, but this has three arguments.
+
 ### Unknown operator
 
 $$
@@ -2631,7 +2706,7 @@ $$
 validate(apply("frobnicate", ["x"]));
 ```
 
-A context can define it: validate checks against the context's operators as well as the built-ins.
+Bamboo has no operator with this name. If a context defines it and you pass that context to `validate`, there's no problem.
 
 ### A decimal that never ends
 
@@ -2643,7 +2718,7 @@ $$
 validate(withStyle(rational(1, 3), { notation: "decimal" }));
 ```
 
-Style can't disagree with the value, but it can ask for a decimal that never ends. Printers fall back to the default spelling.
+The style asks for 1/3 as a decimal, which would go on forever. It's displayed as a fraction instead.
 
 ### Too few decimal places
 
@@ -2655,6 +2730,8 @@ $$
 validate(withStyle(rational(1, 4), { notation: "decimal", places: 1 }));
 ```
 
+The value is 1/4, which needs two decimal places, but the style asks for one.
+
 ### Interval with its ends crossed
 
 $$
@@ -2664,6 +2741,8 @@ $$
 ```ts run
 validate(interval("[", 5, 1, "]"));
 ```
+
+The lower end, 5, is greater than the upper end, 1.
 
 ### Exponent on a function that isn't one
 
@@ -2675,7 +2754,7 @@ $$
 validate(withStyle(power("x", 2), { onFunction: true }));
 ```
 
-power.`onFunction`() only accepts a call, but `withStyle`() can put the style on any power. The printer ignores it.
+This style is for writing sin²x, and x isn't a function call. `power.onFunction` doesn't accept x, but `withStyle` can put the style on any power, and it's ignored when the power is displayed.
 
 ### ∅ with elements
 
@@ -2687,6 +2766,8 @@ $$
 validate(withStyle(finiteSet(1), { emptySymbol: true }));
 ```
 
+The style asks for the empty set symbol, but the set has an element in it.
+
 ### A problem deep in a tree
 
 $$
@@ -2697,11 +2778,13 @@ $$
 validate(add(1, power(2, apply("multiply", ["x"]))));
 ```
 
-Each problem's path leads from the root to the node it's about.
+A product needs at least two factors, and this one has only one. The path in the result shows where to find it.
 
 ## Rejected by builders
 
-Builders still throw on a malformed literal, a mistake in the calling code that no node could stand for, and `substitute` throws on a replacement it can't make. A parselet never meets these: it passes builders only what its grammar matched.
+A few mistakes throw an error right away, because there's no struct that could stand for them: text that isn't a number, for example, or a number that JavaScript has already rounded. `substitute` also throws when putting in a value would change what the math means.
+
+You won't see these errors for math that someone types, because the parser only builds structs from math it has understood.
 
 ### Malformed decimal
 
@@ -2721,7 +2804,7 @@ integer("1.5");
 integer(2 ** 60);
 ```
 
-Pass a string or bigint for large integers.
+JavaScript can't store every whole number this large exactly, so it may already be rounded. Pass a string or a bigint instead.
 
 ### Infinity as a number
 
@@ -2729,7 +2812,7 @@ Pass a string or bigint for large integers.
 add(1, Infinity);
 ```
 
-Use constants.infinity.
+Use `constants.infinity` instead.
 
 ### Substituting before differentiating
 
@@ -2741,7 +2824,7 @@ $$
 substitute(derivative(power("x", 2), "x"), "x", 3);
 ```
 
-d/dx x² at 3 is 6, not d/dx 9. Differentiate first.
+The derivative of x² at 3 is 6. Putting 3 in first would ask for the derivative of 9, so differentiate before you substitute.
 
 ### Substituting into an indefinite integral
 
@@ -2753,11 +2836,11 @@ $$
 substitute(integral("x", "x"), "x", 3);
 ```
 
-∫ x dx at 3 is 9/2 + C, not ∫ 3 d3. Integrate first.
+Putting 3 in first would give ∫ 3 d3, which means nothing. Integrate first, and then substitute, to get 9/2 + C.
 
 ## Accepted without checks
 
-Structs that are built without complaint, and that validate doesn't report either, even though they may not make sense. Listed so the gaps are visible.
+These structs may not make sense, but nothing stops you from building them, and `validate` doesn't report them either. They're listed here so you know what isn't checked.
 
 ### Style for a different operator
 
@@ -2769,7 +2852,7 @@ $$
 apply("add", ["a", "b"], { sign: "dot", notation: "obelus" });
 ```
 
-Each operator's style is typed, so TypeScript rejects this, but nothing checks it at runtime.
+This gives a sum the styles for multiplication and division. TypeScript reports the mistake, but nothing checks it when the code runs.
 
 ### Calling a number
 
@@ -2781,9 +2864,11 @@ $$
 call(3, "x");
 ```
 
+This calls 3 as if it were a function. For 3 times x, use `multiply.implicit(3, grouped("x"))`.
+
 ## Not yet representable
 
-Common school math that structs has no node, operator, or relation for yet. Some could be added through a context's custom operators; that's noted where it applies.
+Structs can't represent everything in school math yet. This page lists the common gaps. For some of them, you can define an operator of your own in a [context](/reference/structs/examples/context), and the notes say where that would work.
 
 ### Sums over a set or a condition
 
@@ -2793,7 +2878,7 @@ $$
 
 Structs has no way to represent this yet.
 
-A `summation` only steps its index by one from a lower bound to an upper one, and so does a `product`.
+`summation` and `product` only count up by one, from a lower bound to an upper one.
 
 ### Set membership and subsets
 
@@ -2803,7 +2888,7 @@ $$
 
 Structs has no way to represent this yet.
 
-Relations only cover =, ≠, <, ≤, >, ≥.
+Relations only cover =, ≠, <, ≤, > and ≥.
 
 ### Approximately equal
 
@@ -2813,7 +2898,7 @@ $$
 
 Structs has no way to represent this yet.
 
-No ≈ relation operator.
+There's no ≈ among the relations. `approximate` marks a number as rounded, but doesn't compare two values.
 
 ### Congruence
 
@@ -2831,7 +2916,7 @@ $$
 
 Structs has no way to represent this yet.
 
-`power(f, -1)` would mean 1/f. Composition could be a context operator. sin⁻¹, cos⁻¹, and tan⁻¹ are styles of arcsin, arccos, and arctan (see Functions), but there is no arcsec, arccsc, or arccot.
+`power("f", -1)` would mean 1/f. You could define composition as an operator in a context. sin⁻¹, cos⁻¹ and tan⁻¹ are styles of arcsin, arccos and arctan (see [Functions](/reference/structs/examples/functions)), but there's no arcsec, arccsc or arccot.
 
 ### Function signatures
 
@@ -2849,7 +2934,7 @@ $$
 
 Structs has no way to represent this yet.
 
-The value is the rational 1/3, but no rational style records the repeating digits.
+You can store the value, 1/3, but no style records that it was written with repeating digits.
 
 ### Units and degrees
 
@@ -2875,7 +2960,7 @@ $$
 
 Structs has no way to represent this yet.
 
-Not built in. A context can define them as custom operators (see Context).
+You can define these as operators of your own in a [context](/reference/structs/examples/context).
 
 ### Matrix operations
 
@@ -2885,7 +2970,7 @@ $$
 
 Structs has no way to represent this yet.
 
-Not built in. A context can define transpose and det.
+You can define the transpose and the determinant as operators of your own in a [context](/reference/structs/examples/context).
 
 ### Cross product
 
@@ -2895,7 +2980,7 @@ $$
 
 Structs has no way to represent this yet.
 
-multiply.times("u", "v") prints the same ×, but multiply is registered as commutative and the cross product isn't. It needs its own operator, which a context can define for now.
+`multiply.times("u", "v")` is displayed with the same ×, but it's ordinary multiplication, where the order doesn't matter. In a cross product it does, so define an operator of your own in a [context](/reference/structs/examples/context).
 
 ### Sequences and ellipses
 

@@ -64,23 +64,33 @@ function combineSum(node: Node): Node {
 }
 
 /**
- * Adds up the terms of each sum that have the same
- * variable part, as in `3x + 5 + 2x → 5x + 5`.
+ * Combines the like terms in an expression, so `3x + 5 + 2x` becomes `5x + 5`.
  *
- * Terms are like when everything but their number matches, so `2xy` and
- * `−xy` combine, and so do `3 sin x` and `sin x`. A sum where something
- * combined is put in descending degree. A sum where nothing combined is left
- * in the order it was written. Terms that cancel are dropped, and a sum
- * whose terms all cancel becomes `0`.
+ * Two terms are alike when they differ only in the number in front. `2xy` and
+ * `−xy` are alike, and so are `3 sin x` and `sin x`. Terms that cancel out
+ * disappear, and a sum where everything cancels becomes `0`.
  *
- * Products are not multiplied out first, so `2(x + 1) + x` has no like
- * terms; call {@link expand} for that.
+ * When something in a sum was combined, its terms are also put in order from
+ * the highest power to the lowest. A sum with nothing to combine keeps the
+ * order it was written in.
+ *
+ * This doesn't multiply out brackets first, so it finds no like terms in
+ * `2(x + 1) + x`. Use {@link expand} for that, which also combines like terms.
+ *
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means). Every sum in it is handled, including those on both sides of an
+ *   equation.
+ * @param options - Lets you change only one part of the expression. Usually
+ *   left out.
+ * @returns A new struct, or the same object you passed in if there was nothing
+ *   to combine.
  *
  * @example
  * ```ts
  * import { combineLikeTerms } from "@bamboo-math/compute";
  * import { add, multiply } from "@bamboo-math/structs";
  *
+ * // 3x + 5 + 2x
  * combineLikeTerms(add(multiply(3, "x"), 5, multiply(2, "x"))); // → 5x + 5
  * ```
  */

@@ -80,25 +80,35 @@ function factorCompletely(
 }
 
 /**
- * Factors every sum in an expression completely, as
- * in `2x² − 18 → 2(x − 3)(x + 3)`.
+ * Factors an expression completely, so `2x² − 18` becomes `2(x − 3)(x + 3)`.
+ * It's the opposite of {@link expand}.
  *
- * Each sum is factored by the first of the built-in methods that applies,
- * tried in textbook order: the greatest common factor first, then the
- * two-term patterns, then trinomials, then grouping. Each sum in what that
- * gives is factored again, until no method applies to any factor. The
- * factors come out as one flat product. A factor that turns up twice is
- * written twice rather than as a power, so `x³ − x² − x + 1` factors to
- * `(x − 1)(x − 1)(x + 1)`.
+ * It uses the methods taught in algebra class, in the usual order: first the
+ * greatest common factor, then patterns such as a difference of squares, then
+ * trinomials, then grouping. It keeps going until none of the factors can be
+ * factored any further.
  *
- * The built-in methods factor over the rationals only. A sum no method
- * applies to, such as `x² + 1` or `x² − 2`, is returned as the same node.
+ * Only factors with whole numbers and fractions are found. `x² − 2` stays as it
+ * is, because factoring it would need `√2`. So does `x² + 1`, which has no real
+ * factors at all.
+ *
+ * A factor that appears twice is written twice instead of as a power, so
+ * `x³ − x² − x + 1` becomes `(x − 1)(x − 1)(x + 1)`.
+ *
+ * @param node - The expression to factor, as a struct (an object that describes
+ *   what math means). Every sum in it is factored, so an equation such as
+ *   `x² + 5x + 6 = 0` becomes `(x + 2)(x + 3) = 0`.
+ * @param options - Settings for how common factors are taken out, or for
+ *   factoring only one part. Usually left out.
+ * @returns A new struct, or the same object you passed in if nothing could be
+ *   factored.
  *
  * @example
  * ```ts
  * import { factor } from "@bamboo-math/compute";
  * import { multiply, power, subtract } from "@bamboo-math/structs";
  *
+ * // 2x² − 18
  * factor(subtract(multiply(2, power("x", 2)), 18)); // → 2(x − 3)(x + 3)
  * ```
  */

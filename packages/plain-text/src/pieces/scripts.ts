@@ -67,9 +67,19 @@ const scriptParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * Subscripts and superscripts, written `x_1^2`, with parentheses around one
- * that isn't closed. They read in either order, and raised and lowered
- * characters read as them, so `x²` is `x^2`.
+ * Converts superscripts and subscripts, such as `x^2` and `x_1`, to and from
+ * plain text. It's one of the pieces that make up {@link defaultPlainText},
+ * which {@link plainText} uses by default, so you only need it if you're
+ * choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), scriptsPlainText()])`.
+ *
+ * Anything longer than one number, letter or name goes in parentheses, as in
+ * `x^(n+1)`. A minus sign is the exception when reading: `x^-1` works too. With
+ * both a subscript and a superscript, `x_1^2` and `x^2_1` mean the same, and
+ * the first is what gets written.
+ *
+ * Small raised and lowered characters are read as scripts too, so `x²` is the
+ * same as `x^2`.
  */
 export const scriptsPlainText = definePlainTextPiece("scripts", () => ({
   parselets: [scriptParselet],

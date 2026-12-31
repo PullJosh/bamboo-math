@@ -29,232 +29,315 @@ import type { SlotArrayItem } from "./layout.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
- * A run of beads in one strand, given as the
- * positions before its first bead and after its last. A selection from
- * `start` to `end` selects exactly those beads. When `start` and `end` are
- * the same position, the range is empty.
+ * Marks a stretch of neighboring beads in some typed math, much like a text
+ * selection. A bead is one item, such as a character or a whole fraction.
+ * {@link parseStructs} uses ranges to say which beads a problem is about, or
+ * which beads a part of the result came from.
+ *
+ * A range goes from one gap between beads to another. In `x+1`, the range of
+ * `+` starts at gap 1 and ends at gap 2. A math input's selection uses the same
+ * positions, so you can select a range to show someone where it is. If `start`
+ * and `end` are the same, the range is empty.
  */
 export interface PositionRange {
-  /** The position before the first bead. */
+  /** The gap just before the first bead. */
   start: Position;
   /**
-   * The position after the last bead, in the same
-   * strand as `start`.
+   * The gap just after the last bead. It's always in the same strand as
+   * `start`, so a range never begins inside a fraction and ends outside it.
    */
   end: Position;
 }
 
 /**
- * The beads a node in a parse result was parsed
- * from. Brackets around a node don't make a node of their own, so `x`, `(x)`
- * and `((x))` all parse to the same symbol. The range covers the outermost
- * brackets, and `inner` covers what's inside the innermost ones.
+ * Says which beads a part of the parsed math came from. You get one from
+ * {@link StructsParseResult}'s `rangeAt`, or as a {@link LocatedNode}'s
+ * `range`.
+ *
+ * Brackets are included. For the `x` in `((x))`, the range from `start` to
+ * `end` covers all five characters, and `inner` covers just the `x`. Brackets
+ * that only group don't become a separate part of the result, which is why they
+ * belong to the range of what's inside them.
  */
 export interface NodeRange extends PositionRange {
   /**
-   * For a node written in brackets, the beads
-   * inside them: the `x` of `((x))`. Absent when the node has no brackets.
+   * What's inside the innermost brackets, such as the `x` of `((x))`. It's
+   * absent when there are no brackets.
    */
   inner?: PositionRange;
 }
 
 /**
- * A problem in the beads that keeps them from
- * parsing, with the beads it's about, such as an operator with nothing
- * after it.
+ * Describes one problem that kept some typed math from being understood, such
+ * as the `+` in `2x+` with nothing after it. {@link parseStructs} returns these
+ * in `issues`. Use `kind` to choose a message for the user, and `range` to show
+ * where the problem is.
  */
 export interface StructsIssue {
   /**
-   * What kind of problem it is, such as `empty`,
-   * `missingOperand` or `unsupported`.
+   * What kind of problem it is. The common ones are:
+   *
+   * - `empty`: nothing is written where math is needed, as in `()` or an
+   *   empty numerator.
+   * - `missingOperand`: an operator has nothing on one side, as in `2x+`.
+   * - `unmatchedBracket`: a bracket has no partner, as in `(1`.
+   * - `unexpected`: something doesn't make sense where it is.
+   * - `unsupported`: this notation can't be understood, often because the
+   *   grammar has no rule for it.
+   *
+   * A grammar can add its own. The default one also has `missingDifferential`
+   * (an integral without its `dx`), `notARelation` (a line of a system that
+   * isn't an equation or inequality) and `notACondition` (a piecewise case
+   * whose condition isn't one).
    */
   kind: IssueKind;
-  /**
-   * The beads the problem is about, such as the
-   * operator that's missing an operand.
-   */
+  /** Where the problem is, such as the operator that's missing something. */
   range: PositionRange;
   /**
-   * For an `unsupported` issue about one bead
-   * that isn't a char, that bead's type, such as `"sum"`. Use it to say
-   * which kind of bead the grammar doesn't understand.
+   * For an `unsupported` issue about one structure, the kind of structure it
+   * is, such as `"limit"`. Use it to tell the user what isn't supported. It's
+   * absent when the problem is about a plain character or several beads.
    */
   beadType?: string;
 }
 
 /**
- * A part of the beads that parsed on its own when
- * the whole strand didn't, such as the `12` of `12+`.
+ * Holds a part of the typed math that made sense, even though the whole didn't.
+ * For example, `2x+` is incomplete, but {@link parseStructs} still gives you
+ * `2x` in its `fragments`.
  */
 export interface StructsFragment {
-  /** The struct the part parsed to. */
+  /** What the part means, as a struct. */
   result: Node;
-  /** The beads the part was parsed from. */
+  /** Where the part is in the typed math. */
   range: PositionRange;
 }
 
 /**
- * Two beads of one strand that go together, such as
- * an opening bracket and its closing one.
+ * Says where two matching brackets are, such as the `(` and `)` of `(1+2)`.
+ * {@link parseStructs} lists them in `pairs`. They're useful for highlighting a
+ * bracket's partner. Absolute value bars count too.
  */
 export interface BeadPair {
-  /** The path of the strand both beads are in. */
+  /**
+   * The steps down to the strand (list of beads) that the
+   * brackets are in, such as into a numerator. Empty when they're at the top
+   * level.
+   */
   path: readonly PathStep[];
-  /** The index of the first bead in its strand. */
+  /** The index of the opening bracket in that strand. */
   open: number;
-  /** The index of the second bead. */
+  /** The index of the closing bracket in that strand. */
   close: number;
 }
 
 /**
- * Some of a located node's beads, which need not
- * be next to each other or in the same strand, such as both `d`s of
- * `dy/dx`.
+ * Lists some beads that belong together but may be spread out, such as the two
+ * `+` signs in `a+b+c`. A {@link LocatedNode} uses one for its `own` beads and
+ * one for its `brackets`, so you can highlight them.
  */
 export interface BeadGroup {
   /**
-   * The beads as runs, each in one strand, in
-   * reading order. Empty when the group has no beads.
+   * The beads, as stretches of neighbors, in reading order. Each stretch is
+   * within one strand. It's empty when the group has no beads.
    */
   readonly runs: readonly PositionRange[];
 }
 
 /**
- * A node from a parse result together with where
- * it came from: the beads it was parsed from, its path in the result, and
- * the located node it's inside. Get them from a {@link StructsParseResult}'s
- * `nodes`, `nodeAround` or `locatedAt`.
+ * Connects one part of the parsed math to the beads it came from. Use it to
+ * highlight a term, find out what's under the caret, or see which larger
+ * expression something is part of. You get these from the `nodes`, `nodeAround`
+ * and `locatedAt` methods of a {@link StructsParseResult}.
  *
- * Only nodes with beads of their own are located. A node the parser made up,
- * such as the implied 2 of a square root, has no located node.
+ * A part of the result that nobody typed doesn't have one. For example, √x is
+ * stored as a root with an index of 2, but there's no 2 on the page to point
+ * to.
  */
 export interface LocatedNode<N extends Node = Node> {
-  /** The node itself. */
+  /** The part of the result, as a struct. */
   node: N;
   /**
-   * The tree the node is in: the complete result,
-   * or the result of the fragment it's in.
+   * The whole tree that the node is in: the complete result, or the fragment's
+   * result if the math didn't fully parse.
    */
   root: Node;
-  /** The structs path from `root` to the node. */
+  /**
+   * The way from `root` to the node, such as `["args", 1]` for the second term
+   * of a sum. It's empty when the node is `root` itself.
+   */
   path: StructsPathStep[];
-  /** The beads the node was parsed from. */
+  /** Where the node was typed, including any brackets around it. */
   range: NodeRange;
   /**
-   * The nearest located node this one is inside,
-   * or `undefined` for a root. A node without beads of its own is skipped
-   * over, so the parent may be further up the tree than the node's direct
-   * parent.
+   * The nearest larger part that was typed, or `undefined` when the node is
+   * `root`. Parts that nobody typed are skipped, so this isn't always the
+   * node's direct parent in the tree.
    */
   parent: LocatedNode | undefined;
   /**
-   * The beads that belong to this node and none of
-   * the nodes inside it, such as the `+` in `a+b` or the `d`s of `dy/dx`.
-   * Brackets around the node are never included. A bead with a node in one
-   * of its slots isn't included either, but beads in its slots that no node
-   * claims are.
+   * The beads that belong to this node itself, not to anything inside it. For
+   * `a+b`, that's just the `+`.
+   *
+   * Brackets around the node aren't included; see `brackets`. Neither is a bead
+   * that has other nodes in its slots, such as the fraction bead of x/2. Beads
+   * in those slots that aren't part of any inner node are included.
    */
   readonly own: BeadGroup;
   /**
-   * The brackets around the node, such as both
-   * parentheses of `(a+b)`. Empty when the node isn't in brackets.
+   * The brackets around the node, such as both parentheses of `(a+b)`. It's
+   * empty when the node isn't in brackets.
    */
   readonly brackets: BeadGroup;
   /**
-   * What binds this symbol, if anything. A binder
-   * is a lambda, a limit, a sum or product over an index, a definite integral, a set-builder or a function
-   * definition, as structs sees them, and the innermost binder of the
-   * symbol's name wins. The answer is the same where the symbol is bound and
-   * where it's used, as for both `x`s in `f(x) = x²`. Returns `undefined` for a free symbol or a node
-   * that isn't a symbol.
+   * Finds what gives this symbol its values, when that's something in the math
+   * itself. For example, in `∑` over `n` from 1 to 5, each `n` is bound by the
+   * sum. Returns `undefined` for a variable whose value comes from outside, and
+   * for a node that isn't a symbol.
+   *
+   * A symbol can be bound by a sum or product, a definite integral, a limit, a
+   * set such as `{k | k ∈ ℤ}`, a lambda, or a function definition such as
+   * `f(x) = x²`. It works both where the symbol is introduced and where it's
+   * used, so both `x`s of `f(x) = x²` give the same answer. If several could
+   * bind it, the innermost one does.
    */
   boundBy(): SymbolBinding | undefined;
 }
 
 /**
- * The binder of a symbol and which of its symbols
- * it is, as {@link LocatedNode}'s `boundBy` returns it.
+ * Says what gives a symbol its values, such as the sum that `n` counts through.
+ * You get one from the `boundBy` method of a {@link LocatedNode}.
  */
 export interface SymbolBinding {
   /**
-   * The located binder. When the binder has no
-   * beads of its own, this is the nearest located node around it instead.
+   * The sum, integral or other math that the symbol gets its values from. If
+   * that part wasn't typed itself, this is the nearest typed part around it.
    */
   binder: LocatedNode;
   /**
-   * The symbol's index among the symbols the
-   * binder binds, such as `1` for `y` in a lambda of `x` and `y`.
+   * Which of the binder's symbols this is, counting from 0. It's only above 0
+   * when the binder introduces several, as a function of `x` and `y` does: `y`
+   * is `1`.
    */
   index: number;
 }
 
 /**
- * The result of {@link parseStructs}: the struct
- * when the whole strand parsed, or the issues and fragments when it didn't,
- * along with ways to find which beads each node came from.
+ * Holds everything {@link parseStructs} found out about some typed math. If all
+ * of it made sense, `result` is its meaning, as a struct. If not, `result` is
+ * `undefined`, `issues` says what's wrong, and `fragments` has the parts that
+ * did make sense.
+ *
+ * The methods connect that meaning back to what was typed. Use them to
+ * highlight part of an expression, or to find out what's at the caret.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   chars,
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
+ *
+ * const { parselets } = resolveGrammar([defaultGrammar()]);
+ * const parsed = parseStructs(chars("2x+1"), parselets, {});
+ *
+ * if (parsed.result) {
+ *   // What's at the caret, between the 2 and the x?
+ *   const located = parsed.nodeAround({ path: [], gap: 1 });
+ *   located?.node; // → the number 2
+ *   located?.parent?.node; // → the product 2x
+ * } else {
+ *   for (const issue of parsed.issues) {
+ *     console.log(issue.kind, issue.range);
+ *   }
+ * }
+ * ```
  */
 export interface StructsParseResult {
   /**
-   * The struct the whole strand parsed to, or
-   * `undefined` when it didn't parse.
+   * What the math means, as a struct, or `undefined` if some of it couldn't be
+   * understood.
    */
   readonly result: Node | undefined;
   /**
-   * The problems that kept the strand from
-   * parsing. Empty when there's a `result`.
+   * The problems that kept the math from being understood. Empty when there's a
+   * `result`.
    */
   readonly issues: readonly StructsIssue[];
   /**
-   * The parts that parsed on their own when the
-   * whole strand didn't. Empty when there's a `result`.
+   * The parts that made sense on their own when the whole didn't, such as the
+   * `2x` of `2x+`. Empty when there's a `result`.
    */
   readonly fragments: readonly StructsFragment[];
   /**
-   * The brackets that go together, wherever they
-   * are in the contents, the innermost before those around them. They're
-   * pairs whether or not what's between them parses, so `(1+)` has one, and
-   * so does `(½)` in a bead the grammar doesn't understand. No two pairs
-   * share a bead or cross. A bracket with no partner isn't in one.
+   * Every pair of matching brackets, anywhere in the math, with inner pairs
+   * before the ones around them. Brackets are paired even when what's inside
+   * them doesn't make sense yet, as in `(1+)`, or when they're in a structure
+   * the grammar doesn't handle. A bracket without a partner isn't listed. Pairs
+   * never overlap partway or share a bracket.
    */
   readonly pairs: readonly BeadPair[];
   /**
-   * The beads the node at `path` in `root` was
-   * parsed from, or `undefined` when there's no node at that path. `root`
-   * is the complete result by default, or a fragment's result. A node
-   * without beads of its own, such as a square root's implied 2, gets the
-   * range of the node around it. A node that appears at two paths, such as
-   * `π` in `π+π`, has a range at each.
+   * Finds where a part of the result was typed. Use it when you have a path
+   * into the struct, and want the beads to highlight.
+   *
+   * A part that nobody typed, such as the index 2 of a square root, gets the
+   * range of what's around it. If the same value appears twice, as `π` does in
+   * `π+π`, each path has its own range.
+   *
+   * @param path The way from `root` to the part, such as `["args", 1]` for
+   *   the second term of a sum.
+   * @param root The tree that `path` starts from. Defaults to `result`. To
+   *   look in a fragment, pass that fragment's `result`.
+   * @returns The range, or `undefined` when there's nothing at that path.
    */
   rangeAt(path: readonly StructsPathStep[], root?: Node): NodeRange | undefined;
   /**
-   * The located node at `path` in `root`, or
-   * `undefined` when there's no node there or it has no beads of its own.
-   * `root` is the complete result by default, or a fragment's result.
+   * Finds the part of the result at a path, along with where it was typed, what
+   * it's inside and which beads are its own. If you only need its range, use
+   * `rangeAt`.
+   *
+   * @param path The way from `root` to the part, such as `["args", 1]` for
+   *   the second term of a sum.
+   * @param root The tree that `path` starts from. Defaults to `result`. To
+   *   look in a fragment, pass that fragment's `result`.
+   * @returns The part, or `undefined` when there's nothing at that path or
+   *   nobody typed it, such as the index 2 of a square root.
    */
   locatedAt(
     path: readonly StructsPathStep[],
     root?: Node,
   ): LocatedNode | undefined;
   /**
-   * The smallest located node around a position,
-   * such as the node under the caret. A node is around a position when the
-   * position is inside its range, at either end of it, or in a slot of one
-   * of its beads. It looks in the complete result, or when there isn't one,
-   * in the first fragment with such a node.
+   * Finds the smallest part of the math at a position, such as what's under the
+   * caret. In `2x+1` with the caret after the `2`, that's the number 2. From
+   * there, follow `parent` to reach the larger parts around it.
    *
-   * When two nodes side by side both touch the position, the one before it
-   * is chosen. A node in a slot is chosen over the node that holds the
-   * slot's bead, as the exponent of `x₁²` is over `x₁`. The function in a
-   * call can be chosen, as `sin` in `sin x` can. Returns `undefined` for a
-   * position that isn't in the contents.
+   * A part counts when the position is inside it, at either of its edges, or in
+   * a structure within it, such as a numerator. When the position is between
+   * two parts, the one before it is chosen. Something inside a slot is chosen
+   * over what holds the slot, so a position in the exponent of `x₁²` finds the
+   * exponent. The name of a function can be found too, such as the `sin` of
+   * `sin x`.
+   *
+   * If the math didn't fully parse, this looks in the first fragment that has
+   * something at the position.
+   *
+   * @param position Where to look, such as a math input's caret.
+   * @returns The part, or `undefined` when nothing there was understood or
+   *   the position isn't in the math.
    */
   nodeAround(position: Position): LocatedNode | undefined;
   /**
-   * Every located node, in the complete result or
-   * else in every fragment, or only those of `kind` when it's given. A node
-   * comes before the nodes inside it, and siblings come in reading order,
-   * except that nodes in different slots of one bead keep the order structs'
-   * `children` gives them.
+   * Lists every part of the result, each with where it was typed. If the math
+   * didn't fully parse, it lists the parts of every fragment. Pass a `kind` to
+   * get only the parts of that kind, such as the variables.
+   *
+   * Each part comes before the parts inside it, and otherwise they're in
+   * reading order. The exception is parts in different slots of one structure,
+   * which come in the order that `children` from `@bamboo-math/structs` gives.
    *
    * @example
    * ```ts
@@ -267,19 +350,38 @@ export interface StructsParseResult {
    *
    * const { parselets } = resolveGrammar([defaultGrammar()]);
    * const parsed = parseStructs(chars("x+y"), parselets, {});
-   * const symbols = parsed.nodes("symbol"); // the located x and y
+   * const symbols = parsed.nodes("symbol"); // the x and the y
    * ```
    */
   nodes(): LocatedNode[];
+  /**
+   * Lists only the parts of one kind.
+   *
+   * @param kind The kind of struct to list, such as `"symbol"` for variables.
+   */
   nodes<K extends NodeKind>(kind: K): LocatedNode<NodeOf<K>>[];
 }
 
 /**
- * Parses a strand into a struct with a grammar's
- * parselets. `context` says what symbols mean, such as which names are
- * functions, and every parselet receives it. Problems in the strand are
- * reported as issues in the result; this never throws because of what the
- * strand contains.
+ * Works out what typed math means. Give it a strand (math as it was typed, such
+ * as the contents of a math input), and the `result` it returns is a struct (an
+ * object describing the mathematical meaning), which you can then evaluate,
+ * simplify or compare.
+ *
+ * If the math is incomplete or invalid, such as `2x+`, `parseStructs` doesn't
+ * throw. Instead, `result` is `undefined`, `issues` says what's wrong and
+ * where, and `fragments` holds the parts that did make sense, such as `2x`.
+ *
+ * @param strand The typed math. To make one from plain characters, use
+ *   {@link chars}.
+ * @param parselets The rules for reading math notation. For Bamboo's standard
+ *   rules, use `resolveGrammar([defaultGrammar()]).parselets`.
+ * @param context What the names in the math stand for. For example, `f(x)`
+ *   means `f` times `x` unless the context says that `f` is a function. Pass
+ *   `{}` if you have nothing to declare. Common functions such as `sin` work
+ *   without being declared.
+ * @returns An object with the `result`, or the `issues` and `fragments`. It
+ *   also has methods for finding which beads each part of the result came from.
  *
  * @example
  * ```ts
@@ -296,7 +398,27 @@ export interface StructsParseResult {
  * // → the sum 2x + 1
  *
  * parseStructs(chars("2x+"), parselets, {}).issues;
- * // → [{ kind: "missingOperand", … }]
+ * // → [{ kind: "missingOperand", range: … }], pointing at the "+"
+ * ```
+ *
+ * @example
+ * ```ts
+ * import {
+ *   chars,
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
+ * import { defaultFunctions } from "@bamboo-math/structs";
+ *
+ * const { parselets } = resolveGrammar([defaultGrammar()]);
+ *
+ * // Declare `f` as a function, and keep the usual ones, such as `sin`.
+ * const context = {
+ *   functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+ * };
+ * parseStructs(chars("f(x)"), parselets, context).result;
+ * // → f called with x, instead of f times x
  * ```
  */
 export function parseStructs(

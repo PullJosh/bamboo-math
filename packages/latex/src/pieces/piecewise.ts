@@ -144,16 +144,35 @@ const writtenSeparators = {
 };
 
 /**
- * Piecewise beads, written
- * `\begin{cases}x & \text{if }x>0\\0 & \text{otherwise}\end{cases}`: a
- * `cases` environment with two columns, each row a value and its condition.
+ * Lets {@link latex} convert piecewise functions, which have a different value
+ * for each condition. In LaTeX, they're a `cases` environment with two columns:
  *
- * The bead's separator is `if` when every condition starts with `\text{if}`,
- * `,` when every value ends with a comma, and a space otherwise. A comma that
- * ends a value is never part of it. The last condition can be
- * `\text{otherwise}`, `\text{else}` or `\text{elsewhere}`. Those words
- * anywhere else are `unsupported`, and rows of different lengths are a
- * `raggedRows`.
+ * ```latex
+ * \begin{cases}
+ *   x & \text{if } x > 0 \\
+ *   0 & \text{otherwise}
+ * \end{cases}
+ * ```
+ *
+ * It's part of {@link defaultLatex}, so you need it only when you're choosing
+ * pieces yourself. A `cases` environment with one column is a system of
+ * equations, which {@link systemsLatex} handles.
+ *
+ * What's written between a value and its condition is kept, as the
+ * `separator` property of the piecewise bead (the structure that holds the
+ * cases):
+ *
+ * - `"if"` when every condition starts with `\text{if}`, not counting a final
+ *   `\text{otherwise}`.
+ * - `","` when every value ends with a comma.
+ * - `"space"` otherwise.
+ *
+ * A comma at the end of a value isn't kept as part of the value.
+ *
+ * The last condition can be `\text{otherwise}`, `\text{else}` or
+ * `\text{elsewhere}`. All three are written back as `\text{otherwise}`. Using
+ * one of those words anywhere else is reported as an `unsupported` issue, and so
+ * is a third column. Rows of different lengths are reported as `raggedRows`.
  */
 export const piecewiseLatex = defineLatexPiece("piecewise", () => ({
   parselets: [piecewiseParselet],

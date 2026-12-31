@@ -17,10 +17,7 @@ import {
 // should use instead of replacing symbols with `mapNodes`, which would also
 // replace bound ones and can't see derivatives.
 
-/**
- * A symbol and the node to put in for it, as
- * {@link substituteAll} takes them.
- */
+/** Pairs a symbol with what to put in its place, for {@link substituteAll}. */
 export type Replacement = readonly [SymbolNode, Node];
 
 const among = (s: SymbolNode, symbols: readonly SymbolNode[]) =>
@@ -35,38 +32,48 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
 }
 
 /**
- * `root` with every free occurrence of each
- * symbol in `replacements` replaced, all at once. Since the replacements
- * happen together, swapping works: `x + y` with `x ↦ y` and `y ↦ x` gives
- * `y + x`. Use {@link substitute} for a single symbol.
+ * Replaces several variables at once. In `x + y`, you can put in 2 for `x` and
+ * 3 for `y` to get `2 + 3`. For one variable, {@link substitute} is simpler. It
+ * doesn't work out the answer; `evaluateExact` from `@bamboo-math/compute`
+ * does.
  *
- * Bound symbols are left alone: a lambda's parameters, a set-builder's
- * variables, a limit's or a definite integral's variable in its body, and
- * the parameters of a function definition such as `f(x) = x²`. When a replacement would be
- * captured by a binder, the bound symbol is renamed first, to the same name
- * with a numbered subscript.
+ * All the replacements happen together, so none of them affects another.
+ * Swapping `x` and `y` in `x + y` gives `y + x`.
  *
- * Each node a replacement goes into has the shape the builders would give
- * it: with `n ↦ 2`, `x − n` gives `x + (−2)`, whose second term is the
- * rational −2. A sum put in for a term of a sum is spread among its terms,
- * unless it's grouped.
+ * Some variables get their values from the math around them, such as `n` in
+ * `∑_{n=1}^5 n²`, which the sum runs from 1 to 5. Those are left alone.
+ * {@link freeSymbols} tells you which variables can be replaced. If what you
+ * put in uses the same name, the inner variable is renamed to keep the two
+ * apart, as in the example.
  *
- * Parts of the tree with nothing replaced in them come back unchanged, as
- * the same objects.
+ * The result is stored just as if you'd built it with functions such as
+ * {@link add}. In `x − n`, putting in 2 for `n` gives `x − 2`, and putting in a
+ * sum for a term of a sum merges the two, unless it's in brackets. Any part
+ * where nothing was replaced comes back as the same object.
+ *
+ * @param root - The math to make replacements in. It isn't changed.
+ * @param replacements - Pairs of a symbol and what to put in its place. Both
+ * have to be nodes, so use {@link symbol} for the name and {@link toNode} for a
+ * plain number.
  *
  * @example
  * ```ts
- * import { add, lambda, substituteAll, symbol } from "@bamboo-math/structs";
+ * import { add, lambda, substituteAll, symbol, toNode } from "@bamboo-math/structs";
  *
+ * substituteAll(add("x", "y"), [
+ *   [symbol("x"), toNode(2)],
+ *   [symbol("y"), toNode(3)],
+ * ]); // 2 + 3
+ *
+ * // The function's own x becomes x₁, so it isn't confused with the new one.
  * substituteAll(lambda(["x"], add("x", "a")), [[symbol("a"), symbol("x")]]);
  * // x₁ ↦ x₁ + x
  * ```
  *
- * @throws {TypeError} If a replacement would put a value in for a
- * derivative's variable inside that derivative, such as `x = 3` inside
- * `d/dx x²`, or bring that variable into it. Differentiate first. The same
- * goes for an indefinite integral's variable, as `x` in `∫ x² dx`:
- * integrate first.
+ * @throws {TypeError} If a replacement would change the variable of a
+ * derivative, such as putting 3 in for `x` inside `d/dx x²`, or would put that
+ * variable into the derivative. Find the derivative first. The same goes for an
+ * integral without bounds, such as `∫ x² dx`: integrate first.
  */
 export function substituteAll(
   root: Node,
@@ -157,13 +164,20 @@ export function substituteAll(
 }
 
 /**
- * `root` with `value` put in for every free
- * occurrence of `target`. A string `target` names a symbol with no
- * subscript. Bound symbols are left alone and renamed where needed, as
- * described for {@link substituteAll}.
+ * Replaces a variable everywhere it's used in some math. Putting in 3 for `x`
+ * in `x² + x` gives `3² + 3`. It doesn't work out the answer; `evaluateExact`
+ * from `@bamboo-math/compute` does. To replace several variables at once, use
+ * {@link substituteAll}.
  *
- * Use this rather than {@link mapNodes} to replace symbols, since
- * `mapNodes` would also replace bound ones.
+ * Some variables get their values from the math around them, such as `n` in
+ * `∑_{n=1}^5 n²`, which the sum runs from 1 to 5. Those are left alone. If what
+ * you put in uses the same name, the inner variable is renamed, as
+ * {@link substituteAll} shows.
+ *
+ * @param root - The math to replace the variable in. It isn't changed.
+ * @param target - The variable to replace. For one with a subscript, such as
+ * `x₁`, pass `symbol("x", 1)` rather than a string.
+ * @param value - What to put in its place: a number, a name or any other math.
  *
  * @example
  * ```ts
@@ -172,9 +186,9 @@ export function substituteAll(
  * substitute(add(power("x", 2), "x"), "x", 3); // 3² + 3
  * ```
  *
- * @throws {TypeError} If `value` would go in for a derivative's or an
- * indefinite integral's variable inside it. Differentiate or integrate
- * first.
+ * @throws {TypeError} If it would change the variable of a derivative, such as
+ * `x` in `d/dx x²`, or of an integral without bounds, such as `∫ x² dx`, or
+ * would put that variable into one. Differentiate or integrate first.
  */
 export function substitute(
   root: Node,

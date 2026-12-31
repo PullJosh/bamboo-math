@@ -16,8 +16,20 @@ const fractionParselet: UebParselet = defineLeafParselet({
 });
 
 /**
- * Fraction beads, written `(x"6#a./#b)`, or `#a/b` if both parts are numbers.
- * The second form is read with numbers, by `symbolsUeb`.
+ * Converts fractions to and from Unified English Braille (UEB). It's one of the
+ * pieces that make up {@link defaultUeb}, which {@link ueb} uses by default, so
+ * you only need it if you're choosing the pieces yourself, as in
+ * `ueb([symbolsUeb(), fractionsUeb()])`.
+ *
+ * UEB has two ways to write a fraction. If both parts are numbers, it's short:
+ * ½ is `⠼⠁⠌⠃`. That's `#a/b` in Braille ASCII, which spells each braille cell
+ * as a keyboard character. The `#` starts a number, and the letters a to j are
+ * its digits.
+ *
+ * Any other fraction has a sign at each end and one in the middle, so x + 1
+ * over 2 is `(x"6#a./#b)`.
+ *
+ * The short form is read by {@link symbolsUeb}, along with other numbers.
  */
 export const fractionsUeb = defineUebPiece("fractions", () => ({
   parselets: [fractionParselet],

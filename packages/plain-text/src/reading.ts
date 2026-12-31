@@ -10,14 +10,39 @@ import { scriptIn, type PlainTextToken } from "./tokens.js";
 // What plain text parselets are written with. What a piece of an author's own
 // needs is public, so it reads just as the built-in ones do (root ADR 0004).
 
-/** A parselet that reads plain text tokens and builds the beads they write. */
+/**
+ * A `PlainTextParselet` is one rule for turning plain text into math, such as
+ * "the word `sqrt` starts a square root". You write one when you add notation
+ * of your own with {@link definePlainTextPiece}. Naming this type is only
+ * useful if you define the rule outside that call, so that TypeScript knows
+ * what its `reader` is.
+ *
+ * Make one with a function such as `defineLeafParselet` from
+ * `@bamboo-math/parse`. Its `parse` gets a {@link PlainTextReader} to move
+ * through the text with, and returns the beads the text stands for: a list of
+ * characters and structures such as fractions. It returns `undefined` if the
+ * text isn't its notation, and the next rule is tried.
+ */
 export type PlainTextParselet = Parselet<
   PlainTextToken,
   Strand,
   FormatReadContext
 >;
 
-/** What a plain text parselet reads its tokens through. */
+/**
+ * A `PlainTextReader` is how a parsing rule for plain text math looks at the
+ * text. When you write a rule with {@link definePlainTextPiece}, its `parse`
+ * function is given one.
+ *
+ * It moves through the text one {@link PlainTextToken} at a time, which is a
+ * number, a word or a symbol. `peek()` looks at the next one without moving.
+ * `consume(test)` moves past it if it passes the test, such as one made by
+ * {@link isWord} or {@link isSymbol}. To read the math that comes next, pass
+ * the reader to {@link parseOperand} or {@link parseArguments}.
+ *
+ * This is the general `Reader` from `@bamboo-math/parse`, set up for plain
+ * text, and that page describes everything it can do.
+ */
 export type PlainTextReader = Reader<PlainTextToken, Strand, FormatReadContext>;
 
 // How far a slash reaches is all that binding powers decide here. To its
@@ -76,15 +101,32 @@ export const isOperator = (token: PlainTextToken) =>
   token.partner === undefined && operatorChars.has(written(token));
 
 /**
- * Makes a test for a word with any of the given names, such as
- * `isWord("sqrt", "root")`. Pass it to a reader's `consume`. The tokenizer
- * finds only the words that pieces list in their `words`.
+ * Makes a test for certain words in plain text math, such as `sqrt`. Use it in
+ * a parsing rule of your own, to check whether the next thing in the text is a
+ * word you handle: `reader.consume(isWord("bar"))` moves past `bar` if it's
+ * next.
+ *
+ * A word is only found if one of the format's pieces lists it in its `words`.
+ * Otherwise its letters are separate symbols. See {@link definePlainTextPiece}.
+ *
+ * @param names The words to accept. The test passes for any one of them.
  */
 export function isWord(...names: string[]): (token: PlainTextToken) => boolean {
   return ({ kind, value }) => kind === "word" && names.includes(value);
 }
 
-/** Makes a test for a symbol with any of the given values, such as `"^"`. */
+/**
+ * Makes a test for certain symbols in plain text math, such as `^`. Use it in a
+ * parsing rule of your own, to check whether the next thing in the text is a
+ * symbol you handle: `reader.consume(isSymbol("^"))` moves past a `^` if it's
+ * next.
+ *
+ * A symbol is anything that isn't a number, a word, or a raised or lowered
+ * character such as `²`. That includes operators, brackets and single letters.
+ *
+ * @param values The symbols to accept, as they're typed in the text. The test
+ *   passes for any one of them.
+ */
 export function isSymbol(
   ...values: string[]
 ): (token: PlainTextToken) => boolean {
@@ -240,10 +282,23 @@ export const isGroupNext = (reader: PlainTextReader, offset = 0) => {
 };
 
 /**
- * Reads the operand that's next: one number, letter, name or group, without
- * any script after it. Parentheses around it are dropped, so `bar(x+1)` and
- * `bar x` both read with it after `bar`. With no operand there, it declines
- * with `missingOperand`, or returns no beads if the format is recovering.
+ * Reads the one thing that comes next in plain text math: a number, a letter, a
+ * name, or a group in brackets. Use it in a parsing rule of your own, to read
+ * the math your notation applies to, such as what goes after `bar`.
+ * {@link definePlainTextPiece} has a full example.
+ *
+ * Parentheses around it are dropped, so `bar(x+1)` and `bar x` both work. An
+ * exponent or subscript after it isn't included, so `bar x^2` is the bar over
+ * x, squared.
+ *
+ * It returns the math as a list of beads: characters, and structures such as
+ * fractions. If there's nothing to read, it returns `undefined`, and your rule
+ * should too. If no other rule can read the text either, the result has a
+ * `missingOperand` issue. Text read with `recover: true` is different, since
+ * that asks for math even if the text has mistakes: there it can return an
+ * empty list instead.
+ *
+ * @param reader The reader your parsing rule was given.
  */
 export function parseOperand(reader: PlainTextReader): Strand | undefined {
   const operand = parseAtom(reader);
@@ -251,10 +306,48 @@ export function parseOperand(reader: PlainTextReader): Strand | undefined {
 }
 
 /**
- * Reads the arguments that are next, in parentheses with commas between them,
- * such as the `(n, k)` of `binom(n, k)`, and returns one strand for each. `()`
- * is one empty argument. It returns `undefined`, and reads nothing, if there's
- * no group in parentheses there.
+ * Reads a list of arguments in parentheses, such as the `(n, k)` of
+ * `binom(n, k)`. Use it in a parsing rule of your own, for notation that's
+ * typed like a function call.
+ *
+ * It returns one item for each argument, in order. Each is a list of beads:
+ * characters, and structures such as fractions. `()` counts as one empty
+ * argument.
+ *
+ * If there are no parentheses next, it returns `undefined` and doesn't move, so
+ * your rule can try something else. It also returns `undefined` if an argument
+ * can't be read.
+ *
+ * @param reader The reader your parsing rule was given.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import {
+ *   definePlainTextPiece,
+ *   isWord,
+ *   parseArguments,
+ * } from "@bamboo-math/plain-text";
+ * import { bead, defineBeadType, row, slot } from "@bamboo-math/strands";
+ *
+ * const binomial = defineBeadType({
+ *   name: "binomial",
+ *   layout: row(slot("top"), slot("bottom")),
+ * });
+ *
+ * const binomialPlainText = definePlainTextPiece("binomial", () => ({
+ *   parselets: [
+ *     defineLeafParselet({
+ *       parse(reader) {
+ *         if (!reader.consume(isWord("binom"))) return undefined;
+ *         const [top, bottom] = parseArguments(reader) ?? [];
+ *         return top && bottom && [bead(binomial, {}, { top, bottom })];
+ *       },
+ *     }),
+ *   ],
+ *   words: { binom: "alone" },
+ * }));
+ * ```
  */
 export function parseArguments(reader: PlainTextReader): Strand[] | undefined {
   if (!isGroupNext(reader)) return undefined;

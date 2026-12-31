@@ -147,9 +147,19 @@ const fractionCharParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * Fraction beads, written `(x+1)/2`, with parentheses around a part that isn't
- * closed. A slash takes a whole product before it and one operand after it, so
- * `2x/3` is one fraction and `1/2x` is ½x. `½` reads as a fraction too.
+ * Converts fractions, such as `(x+1)/2`, to and from plain text. It's one of
+ * the pieces that make up {@link defaultPlainText}, which {@link plainText}
+ * uses by default, so you only need it if you're choosing the pieces yourself,
+ * as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), fractionsPlainText()])`.
+ *
+ * A slash takes everything multiplied together before it, but only one number,
+ * name or group after it. So `2x/3` is all one fraction, and `1/2x` is ½ times
+ * x. Parentheses around the top or bottom are dropped when reading, and added
+ * when writing if they're needed.
+ *
+ * A space can separate a fraction from what's before it, so `2 1/3` is 2⅓.
+ * Characters such as `½` are read as fractions too.
  */
 export const fractionsPlainText = definePlainTextPiece("fractions", () => ({
   parselets: [

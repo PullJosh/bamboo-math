@@ -24,9 +24,20 @@ const fractionParselet: NemethParselet = defineLeafParselet({
 });
 
 /**
- * Fraction beads, written `?1/2#`. One with fractions inside it has a capital
- * indicator before each of its own for every level of them, as in
- * `,??1/2#,/3#`, and one that makes a mixed number is written `#3_?1/2_#`.
+ * Converts fractions to and from Nemeth braille. It's one of the pieces that
+ * make up {@link defaultNemeth}, which {@link nemeth} uses by default, so you
+ * only need it if you're choosing the pieces yourself, as in
+ * `nemeth([symbolsNemeth(), fractionsNemeth()])`.
+ *
+ * One half is `⠹⠂⠌⠆⠼`. That's `?1/2#` in Braille ASCII, which spells each
+ * braille cell as a keyboard character: `?` starts the fraction, `/` is its
+ * line, and `#` ends it.
+ *
+ * Two cases look different. A fraction with another fraction inside it has an
+ * extra `,` before each of its own signs, or more for deeper ones, so ½ over 3
+ * is `,??1/2#,/3,#`. The fraction of a mixed number has `_` before the signs
+ * that start and end it, so 3½ is `#3_?1/2_#`. When reading, these extra cells
+ * can be missing.
  */
 export const fractionsNemeth = defineNemethPiece("fractions", () => ({
   parselets: [fractionParselet],

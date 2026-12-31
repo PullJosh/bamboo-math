@@ -13,71 +13,107 @@ import {
 } from "../shared.js";
 
 /**
- * A pair of brackets as it's written, passed to the
- * functions of a {@link PairParseletOptions}.
+ * Describes the brackets someone typed, for the functions that decide what
+ * those brackets mean. You receive one in `build` and `empty` when you define
+ * your own brackets with {@link definePairParselet}.
  */
 export interface WrittenPair {
-  /** The character that opens the pair. */
+  /** The opening character that was typed, such as `"["`. */
   readonly open: string;
-  /** The character that closes it. */
+  /** The closing character that was typed, such as `")"`. */
   readonly close: string;
   /**
-   * Returns `result` after recording that these
-   * brackets are written around it and aren't part of what it means, as
-   * parentheses are in `(a+b)`. Without it, the brackets are part of the
-   * result, as bars are of an absolute value.
+   * Marks the brackets as only grouping `result`, as the parentheses do in
+   * `(a+b)`. Return what it returns from `build`.
+   *
+   * It keeps the brackets separate in the parse result: `(a+b)` has the range
+   * of the whole thing, and an `inner` range for what's inside. Don't call it
+   * when the brackets are part of the meaning, as they are in `|x|` or `⌊x⌋`.
+   *
+   * @param result What the math in the brackets means. It's returned
+   *   unchanged.
    */
   around(result: Node): Node;
   /**
-   * Declines with an issue covering the pair, and
-   * returns `undefined`, for a pair that can't mean anything.
+   * Reports a problem with the brackets, for when they can't mean anything.
+   * Return what it returns, as in `return pair.decline("empty")`. The issue
+   * covers everything from the opening bracket to the closing one.
+   *
+   * @param kind What kind of problem it is, such as `"empty"`. It can also be
+   *   a kind of your own.
    */
   decline(kind: IssueKind): undefined;
 }
 
-/** Options for {@link definePairParselet}. */
+/**
+ * Describes a kind of bracket: which characters open and close it, and what it
+ * means. Pass it to {@link definePairParselet}.
+ */
 export interface PairParseletOptions {
-  /** The character that opens a pair, or each one that can. */
+  /** The opening character, such as `"⌊"`, or a list of them. */
   open: string | readonly string[];
-  /** The character that closes a pair, or each one that can. */
+  /** The closing character, such as `"⌋"`, or a list of them. */
   close: string | readonly string[];
   /**
-   * Whether these two characters can be a pair.
-   * By default any `open` pairs with any `close`, as in `[0, 1)`. One that
-   * doesn't pair is reported as an `unmatchedBracket`.
+   * Decides whether an opening and a closing character can go together. You
+   * only need it when you list several characters. By default any of them can,
+   * so `[0, 1)` is allowed. If they can't, an `unmatchedBracket` issue is
+   * reported.
+   *
+   * @param open The opening character that was typed.
+   * @param close The closing character that was typed.
    */
   matches?(open: string, close: string): boolean;
   /**
-   * What the pair means around `inner`, what's
-   * between the brackets. A comma list is a tuple whose style's `brackets` is
-   * `"none"`. Return `undefined` to decline. The brackets are still a pair.
+   * Decides what the brackets mean, given what's inside them. For floor
+   * brackets, that's the floor of `inner`. Return `undefined` if they don't
+   * mean anything, or call `pair.decline` to report why.
+   *
+   * @param inner What the math between the brackets means. A list such as
+   *   `a, b` is a tuple whose `style.brackets` is `"none"`.
+   * @param pair The brackets that were typed, and ways to handle them.
    */
   build(inner: Node, pair: WrittenPair): Node | undefined;
   /**
-   * What the pair means with nothing in it. By
-   * default that's an `empty` issue.
+   * Decides what the brackets mean with nothing in them, as `{}` means the
+   * empty set. By default, that's reported as an `empty` issue.
+   *
+   * @param pair The brackets that were typed, and ways to handle them.
    */
   empty?(pair: WrittenPair): Node | undefined;
 }
 
 /**
- * Makes a parselet for a pair of brackets and what's
- * between them.
+ * Adds a new kind of bracket to the parser, such as `⌊x⌋` for rounding down.
+ * You say which characters open and close it and what it means. Standard
+ * brackets such as `()`, `[]` and `{}` already work with
+ * {@link defaultGrammar}.
  *
- * It takes care of what brackets need whatever they mean: finding the
- * partner, reporting a bracket without one, and reporting the two as a pair,
- * so that an input stretches them to what's between them and shows which go
- * together. They're a pair as soon as both are written, even when what's
- * between them doesn't parse yet, as in `(1+)`, or `build` declines it.
+ * It returns a parselet, which is one parsing rule. Put it in a grammar with
+ * {@link defineGrammarPiece}, as in the example.
  *
- * It's for brackets whose opening and closing characters differ. A character
- * that does both, such as `|`, needs a parselet of its own that says which
- * each one is, and reports pairs with the reader's `givePair`.
+ * The rest is handled for you. It finds the closing bracket and reports an
+ * issue if there isn't one. It also lists the two brackets in the parse
+ * result's `pairs`, so a math input can stretch them to fit and show that they
+ * match. That works even while the math between them is incomplete, as in
+ * `⌊1+⌋`.
+ *
+ * The opening and closing characters must be different. For a character that
+ * does both, such as `|`, write a parselet of your own that decides which is
+ * which, and call the reader's `givePair` to report each pair.
+ *
+ * @param options The characters, and what they mean.
+ * @returns A parselet to put in a grammar piece's `parselets`.
  *
  * @example
  * ```ts
  * import { apply } from "@bamboo-math/structs";
- * import { definePairParselet } from "@bamboo-math/strands";
+ * import {
+ *   defaultGrammar,
+ *   defineGrammarPiece,
+ *   definePairParselet,
+ *   resolveGrammar,
+ * } from "@bamboo-math/strands";
  *
  * // ⌊x⌋ is the floor of x.
  * const floorParselet = definePairParselet({
@@ -85,6 +121,12 @@ export interface PairParseletOptions {
  *   close: "⌋",
  *   build: (inner) => apply("floor", [inner]),
  * });
+ *
+ * const floorGrammar = defineGrammarPiece("floor", () => ({
+ *   parselets: [floorParselet],
+ * }));
+ *
+ * const grammar = resolveGrammar([defaultGrammar(), floorGrammar()]);
  * ```
  */
 export function definePairParselet({

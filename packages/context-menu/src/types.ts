@@ -1,89 +1,144 @@
 import type { Input } from "@bamboo-math/input/dom";
 
-/** One command in the menu. */
+/**
+ * Describes one command in a math input's right-click menu, such as "Undo". You
+ * write these to add commands of your own, in the `groups` option of
+ * `contextMenu`.
+ *
+ * The shortest way to make one is with a `name`, a `label` and the `keys` that
+ * already do the job in the input. For anything else, give it a `run` function.
+ *
+ * @example
+ * ```ts
+ * import type { MenuItem } from "@bamboo-math/context-menu";
+ * import { latex } from "@bamboo-math/latex";
+ *
+ * // Does what typing "/" does.
+ * const fraction: MenuItem = { name: "fraction", label: "Fraction", keys: "/" };
+ *
+ * // Runs a function of yours.
+ * const copyLatex: MenuItem = {
+ *   name: "copy-latex",
+ *   label: "Copy LaTeX",
+ *   run: (input) => {
+ *     void navigator.clipboard.writeText(latex().write(input.value).result);
+ *   },
+ * };
+ * ```
+ */
 export interface MenuItem {
   /**
-   * A name for the item, unique in its menu, such as `"undo"`. The item's
-   * element has it as `data-item`, for styling.
+   * A name for the item in code, unique in its menu, such as `"undo"`. To style
+   * one item, select on it with `[data-item="undo"]`.
    */
   name: string;
-  /** What the item says, such as "Undo". */
+  /** The text the user sees, such as "Undo". */
   label: string;
   /**
-   * Keys that do the same as the item, shown beside it and told to screen
-   * readers. They're written as a key handler's `keys` are, such as `"Mod+z"`,
-   * or `{ key: "Ctrl+y", mac: "Mod+Shift+z" }` for other keys on a Mac.
+   * The keyboard shortcut that does the same thing. It's shown beside the item
+   * and read out by screen readers. If the item has no `run`, choosing it
+   * presses these keys in the input.
    *
-   * Not everyone can open the menu, so whatever an item does should have
-   * another way to it, and keys are the usual one.
+   * Write it as `"Mod+z"`, where `Mod` is Command on a Mac and Ctrl elsewhere.
+   * For a different shortcut on a Mac, write
+   * `{ key: "Ctrl+y", mac: "Mod+Shift+z" }`.
+   *
+   * Showing a shortcut doesn't create it: the input has to handle the keys
+   * already, or you can add them with `defineKeyHandler`. Not everyone can open
+   * the menu, so whatever an item does should have another way to do it, and a
+   * shortcut is the usual one.
    */
   keys?: string | { key: string; mac?: string };
   /**
-   * Does what the item is for. The menu has closed by then, and focus is back
-   * on the input. Left out, choosing the item presses its `keys` in the input,
-   * so an item for a key handler needs nothing more.
+   * Does the item's job when the user chooses it. By then the menu has closed
+   * and focus is back on the input, which is passed in. Leave this out for an
+   * item that only needs to press its `keys`.
    *
-   * `input.act` changes even a read-only input, so an item that edits with it
-   * should be `disabled` while `input.readOnly` is `true`. Pressed keys never
-   * do.
+   * If it edits the math, set `disabled` to `input.readOnly`. Changes made from
+   * code, such as with `input.act`, work even in a read-only input. Pressing
+   * `keys` never changes one.
    */
   run?: (input: Input) => void;
   /**
-   * Whether the item can't be chosen now. It's still shown, dimmed, and read by
-   * screen readers. Left out, an item with only `keys` is disabled when
-   * pressing them would do nothing, and any other isn't.
+   * Whether the item can't be chosen right now. It's still shown, dimmed, and
+   * screen readers still find it.
+   *
+   * If you leave this out, an item with only `keys` is disabled when pressing
+   * them would do nothing, and an item with `run` is never disabled.
    */
   disabled?: boolean;
   /**
-   * For an item that's a choice, whether it's chosen. It's then a checkbox,
-   * or with `radio` one of its group's choices, of which one is chosen.
+   * Makes the item a choice that can be on or off, and says which it is now.
+   * `true` shows a tick. On its own the item is a checkbox. If it's one of
+   * several choices where only one can be on, set `radio` too. Leave this out
+   * for an ordinary command.
    */
   checked?: boolean;
-  /** Whether an item with `checked` is one of several to choose from. */
+  /**
+   * Whether the item is one of a group's choices, only one of which can be on,
+   * such as the editing modes. It only matters for an item with `checked`.
+   */
   radio?: boolean;
 }
 
-/** Items that belong together, set apart from the menu's others. */
+/**
+ * Describes a section of a math input's right-click menu: some related items,
+ * with a line between them and the next section. The `groups` option of
+ * `contextMenu` gives you the default ones, and takes the ones you want to
+ * show.
+ */
 export interface MenuGroup {
   /**
-   * A name for the group, unique in its menu, such as `"clipboard"`. The
-   * group's element has it as `data-group`, for styling.
+   * A name for the group in code, unique in its menu, such as `"clipboard"`. To
+   * style one group, select on it with `[data-group="clipboard"]`.
    */
   name: string;
-  /** A heading shown over the group. Left out, it has none. */
+  /** A heading to show above the items. There's none if you leave this out. */
   label?: string;
   /**
-   * Keys that belong to the group and to none of its items, such as those that
-   * go from one choice to the next. They're shown beside the `label`, and
-   * written as an item's are.
+   * A keyboard shortcut that belongs to the whole group, such as one that goes
+   * from each choice to the next. It's shown beside the heading, so it needs a
+   * `label`. Write it as you would an item's `keys`.
    */
   keys?: MenuItem["keys"];
-  /** The items, in order. A group with none isn't shown. */
+  /** The commands in the group, in order. A group with none isn't shown. */
   items: readonly MenuItem[];
 }
 
-/** The options `contextMenu` takes, all of them optional. */
+/**
+ * The options you can give `contextMenu`, to change what's in the right-click
+ * menu or what screen readers call it. They're all optional.
+ */
 export interface ContextMenuOptions {
   /**
-   * The menu's name for screen readers.
+   * What screen readers call the menu. Change it to translate it, or to say
+   * which input it's for.
    *
    * @defaultValue `"Math input menu"`
    */
   label?: string;
   /**
-   * Chooses what's in the menu, each time it opens. It's given the default
-   * groups for the input as it is now, and can add to them, filter them or
-   * replace them. If it gives no items, the browser's own menu opens.
+   * Decides what's in the menu. Your function is given the default groups and
+   * returns the ones to show, so you can add to them, remove some or replace
+   * them all. It's called each time the menu opens, with the input as it is
+   * then. If it returns no items, the browser's own menu opens instead.
    *
-   * The default groups are `"history"` (`"undo"` and `"redo"`),
-   * `"clipboard"` (`"cut"`, `"copy"`, `"copy-as"`, `"paste"` and
-   * `"select-all"`), `"editing-modes"` (an item for each mode, by its name)
-   * and `"help"` (`"help"`). Each has only the items that work in the input.
+   * These are the default groups and the names of their items. An item is only
+   * there if it works in the input.
+   *
+   * - `"history"`: `"undo"` and `"redo"`
+   * - `"clipboard"`: `"cut"`, `"copy"`, `"copy-as"` (for a format with another
+   *   way to write it, such as Nemeth braille as Braille ASCII), `"paste"` and
+   *   `"select-all"`
+   * - `"editing-modes"`: the ways to edit the math, such as `"latex"`, by the
+   *   mode's name
+   * - `"help"`: `"help"`
    *
    * @example
    * ```ts
    * import { contextMenu } from "@bamboo-math/context-menu";
    *
+   * // Adds a group at the top, and leaves out the editing modes.
    * const menu = contextMenu({
    *   groups: (defaults) => [
    *     {
@@ -102,12 +157,12 @@ export interface ContextMenuOptions {
   ) => readonly MenuGroup[];
 }
 
-/** The options `openContextMenu` takes. */
+/** The options you can give `openContextMenu`, to say where the menu opens. */
 export interface OpenMenuOptions {
   /**
-   * What to open the menu beside: an element, such as the button that opens it,
-   * which also gets focus back if the menu closes with nothing chosen. Defaults
-   * to the input's caret.
+   * The element to open the menu next to, such as the button that opens it. If
+   * the user closes the menu without choosing anything, focus goes back to this
+   * element. Defaults to the input's caret, with focus going back to the input.
    */
   beside?: HTMLElement;
 }

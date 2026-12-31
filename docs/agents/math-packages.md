@@ -26,7 +26,7 @@ Whenever you work with structs (writing `compute` or `check`, tests, or changing
 
 ## Keep the examples current
 
-`packages/structs/examples.md`, `packages/compute/examples.md` and `packages/graph/examples.md` hold each package's examples. The reference generator (`apps/docs/scripts/reference/examples.ts`) turns each one into Examples pages under `/reference/<package>/examples`: an index, and a page for each `##` section, named after it. Agents write and maintain them. When you add an export, add or change behaviour, or change a struct, update the examples to match, in the same change.
+`packages/structs/examples.md`, `packages/compute/examples.md` and `packages/graph/examples.md` hold each package's examples. The reference generator (`apps/docs/scripts/reference/examples.ts`) turns each one into Examples pages under `/reference/<package>/examples`: an index, and a page for each `##` section, named after it. Agents write and maintain them. They're read by newcomers, so write their prose as `reference-docs.md` describes. When you add an export, add or change behaviour, or change a struct, update the examples to match, in the same change.
 
 - It's Markdown: `##` for a section (a page of its own, linked from the index), `###` for an example (a card on that page), and prose. Write math as `$…$` or `$$…$$`.
 - Name the exports a section demonstrates in code in its intro (`` `solveSet` ``, or `` `constants.pi` `` for `constants`). Each one its examples also use gets a link to the section from its reference page, and a name the intro mentions only in passing, that no example uses, doesn't. Each package's reference page shows the sections as cards, under Examples.

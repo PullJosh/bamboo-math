@@ -184,10 +184,20 @@ function written(value: string): NemethText {
 }
 
 /**
- * Char beads: letters, numerals, and signs. The numeric indicator, the spaces
- * around signs of comparison, and the baseline indicator are added where
- * Nemeth has them, and aren't needed to read them. A character Nemeth has no
- * cells for is written as itself.
+ * Converts single characters to and from Nemeth braille. Those are letters,
+ * digits, and signs such as + and =. It also lets characters be written one
+ * after another, so nothing can be read without it. It's part of
+ * {@link defaultNemeth}, which {@link nemeth} uses by default. If you choose
+ * the pieces yourself, always include this one, and list it first so that the
+ * others can handle their own notation.
+ *
+ * When writing, it adds the cells and spaces Nemeth needs around a character:
+ * the sign that starts a number, the spaces around a sign such as =, and the
+ * cell that returns to the main line after a superscript. When reading, the
+ * sign that starts a number can be missing, and so can those spaces, unless the
+ * cells would then mean something else.
+ *
+ * A character that Nemeth has no cells for stays as it is.
  */
 export const symbolsNemeth = defineNemethPiece("symbols", () => ({
   parselets: [

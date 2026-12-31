@@ -22,7 +22,16 @@ const matrixParselet: PlainTextParselet = defineLeafParselet({
   },
 });
 
-/** Matrix beads, written `[[a,b],[c,d]]`. */
+/**
+ * Converts matrices to and from plain text, written as rows of brackets.
+ * `[[a,b],[c,d]]` is a matrix with the rows a b and c d. It's one of the pieces
+ * that make up {@link defaultPlainText}, which {@link plainText} uses by
+ * default, so you only need it if you're choosing the pieces yourself, as in
+ * `plainText([symbolsPlainText(), groupsPlainText(), matricesPlainText()])`.
+ *
+ * Every row needs the same number of entries. If they differ, the text is read
+ * as ordinary brackets and commas.
+ */
 export const matricesPlainText = definePlainTextPiece("matrices", () => ({
   parselets: [matrixParselet],
   writers: {

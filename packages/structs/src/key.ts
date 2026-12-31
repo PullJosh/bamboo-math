@@ -3,23 +3,46 @@ import type { Node, SymbolNode } from "./node.js";
 import { toDebugString } from "./print.js";
 
 /**
- * A string that two trees share exactly when they
- * are {@link equals}. Use it as a `Map` key to memoize or deduplicate trees.
- * Style is left out, and the order of an object's fields doesn't matter.
+ * Turns some math into a string that you can use as a key, for example in a
+ * `Map`. Two pieces of math get the same key exactly when {@link equals} says
+ * they're the same. How they were written doesn't matter, so ½ and 0.5 share a
+ * key.
  *
- * The string's format isn't part of the API; only compare keys with each
- * other.
+ * Use it to remove duplicates, or to remember results you've already worked
+ * out. The string isn't meant to be read or saved, since its format may change.
+ * To see what some math says, use {@link toDebugString}.
+ *
+ * @param node - The math to make a key for.
+ *
+ * @example
+ * ```ts
+ * import { decimal, fraction, keyOf, type Node } from "@bamboo-math/structs";
+ *
+ * const seen = new Map<string, Node>();
+ * for (const node of [decimal("0.5"), fraction(1, 2)]) {
+ *   seen.set(keyOf(node), node);
+ * }
+ * seen.size; // → 1
+ * ```
  */
 export function keyOf(node: Node): string {
   return canonical(node, true);
 }
 
 /**
- * A string that two contexts share exactly when
- * they say the same things, for memoizing work that depends on a
- * {@link Context}. Nodes in the context are keyed as {@link keyOf} keys them,
- * so their style is left out, and the order of fields doesn't matter. The
- * order of lists does.
+ * Turns a {@link Context} into a string that you can use as a key. A context
+ * says what the names in some math stand for, so a result that depends on one
+ * has to be cached under both. Use this for the context and {@link keyOf} for
+ * the math.
+ *
+ * Two contexts get the same key when they say the same things. The order of
+ * fields doesn't matter, but the order of lists does: declaring `f` then `g`
+ * gives a different key from `g` then `f`. How any math in the context was
+ * written is ignored.
+ *
+ * The string isn't meant to be read or saved, since its format may change.
+ *
+ * @param context - The context to make a key for.
  */
 export function contextKey(context: Context): string {
   const variables = context.variables?.map(({ symbol, domain }) => ({
@@ -66,9 +89,13 @@ function canonicalAnew(value: object, dropStyle: boolean): string {
 }
 
 /**
- * A string naming `symbol`, for looking it up in a
- * table such as a parser's scope: its name, followed by an underscore and
- * its subscript if it has one. `x₁` is `"x_1"`.
+ * Turns a symbol into a plain string, for looking it up in an object or a
+ * `Map`. The symbol `x` is `"x"`, and `x₁` is `"x_1"`.
+ *
+ * This is how variables are named when you give them values in
+ * `@bamboo-math/compute`: the value of `x₁` goes under `"x_1"`.
+ *
+ * @param symbol - The symbol, which is a letter or name such as `x`.
  */
 export function symbolKey(symbol: SymbolNode): string {
   return symbol.subscript

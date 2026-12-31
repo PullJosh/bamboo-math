@@ -12,8 +12,10 @@ import type { Strand } from "@bamboo-math/strands";
 import { rowContext } from "./rows.js";
 
 /**
- * A number, or one written in plain text, such as
- * `"3/4"` or `"-2pi"`.
+ * A number for an axis of a graph, given as an ordinary number or as math in a
+ * string. Use a string for numbers that code can't write exactly, such as
+ * `"3/4"` or `"-2pi"`. {@link graphImage} takes these for the ends of an axis
+ * and the space between its grid lines.
  */
 export type GraphNumber = number | string;
 

@@ -17,8 +17,13 @@ const systemParselet: LatexParselet = defineLeafParselet({
 });
 
 /**
- * System beads, written `\begin{cases}x+y=2\\x-y=0\end{cases}`: a `cases`
- * environment with one column.
+ * Lets {@link latex} convert systems of equations, which are several equations
+ * that are all true at once. In LaTeX, they're a `cases` environment with one
+ * column, such as `\begin{cases}x+y=2\\x-y=0\end{cases}`.
+ *
+ * It's part of {@link defaultLatex}, so you need it only when you're choosing
+ * pieces yourself. A `cases` environment with two columns is a piecewise
+ * function, which {@link piecewiseLatex} handles.
  */
 export const systemsLatex = defineLatexPiece("systems", () => ({
   parselets: [systemParselet],

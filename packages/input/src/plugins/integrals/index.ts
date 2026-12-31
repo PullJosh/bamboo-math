@@ -131,15 +131,21 @@ export const integralLimitKeyHandlers = [
 ];
 
 /**
- * The plugin that brings the integral bead type,
- * the `int` shorthand that makes one, and the `_` and `^` keys that give it
- * limits.
+ * Lets people type integrals. Typing `int` makes an integral sign with no
+ * limits. Pressing `_` right after the sign adds a lower limit, and `^` adds an
+ * upper one, so `int_0` starts an integral from 0.
  *
- * An integral is drawn with its limits beside the sign, and read with them as
- * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default
- * grammar's `integralsGrammar` reads it, with the integrand and `dx` after
- * it, as an integral. Its styles are in
- * `@bamboo-math/input/dom/integrals.css`.
+ * Backspace or Delete in an empty limit removes just that limit. Anywhere else,
+ * `_` and `^` make subscripts and superscripts as usual.
+ *
+ * This plugin is included in `defaults()`. If you're building your own list of
+ * plugins, also import its stylesheet, `@bamboo-math/input/dom/integrals.css`.
+ *
+ * With the default grammar, which includes `integralsGrammar`, the sign and
+ * everything up to `dx` are understood as an integral.
+ *
+ * Screen readers hear the limits as a subscript and a superscript, lower limit
+ * first: "integral Subscript 0 Superscript 1 Baseline x".
  */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],

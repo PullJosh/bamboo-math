@@ -31,85 +31,89 @@ import type { PluginView, RangeAnchor } from "./view.js";
 // JavaScript on the page.
 
 /**
- * The options {@link renderStatic} takes, all of
- * them optional. `plugins`, `grammar`, `overrides`, `structsContext` and
- * `font` are the options of the same names an input takes, with the same
- * defaults, so the math is drawn and read as an input made with them would
- * draw and read it.
+ * Changes how {@link renderStatic} draws math and what screen readers say for
+ * it. Every option can be left out. You only need them when the math uses
+ * features that aren't in the defaults, or when it should match an input that
+ * you've customized: give both the same `plugins`, `grammar`, `overrides`,
+ * `structsContext` and `font`.
  */
 export interface RenderStaticOptions<
   Plugins extends PluginList = readonly MathPlugin[],
 > {
   /**
-   * The plugins whose bead types draw the strand,
-   * and whose semantic styles are set on it. Defaults to `[defaults()]`.
-   * Load the same plugins' stylesheets on the page.
+   * The features needed to draw the math, such as fractions. Each is a plugin.
+   * Defaults to `[defaults()]`, which draws everything that can be typed in a
+   * standard input. If you change this, load the same plugins' stylesheets on
+   * the page.
    */
   plugins?: Plugins;
   /**
-   * The grammar pieces the strand is parsed with,
-   * for the semantic styles and the label. Defaults to
-   * `[defaultGrammar()]`. With `null`, the strand isn't parsed.
+   * The rules for working out what the math means, as for {@link createInput}.
+   * The meaning affects how some of it looks and is spoken, such as drawing the
+   * name `sin` upright. Defaults to `[defaultGrammar()]`. With `null`, the
+   * meaning isn't used.
    */
   grammar?: readonly GrammarPiece[] | null;
   /**
-   * Replacements for how bead types are drawn and
-   * read, keyed by bead type name, as an input's `overrides` are.
+   * Changes how a structure is drawn or spoken, by bead type (the name of its
+   * kind, such as `fraction`), as for {@link createInput}.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * What symbols mean when the strand is parsed,
-   * such as which names are functions. Defaults to an empty context.
+   * What the names in the math stand for, such as whether `f` is a function.
+   * Defaults to an empty context, in which only well-known functions such as
+   * `sin` are.
    */
   structsContext?: Context;
   /**
-   * The math font to draw with, as an input's
-   * `font` option: the name of a math font stylesheet loaded on the page,
-   * such as `"stix-two"`. Defaults to the built-in drawing.
+   * The math font to draw with, such as `"stix-two"`. Load the font's
+   * stylesheet on the page too, such as
+   * `@bamboo-math/input/fonts/stix-two.css`. Defaults to the built-in drawing.
    */
   font?: string;
   /**
-   * What screen readers say for the math. Defaults
-   * to the strand read aloud as an input reads it, by
-   * {@link readStrand}.
+   * What screen readers say for the math. Defaults to the math read aloud the
+   * way an input reads it, as {@link readStrand} gives it.
    */
   label?: string;
 }
 
 /**
- * Draws a strand as static math: as an input draws
- * it, but not editable, focusable or selectable bead by bead, written as an
- * HTML string. It needs no DOM, so it runs on a server too, and the page
- * that shows it needs no JavaScript. Use it for math that's only shown,
- * such as a worked example, an answer or a question's prompt.
+ * Turns math into HTML that you can show on a page, for math that's only read
+ * and never edited, such as a question, a worked example or an answer. It looks
+ * just like math in an input, without the box around it.
  *
- * The page loads the same stylesheets an input with the same plugins
- * needs, `@bamboo-math/input/dom/base.css` and each plugin's, so the math
- * looks the same as in an input. It takes its size and color from the text
- * around it, as the input's contents do, without an input's border or
- * padding.
+ * It works on a server as well as in a browser, and the page needs no
+ * JavaScript to show the result. It does need the stylesheet,
+ * `@bamboo-math/input/dom/defaults.css`. If you use your own list of plugins,
+ * load `@bamboo-math/input/dom/base.css` and each plugin's stylesheet.
  *
- * Screen readers hear one label, the strand read aloud, and the drawing is
- * hidden from them. Copying it with the text around it copies the strand's
- * plain-text form, such as `(x+1)/2`.
+ * The math takes its size and color from the text around it. Screen readers
+ * read it aloud as words. When someone selects it along with the text around it
+ * and copies, they get plain text such as `(x+1)/2`.
  *
- * The HTML is only what the bead renderers draw, with what the beads hold
- * escaped, so it's safe to put in a page whatever the strand holds.
+ * Text in the math is escaped, so the HTML is safe to put on a page even if the
+ * math came from a user. In React or Svelte, use the `MathStatic` component
+ * from `@bamboo-math/input-react` or `@bamboo-math/input-svelte` instead.
  *
- * @throws If a bead in the strand has a bead type none of the plugins
- * defines, or one whose renderer doesn't draw one element placing each of
- * its slots once, or gives a tag or attribute name HTML can't write.
+ * @param strand - The math to show, as a strand: Bamboo's list of typed
+ *   characters and structures. It can come from an input's `value`, or from
+ *   LaTeX as in the example.
+ * @param options - Changes to how the math is drawn and spoken. The defaults
+ *   match a standard input.
+ * @returns The HTML, as a string: one `<span>` with the math inside.
+ * @throws If the math uses a bead type (a kind of structure) that none of the
+ *   plugins has. Also if a plugin draws one incorrectly, by leaving out one of
+ *   its slots or using a tag or attribute name that HTML doesn't allow.
  *
  * @example
  * ```ts
  * import { renderStatic } from "@bamboo-math/input";
- * import { bead, char, fraction } from "@bamboo-math/strands";
+ * import { latex } from "@bamboo-math/latex";
  *
- * const chars = (text: string) =>
- *   [...text].map((value) => bead(char, { value }));
- * const html = renderStatic([
- *   bead(fraction, {}, { numerator: chars("1"), denominator: chars("x") }),
- * ]);
+ * // `result` is undefined if the LaTeX has a mistake in it.
+ * const math = latex().read("\\frac{1}{x}").result ?? [];
+ * const html = renderStatic(math);
  * // → '<span data-bamboo="static" role="math" aria-label="StartFraction 1
  * //    Over x EndFraction">…</span>'
  * ```

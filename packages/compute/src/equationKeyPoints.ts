@@ -18,25 +18,33 @@ import { traceZeros } from "./trace.js";
 type Place = readonly [number, number];
 
 /**
- * A point that a graph marks on an equation's curve, from
- * {@link compileEquationKeyPoints}.
+ * An `EquationKeyPoint` is a point worth marking on the curve of an equation such
+ * as `x³ + y³ = 3xy`. You get them from {@link compileEquationKeyPoints}.
+ *
+ * Its `zeros` and `turns` say why it's marked: it's on an axis, or the curve
+ * turns there, or both.
  */
 export interface EquationKeyPoint {
-  /** The values of the two variables, in order. */
+  /**
+   * Where the point is: the values of the two variables, in the order you gave
+   * their names.
+   */
   readonly at: Place;
   /**
-   * The exact value of each variable, in the same order, where it has one
-   * that's known. A crossing's are known if it can be solved for.
+   * The same two values as exact math, such as `√2`, to show to a reader. Either is
+   * `undefined` when it isn't known. Only points on an axis can have both.
    */
   readonly exact: readonly [Node | undefined, Node | undefined];
   /**
-   * The variables that are 0 here. For `x` and `y`, a point where `y` is
-   * 0 is on the x-axis.
+   * The variables that are `0` here, which say which axis the point is on. For `x`
+   * and `y`, `["y"]` means it's on the x-axis, and `["x", "y"]` means it's the
+   * origin. It's empty for a point on neither axis.
    */
   readonly zeros: readonly string[];
   /**
-   * The variables the curve reaches a local maximum or minimum of here. A
-   * highest point is a `max` of `y`, and a leftmost one a `min` of `x`.
+   * The ways the curve turns here. Each has a `variable` and whether it reaches a
+   * local `"max"` or `"min"`. For `x` and `y`, a highest point is a `max` of `y`,
+   * and a leftmost one is a `min` of `x`. It's empty where the curve doesn't turn.
    */
   readonly turns: readonly {
     readonly variable: string;
@@ -172,37 +180,55 @@ function refined(
 }
 
 /**
- * Prepares the key points of an equation's curve in two
- * `variables`, and returns a function that lists them in a rectangle. Calling
- * that function with `(ranges, step)`, as in
- * `({ x: [-5, 5], y: [-5, 5] }, 0.1)`, gives the points in the variables'
- * ranges, for a curve sampled every `step`.
+ * Finds the points worth marking on the curve of an equation such as
+ * `x³ + y³ = 3xy`: where it crosses the axes, and its highest, lowest, leftmost
+ * and rightmost points. Use it to put dots on a graph that people can hover or
+ * click for coordinates.
  *
- * The key points are where the curve meets an axis, and where it turns: its
- * highest, lowest, leftmost and rightmost points nearby. This is for an
- * equation that can't be solved for either variable, such as
- * `x³ + y³ = 3xy`, whose curve {@link compileRegion} gives. For one that can,
- * {@link compileKeyPoints} is faster, and finds turning points exactly.
+ * It's for equations that you can't write as `y = …` or `x = …`, whose curves
+ * {@link compileRegion} draws. For one that you can, use
+ * {@link compileKeyPoints}, which is faster and finds turning points exactly.
  *
- * Where the curve meets an axis is solved for exactly when it can be, since
- * only one variable is left there. Turning points are found from the samples
- * and then narrowed in on, so they're only floats. One smaller than a step can
- * be missed. A turning point where the curve also crosses itself is left out,
- * and so are those of a curve that the two sides only touch on, as
- * `sin(xy) = 1` does.
+ * Call `compileEquationKeyPoints` once per equation. It returns a function that
+ * you call with the ranges that are in view and the distance between samples, as
+ * in `keyPoints({ x: [-5, 5], y: [-5, 5] }, 0.1)`. You get back a list of
+ * {@link EquationKeyPoint}s.
  *
- * `step` can also list the places to sample at along each variable, as
- * `{ x: […], y: […] }`.
+ * Where the curve crosses an axis is solved for exactly when it can be. Turning
+ * points are always found by sampling and then narrowing in, so they're very
+ * close but never exact. It leaves out:
+ *
+ * - a turn smaller than `step`, which sampling can miss,
+ * - a turn at a point where the curve also crosses itself,
+ * - the turns of a curve where the equation's two sides touch without crossing,
+ *   as in `sin(xy) = 1`.
+ *
+ * @param equation - The equation, such as `x³ + y³ = 3xy`.
+ * @param scope - The values of any other symbols and functions in it, such as
+ *   `{ a: 3 }` for `x³ + y³ = axy`. Pass `{}` if there are none.
+ * @param variables - The names of the two variables, such as `["x", "y"]`. Their
+ *   order is the order of the coordinates you get back.
+ *
+ * @returns A function that takes two arguments:
+ *
+ * - `ranges`: the lowest and highest value of each variable, as in
+ *   `{ x: [-5, 5], y: [-5, 5] }`. It throws a `TypeError` if one is missing.
+ * - `step`: the distance between samples. Use the same one that you draw the
+ *   curve with. It can also list the places to sample at for each variable, as in
+ *   `{ x: [0, 1, 4], y: [0, 2, 4] }`.
  *
  * @example
  * ```ts
  * import { compileEquationKeyPoints } from "@bamboo-math/compute";
  * import { add, eq, power } from "@bamboo-math/structs";
  *
+ * // A rounded square, x⁴ + y⁴ = 16
  * const equation = eq(add(power("x", 4), power("y", 4)), 16);
  * const keyPoints = compileEquationKeyPoints(equation, {}, ["x", "y"]);
- * keyPoints({ x: [-5, 5], y: [-5, 5] }, 0.1).map(({ at }) => at);
- * // → [[-2, 0], [0, -2], [0, 2], [2, 0]], within rounding
+ * const [leftmost] = keyPoints({ x: [-5, 5], y: [-5, 5] }, 0.1);
+ * leftmost?.at; // → [-2, 0]
+ * leftmost?.zeros; // → ["y"], so it's on the x-axis
+ * leftmost?.turns; // → [{ variable: "x", kind: "min" }]
  * ```
  */
 export function compileEquationKeyPoints(

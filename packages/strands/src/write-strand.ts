@@ -15,15 +15,17 @@ import type { Strand } from "./strand.js";
 // binds.
 
 /**
- * Writes one kind of struct as beads, the mirror
- * of a parselet: a grammar piece carries writers for the structs its
- * parselets read, and {@link writeStrand} runs them.
+ * Turns one kind of math back into what a person would type. It's the opposite
+ * of a parselet, which turns typed math into its meaning. You only need to
+ * write one when you've added your own operator or notation, and want
+ * {@link writeStrand} to be able to write it.
  *
- * `write` returns the beads for `node`, or `undefined` to decline a node it
- * doesn't write, so the next writer is tried. It writes each child with
- * `w.inline` or `w.slot` rather than by itself, so the core can bracket the
- * child and say where an unwritten part is. It never adds brackets of its
- * own around a child: the core adds them from binding powers.
+ * Put it in the `writers` of a grammar piece, next to the parselet for the same
+ * notation. See {@link defineGrammarPiece}.
+ *
+ * You don't add parentheses yourself. Your `write` function uses the helpers
+ * `w.inline` and `w.slot` for the parts inside the node, and they add
+ * parentheses where the order of operations needs them.
  *
  * @example
  * ```ts
@@ -33,7 +35,8 @@ import type { Strand } from "./strand.js";
  *   type StructsWriter,
  * } from "@bamboo-math/strands";
  *
- * // `%` as an operator between sums and products, as its parselet reads it.
+ * // Write the operator "mod" as `%`. In the order of operations, it goes
+ * // after products and before sums.
  * const modPower = (bindingPowers.sum + bindingPowers.product) / 2;
  * const modWriter: StructsWriter = {
  *   bindingPower: modPower,
@@ -42,7 +45,8 @@ import type { Strand } from "./strand.js";
  *       ? [
  *           ...w.inline(node.args[0]!, modPower),
  *           ...chars("%"),
- *           // Left-associative, so a mod on the right is bracketed.
+ *           // `a % b % c` means `(a % b) % c`, so another "mod" on the right
+ *           // needs parentheses. Asking for a higher number adds them.
  *           ...w.inline(node.args[1]!, modPower + 1),
  *         ]
  *       : undefined,
@@ -51,14 +55,25 @@ import type { Strand } from "./strand.js";
  */
 export interface StructsWriter {
   /**
-   * How tightly what the writer writes binds, on
-   * the scale of `bindingPowers`, or a function that works it out for the
-   * node written. A node is bracketed where it's placed inline at a higher
-   * minimum than this. Left out, the writer's result is an atom, which binds
-   * tightest and is never bracketed.
+   * How tightly the written math holds together, on the scale of
+   * {@link bindingPowers}. It's used to decide when your math needs parentheses
+   * inside something else, as a sum does inside a product. Use the same number
+   * as the operator's parselet, or a function if it depends on the node.
+   *
+   * Leave it out for something that never needs parentheses, such as a variable
+   * or a square root.
    */
   readonly bindingPower?:
     number | ((node: Node, w: StructsWriteHelpers) => number);
+  /**
+   * Writes a node as beads, or returns `undefined` if this writer isn't for
+   * that kind of node. The next writer is then tried.
+   *
+   * @param node The math to write.
+   * @param w Helpers for writing the parts inside the node. Use them instead
+   *   of writing those parts yourself.
+   * @param context What names stand for, as given to {@link writeStrand}.
+   */
   write(
     node: Node,
     w: StructsWriteHelpers,
@@ -67,55 +82,73 @@ export interface StructsWriter {
 }
 
 /**
- * What a {@link StructsWriter} writes its node's
- * children with. Each child is written by whichever writer writes it, with
- * its `style.grouped` brackets as recorded.
+ * Writes the parts inside the node that a {@link StructsWriter} is writing,
+ * such as the two sides of an operator. You receive it as the second argument
+ * of `write`. It finds the right writer for each part, and adds parentheses
+ * where they're needed.
  */
 export interface StructsWriteHelpers {
   /**
-   * `child` written inline, in parentheses when it
-   * binds looser than `minimum` and no recorded bracket already holds it.
+   * Writes a part next to other math, as in the terms of a sum. It adds
+   * parentheses if the part doesn't hold together tightly enough. If the part
+   * already has brackets recorded from when it was typed, those are kept and no
+   * more are added.
+   *
+   * @param child The part to write, usually one of the node's own children.
+   * @param minimum How tightly the part must hold together to go without
+   *   parentheses, on the scale of {@link bindingPowers}. Usually it's your
+   *   operator's own number.
    */
   inline(child: Node, minimum: number): Strand;
   /**
-   * `child` written as the whole contents of a
-   * slot, such as a fraction's numerator, which never needs parentheses.
+   * Writes a part that fills a slot by itself, such as a fraction's numerator.
+   * It never needs added parentheses there.
+   *
+   * @param child The part to write, usually one of the node's own children.
    */
   slot(child: Node): Strand;
   /**
-   * How tightly `child` binds as it's written:
-   * `Infinity` for an atom, or for a child in recorded brackets.
+   * Tells you how tightly a part holds together once it's written, on the scale
+   * of {@link bindingPowers}. It's `Infinity` for something that never needs
+   * parentheses, such as a variable, or that already has brackets.
+   *
+   * @param child The part to check.
    */
   bindingPowerOf(child: Node): number;
 }
 
 /**
- * A part of a struct that no writer writes,
- * from {@link writeStrand}.
+ * Reports a part of the math that {@link writeStrand} couldn't write, because
+ * the grammar has no writer for it. With the default grammar, that only happens
+ * with operators you've added yourself. To fix it, give the operator a
+ * {@link StructsWriter}.
  */
 export interface StrandWriteIssue {
+  /** Always `"unwritable"`. */
   readonly kind: "unwritable";
   /**
-   * Where the part is in the struct written, as
-   * `nodeAt` from `@bamboo-math/structs` reads a path. A part a writer
-   * made for itself, rather than one of its node's children, has the path
-   * of the node it was made from.
+   * Where the part is in the struct you passed, such as `["args", 1]` for the
+   * second term of a sum. You can look it up with `nodeAt` from
+   * `@bamboo-math/structs`. If a writer created the part itself, this is the
+   * path of the node that writer was given.
    */
   readonly path: readonly PathStep[];
+  /** The part that couldn't be written. */
   readonly node: Node;
 }
 
-/** What {@link writeStrand} returns. */
+/**
+ * Holds what {@link writeStrand} wrote, and a list of anything it couldn't
+ * write. Check that `issues` is empty before you rely on `result`.
+ */
 export interface StrandWriteResult {
   /**
-   * The beads for the struct, with each part no
-   * writer writes left out.
+   * The math as a strand, ready to put in a math input. Anything that couldn't
+   * be written is missing from it, so `x + 1 mod 2` with no writer for "mod"
+   * becomes just `x+`.
    */
   readonly result: Strand;
-  /**
-   * The parts no writer writes. Empty when the
-   * whole struct was written.
-   */
+  /** The parts that couldn't be written. Empty when everything was. */
   readonly issues: readonly StrandWriteIssue[];
 }
 
@@ -142,30 +175,30 @@ interface Written {
 }
 
 /**
- * Writes `root` as the beads someone would type
- * for it, so an input can show a struct, the mirror of `parseStructs`. Each
- * node is written by the first of `writers` that writes it, as
- * `resolveGrammar` puts them in order: pass `grammar.writers`. Parsing the
- * result with the same grammar's parselets gives back an equal struct in
- * the ordinary cases.
+ * Turns a struct (an object describing what math means) into a strand (math as
+ * a person would type it). Use it to show a computed answer in a math input.
+ * It's the opposite of {@link parseStructs}.
  *
- * Each node is written as its style records where that reads back, and the
- * default way where it records nothing. Its `style.grouped` brackets are
- * written as recorded, curly ones as parentheses, since braces read back as
- * a set. Parentheses are added only where a node binds looser than where
- * it's placed.
+ * Parentheses are added where the order of operations needs them, so `2` times
+ * `x+1` becomes `2(x+1)`. Details that the struct remembers about how it was
+ * written, such as `0.5` instead of ½, are kept where possible.
  *
- * A part no writer writes is left out, and `issues` says where it was.
+ * It doesn't throw when it can't write something. It leaves that part out and
+ * lists it in `issues`. With the default grammar, every kind of struct and
+ * every built-in operator can be written, so this only happens with operators
+ * you've added yourself.
  *
- * With the default grammar, it writes numbers, approximate numbers,
- * symbols, `π`, `e`, `i`, `∞` and the number sets, sums and differences,
- * negatives, `±`, products, quotients, powers, roots, absolute values,
- * the sign function, factorials, function calls, tuples, relations, `and`,
- * `or` and `not`, systems, intervals, finite sets, set-builders, unions,
- * intersections and differences of sets, matrices, vectors, lambdas,
- * integrals, limits and derivatives: every kind of node, and every built-in
- * operator. An operator that a context adds needs a writer of its own. Not
- * all of these read back: a piece's doc says which it doesn't parse.
+ * Parsing the result with the same grammar usually gives back an equal struct,
+ * but not always. Some math can be written and not parsed yet, such as limits,
+ * derivatives, and unions of sets. Curly brackets used only for grouping become
+ * parentheses, because typed braces mean a set.
+ *
+ * @param root The math to write.
+ * @param writers The rules for writing each kind of math. For Bamboo's
+ *   standard rules, use `resolveGrammar([defaultGrammar()]).writers`. The first
+ *   one that can write a node is used.
+ * @param context What the names in the math stand for. Pass the same one you
+ *   use with {@link parseStructs}, or `{}` if you have nothing to declare.
  *
  * @example
  * ```ts
@@ -182,7 +215,7 @@ interface Written {
  *   grammar.writers,
  *   {},
  * );
- * // result → the chars of 2(x+1)
+ * // result → the same strand as chars("2(x+1)")
  * ```
  */
 export function writeStrand(

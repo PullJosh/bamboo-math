@@ -7,79 +7,120 @@ import {
 } from "./operators.js";
 
 /**
- * What the symbols in a tree mean: which are
- * variables, which names are functions, which letters are constants, and
- * which operators exist beyond the built-ins. A context is passed alongside
- * nodes and never stored in them. Every field is optional, and `{}` is the
- * default context.
+ * A `Context` says what the names in some math stand for. For example, `f(x)`
+ * could be the function `f` used on `x`, or `f` times `x`, and a context
+ * settles which. You need one if people should be able to type functions of
+ * your own.
  *
- * Compare or memoize contexts with {@link contextKey}.
+ * Every field is optional, and `{}` gives you the usual meanings: `sin`, `ln`
+ * and the like are functions, and `e` and `i` are constants. Without anything
+ * else declared, every other name is a plain variable.
+ *
+ * A context isn't stored in the math. You pass it separately, as a math input's
+ * `structsContext` option and to a few functions here, such as
+ * {@link validate}. To cache something that depends on a context, use
+ * {@link contextKey}.
+ *
+ * @example
+ * ```ts
+ * import { defaultFunctions, type Context } from "@bamboo-math/structs";
+ *
+ * // f(x) is a function call, and sin, ln and the rest still work.
+ * const context: Context = {
+ *   functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+ * };
+ * ```
  */
 export interface Context {
   /**
-   * The variables, each with the set it ranges
-   * over if known.
+   * The names that are variables. Each is an object with the `symbol`, such as
+   * `symbol("x")`, and optionally its `domain`, the set its values come from,
+   * such as `constants.reals`. You don't have to declare variables. Doing so
+   * matters for `e` and `i`, which are constants otherwise.
    */
   readonly variables?: readonly VariableDeclaration[];
   /**
-   * The names whose subscripts are indices, so
-   * `x₁` is the first entry of `x`. For any other name, a subscript is part
-   * of the name and `x₁` is a variable of its own.
+   * The names whose subscripts pick out an entry. With `["x"]` here, `x₁` is
+   * the first entry of `x`. For any other name, the subscript is part of the
+   * name, so `x₁` and `x₂` are two unrelated variables.
    */
   readonly indexed?: readonly string[];
   // Every function name is declared here and nowhere else (root ADR 0002).
   /**
-   * The names that are functions, so that `f(x)` is
-   * read as a call rather than `f · x`. Left out, the functions are
-   * {@link defaultFunctions}. Giving a list replaces the defaults, so spread
-   * them in to add one:
+   * The names that are functions, so that `f(x)` is a function call rather than
+   * `f` times `x`. Left out, they're the {@link defaultFunctions}, such as
+   * `sin` and `ln`. A list here replaces those, so include them to add one of
+   * your own:
    * `[...defaultFunctions, { name: "f", parenthesesRequired: true }]`.
    */
   readonly functions?: readonly FunctionDeclaration[];
   /**
-   * Which of the letters `e` and `i` stand for the
-   * constants (Euler's number and the imaginary unit) rather than symbols.
-   * Left out, both do. A letter declared in `variables` or `functions` is
-   * never a constant, whatever this says. See {@link isLetterConstant}.
+   * Which of the letters `e` and `i` are constants (Euler's number and the
+   * imaginary unit) rather than ordinary variables. Left out, both are. Pass
+   * `[]` for neither. A letter that's listed in `variables` or `functions` is
+   * never a constant, whatever this says.
    */
   readonly constants?: readonly LetterConstant[];
   /**
-   * Operators beyond the built-in ones, by id. One
-   * with the same id as a built-in replaces it.
+   * Operations that you've defined yourself, such as `mod`, by name. Each one's
+   * definition has its name again as `id`, how many arguments it takes, and
+   * whether their order and grouping matter. See {@link OperatorRegistry} for
+   * an example. One with the name of a built-in operation replaces it.
    */
   readonly operators?: OperatorRegistry;
 }
 
 /**
- * A name that's a function in a {@link Context},
- * and whether it needs parentheses around its argument.
+ * A `FunctionDeclaration` says that a name is a function, so that `f(x)` means
+ * "f of x" rather than f times x. You list these in the `functions` of a
+ * {@link Context}, which says what the names in some math stand for.
  */
 export interface FunctionDeclaration {
   /**
-   * The function's name, such as `"f"` or
-   * `"sin"`. The name of a known function, such as `sin`, stands for that
-   * known constant. Any other name stands for the symbol with that name.
+   * The function's name, such as `"f"` or `"sin"`. A built-in name such as
+   * `"sin"` stands for the function everyone knows, and any other name is a
+   * function of your own.
    */
   readonly name: string;
   /**
-   * `true` if the function is only called with
-   * parentheses, so `f x` is a product. `false` if it can also be called
-   * without them, as in `sin x`.
+   * Whether the function has to be written with parentheses. For `f` this is
+   * usually `true`, so `f x` is still f times x. It's `false` for functions
+   * such as `sin`, which people also write as `sin x`.
    */
   readonly parenthesesRequired: boolean;
 }
 
 /**
- * The functions of a context that doesn't list
- * any: every one of the {@link knownFunctions}, none of which require
- * parentheses.
+ * Lists the functions that work when you haven't chosen any yourself, such as
+ * `sin`, `ln` and `log`. They're all of the {@link knownFunctions}, and none of
+ * them needs parentheses, so `sin x` works as well as `sin(x)`.
+ *
+ * You need this when you add a function of your own. The `functions` in a
+ * {@link Context} (which says what names stand for) replace the defaults, so
+ * include these to keep them.
+ *
+ * @example
+ * ```ts
+ * import { defaultFunctions, type Context } from "@bamboo-math/structs";
+ *
+ * const context: Context = {
+ *   functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+ * };
+ * ```
  */
 export const defaultFunctions: readonly FunctionDeclaration[] =
   knownFunctions.map((name) => ({ name, parenthesesRequired: false }));
 
 /**
- * The functions declared in `context`: its
- * `functions`, or {@link defaultFunctions} if it doesn't list any.
+ * Lists the names that count as functions, such as `sin` or `f`, for a given
+ * {@link Context}. It returns the context's own `functions` if it has any
+ * listed, and the {@link defaultFunctions} if it doesn't.
+ *
+ * It's useful if you write your own code to turn text into math, or to display
+ * it. Most apps don't need it.
+ *
+ * @param context - The context, which says what the names in some math stand
+ * for.
  */
 export function functionsOf(
   context: Context = {},
@@ -88,9 +129,9 @@ export function functionsOf(
 }
 
 /**
- * A constant written as a single letter that
- * could also be a symbol: `"e"` for Euler's number or `"i"` for the
- * imaginary unit. A {@link Context} says which of them are constants.
+ * Names a letter that's usually a constant but could also be a variable: `"e"`
+ * for Euler's number, about 2.718, or `"i"` for the imaginary unit, √−1. You
+ * choose which of them are constants with the `constants` of a {@link Context}.
  */
 export type LetterConstant = "e" | "i";
 
@@ -98,10 +139,19 @@ export type LetterConstant = "e" | "i";
 const defaultLetterConstants: readonly LetterConstant[] = ["e", "i"];
 
 /**
- * Whether `letter`, written on its own, stands for
- * a constant in `context` rather than a symbol. It does when it's one of the
- * context's `constants` (by default `e` and `i`) and no variable or function
- * in the context has that name.
+ * Checks whether a letter means a constant rather than an ordinary variable.
+ * Only `e` (Euler's number) and `i` (the imaginary unit) can, and by default
+ * both do.
+ *
+ * A {@link Context} can change that. A letter isn't a constant if the context
+ * leaves it out of its `constants`, or lists it as a variable or a function.
+ *
+ * You'd use this when writing your own code to turn text into math. Bamboo's
+ * own parser already does.
+ *
+ * @param letter - The letter to check, such as `"e"`.
+ * @param context - What the names in the math stand for. Leave it out for the
+ * usual meanings.
  *
  * @example
  * ```ts
@@ -126,23 +176,43 @@ export function isLetterConstant(
 }
 
 /**
- * A variable in a {@link Context}, and the set it
- * ranges over if known.
+ * Declares a variable in a {@link Context}, with the set its values come from
+ * if that's known.
  */
 export interface VariableDeclaration {
-  /** The variable, with its subscript if any. */
+  /** The variable, with its subscript if it has one. */
   readonly symbol: SymbolNode;
-  /**
-   * The set it ranges over, such as
-   * `constants.reals` or an interval.
-   */
+  /** The set its values come from, such as `constants.reals` or an interval. */
   readonly domain?: Node;
 }
 
 /**
- * The definition of the operator `id`: the
- * context's own if it has one, otherwise the built-in. Returns `undefined`
- * for an id neither defines.
+ * Looks up the facts about an operation, such as how many arguments it takes
+ * and whether their order matters. For `"add"`, it says that a sum takes two or
+ * more arguments and can be reordered.
+ *
+ * It's for code that handles any operation, including ones you've defined
+ * yourself.
+ *
+ * @param id - The operation's name, as in the `operator` field of an
+ * {@link Apply} (an operation on other math), such as `"add"`.
+ * @param context - Where to find operations you've defined. Leave it out for
+ * only the ones that come with Bamboo. If both define the same name, the
+ * context's wins.
+ *
+ * @returns The definition, or `undefined` if there's no such operation. Its
+ * `arity` holds the fewest arguments (`min`) and the most (`max`, missing if
+ * there's no limit). `commutative` says whether they can be reordered, and
+ * `associative` whether they can be regrouped, as `(a + b) + c` can. Fields
+ * starting with `debug` only affect {@link toDebugString}.
+ *
+ * @example
+ * ```ts
+ * import { operatorDefinition } from "@bamboo-math/structs";
+ *
+ * operatorDefinition("add")?.commutative; // → true
+ * operatorDefinition("divide")?.arity; // → { min: 2, max: 2 }
+ * ```
  */
 export function operatorDefinition(
   id: string,

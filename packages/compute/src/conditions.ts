@@ -27,38 +27,45 @@ import { monomial, polynomialOf, type Monomial } from "./polynomial.js";
 // sit beside the node, not in it, since structs record what was written.
 
 /**
- * The result of an operation that can widen the
- * domain, such as {@link cancelWhere}, together with the conditions it would
- * otherwise lose. For example cancelling `x²/x` gives `x` where `x ≠ 0`.
+ * A `Conditional` holds a simplified expression, along with the conditions
+ * under which it's equal to the original. You get one from {@link cancelWhere}.
+ * For example, `x²/x` simplifies to `x`, but only where `x ≠ 0`.
  */
 export interface Conditional {
-  /** What the operation gave. */
+  /** The simplified expression. */
   readonly node: Node;
   /**
-   * The conditions under which `node` equals the
-   * input, wherever the input has a value. Every condition must hold. A
-   * condition linear in one symbol is solved for it, as in `x ≠ −1`.
+   * The conditions, such as `x ≠ 0`. When all of them are true, `node` equals
+   * the original expression, as long as the original has a value. Simple
+   * conditions are solved for their variable, so you get `x ≠ −1` instead of
+   * `x + 1 ≠ 0`.
    *
-   * Empty when `node` equals the input wherever the input has a value.
+   * The list is empty when nothing needs to be ruled out.
    */
   readonly where: readonly Condition[];
 }
 
 /**
- * Writes a {@link Conditional} as one condition,
- * `variable = node` joined with `and` to each of its conditions. For example
- * the result of `cancelWhere(x²/x)` with `y` gives `y = x ∧ x ≠ 0`, and a
- * result with no conditions gives just the equation.
+ * Joins a simplified expression and its conditions into a single statement,
+ * such as `y = x and x ≠ 0`.
  *
- * @param variable - The left side of the equation, as a symbol or its name.
+ * It's for the result of {@link cancelWhere}, which gives you the expression
+ * and the conditions separately. Joining them is useful when you want to show
+ * or graph both at once. With no conditions, you get just the equation,
+ * `y = x`.
+ *
+ * @param variable - What the expression is equal to: the left side of the
+ *   equation. Usually a name, such as `"y"`.
+ * @param result - The value `cancelWhere` returned.
  *
  * @example
  * ```ts
  * import { cancelWhere, conditionOf } from "@bamboo-math/compute";
  * import { divide, power } from "@bamboo-math/structs";
  *
+ * // x²/x
  * conditionOf("y", cancelWhere(divide(power("x", 2), "x")));
- * // → y = x ∧ x ≠ 0
+ * // → y = x ∧ x ≠ 0 (∧ means "and")
  * ```
  */
 export function conditionOf(

@@ -41,22 +41,22 @@ import { rewriteBottomUp } from "./walk.js";
 /** Options for {@link differentiate}. */
 export interface DifferentiateOptions {
   /**
-   * Definitions of symbols and functions, which
-   * are written into the expression before differentiating. With `f` defined
-   * as `t ↦ t²`, `f(3x)` has the derivative `18x`. A function without a
-   * definition that isn't a known function, such as `sin`, has its
-   * derivative written as `f′`, so `f(x)` gives `f′(x)`.
+   * Definitions of letters and functions the expression uses. If `f` is defined
+   * as `t ↦ t²`, then `f(3x)` has the derivative `18x`. Without a definition,
+   * the derivative of `f(x)` is written `f′(x)`. A letter you give a plain
+   * number stays a letter in the result.
    */
   readonly scope?: Scope;
   /**
-   * The names of symbols that depend on the
-   * variable, for implicit differentiation. Their derivatives are kept as
-   * written, as `dy/dx`. Every other symbol is treated as a constant.
+   * The names of letters that change as the variable does, such as `["y"]`.
+   * This is for implicit differentiation, where `y` depends on `x` but you
+   * don't have a formula for it. The derivative of `y` is then written `dy/dx`,
+   * and every other letter is treated as a constant.
    *
-   * Left out, an expression's other symbols are constants, and an equation's
-   * or inequality's all depend on the variable, so `y = x + 2` gives
-   * `dy/dx = 1`. Name them, as `["y"]`, to keep a parameter such as `a`
-   * constant.
+   * If you leave this out, it depends on what you're differentiating. In an
+   * expression, all other letters are constants. In an equation or inequality,
+   * they all depend on the variable, so `y = ax` gives `dy/dx = x · da/dx + a`.
+   * Pass `["y"]` to keep `a` constant and get `dy/dx = a`.
    */
   readonly dependent?: readonly string[];
 }
@@ -392,40 +392,52 @@ const sameOr = (before: Node, after: Node) =>
   identical(before, after) ? before : after;
 
 /**
- * Takes the derivative of an expression with
- * respect to `variable`, as in `sin(x²) → 2x cos(x²)`.
+ * Finds the derivative of an expression. For example, the derivative of `x³` is
+ * `3x²`, and the derivative of `sin(x²)` is `2x cos(x²)`.
  *
- * It uses the sum, product, quotient, power and chain rules and the
- * derivative of each known function. Every other symbol is a constant
- * unless the `dependent` option lists it. An equation is
- * differentiated on both sides, as implicit differentiation needs, and
- * without a `dependent` option every symbol in it but the variable depends
- * on the variable. A vector or tuple is differentiated entry by entry.
- * Derivatives already written in the expression are carried out first.
+ * Other letters are treated as constants, so `ax²` gives `2ax`. The result is
+ * tidied a little, but not factored, and fractions in it aren't reduced. Use
+ * {@link factor} or {@link cancel} on it for that.
  *
- * A sum over an index is differentiated term by term, so `∑_{n=0}^∞ xⁿ` gives `∑_{n=1}^∞ n xⁿ⁻¹`; one between whole
- * bounds with up to 100 terms is written out instead.
+ * You can also differentiate an equation, such as `x² + y² = 1`. This is
+ * implicit differentiation: both sides are differentiated, and `y` is assumed
+ * to depend on `x`, so `dy/dx` appears in the result. Every letter besides the
+ * variable is treated this way unless you list the ones you want in the
+ * `dependent` option.
  *
- * A piecewise function is differentiated case by case. Where its cases
- * change, it has a derivative only if the slopes on both sides agree, so the
- * derivative of `x` for `x ≥ 0` and `−x` for `x < 0` has no value at `0`.
- * Where that can't be checked, as at `a` in a condition `x < a`, the
- * derivative has no value either.
+ * Some kinds of math have rules of their own:
  *
- * The result has its arithmetic done, like terms combined and a quotient's
- * numerator multiplied out, but it isn't factored or cancelled. Use
- * {@link factor} and {@link cancel} for that.
+ * - **Vectors and tuples** are differentiated entry by entry.
+ * - **Sums over a range** are differentiated term by term, so `∑_{n=0}^∞ xⁿ`
+ *   gives `∑_{n=1}^∞ n xⁿ⁻¹`. A sum of up to 100 terms between whole numbers is
+ *   written out in full.
+ * - **Piecewise functions** are differentiated case by case. Where one case
+ *   meets the next, there's a derivative only if the slopes on both sides
+ *   agree, so the derivative of `x` for `x ≥ 0` and `−x` for `x < 0` has no
+ *   value at `0`. It also has none where that can't be checked, as at `a` in
+ *   the condition `x < a`.
+ * - **Derivatives already in the expression** are worked out first.
  *
- * @throws {TypeError} For something these rules can't differentiate, such
- *   as a factorial, a limit or a sum with the variable in its bounds, and for
- *   a definition in the scope that refers back to itself.
+ * @param node - The expression or equation, as a struct (an object that
+ *   describes what math means).
+ * @param variable - The variable to differentiate with respect to, usually as
+ *   its name, such as `"x"`.
+ * @param options - Definitions of functions, and which letters depend on the
+ *   variable. Often left out.
+ * @returns The derivative, as a new struct.
+ * @throws {TypeError} If it doesn't know how to differentiate something, such
+ *   as a factorial, a limit, or a sum with the variable in its bounds. Also if
+ *   a definition in the scope refers back to itself.
  *
  * @example
  * ```ts
  * import { differentiate } from "@bamboo-math/compute";
  * import { add, eq, power } from "@bamboo-math/structs";
  *
+ * // x³
  * differentiate(power("x", 3), "x"); // → 3x²
+ *
+ * // x² + y² = 1
  * differentiate(eq(add(power("x", 2), power("y", 2)), 1), "x");
  * // → 2x + 2y · dy/dx = 0
  * ```
@@ -436,14 +448,18 @@ export function differentiate(
   options?: DifferentiateOptions,
 ): Node;
 /**
- * Carries out the derivatives written in an
- * expression, replacing each with what it equals, so `d/dx x³` becomes
- * `3x²` and `f′(2)` becomes a number when `f` is defined in the scope. The
- * derivative of a lone symbol, `dy/dx`, names a quantity and is left as it's
- * written. An expression with no derivatives in it is returned as the same
- * node.
+ * Works out the derivatives that are written in an expression. If it contains
+ * `d/dx x³`, that part becomes `3x²`. If it contains `f′(2)` and `f` is defined
+ * in the scope, that part becomes a number. Use this when someone has typed the
+ * derivative notation themselves.
  *
- * @throws {TypeError} As for the other form.
+ * `dy/dx` on its own is left as it is, since there's nothing to work out.
+ *
+ * @param node - The expression with derivatives in it, as a struct.
+ * @param options - Usually just `scope`, with the definitions of any functions.
+ * @returns A new struct, or the same object you passed in if there were no
+ *   derivatives to work out.
+ * @throws {TypeError} For the same reasons as when you pass a variable.
  */
 export function differentiate(node: Node, options?: DifferentiateOptions): Node;
 export function differentiate(

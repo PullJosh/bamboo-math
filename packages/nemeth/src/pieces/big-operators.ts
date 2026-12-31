@@ -88,8 +88,18 @@ const modifiedWriter = (
   });
 
 /**
- * Sum beads, written `".,s%i .k #1<n]`, with the limits directly under and
- * over the sign. Limits beside it as scripts, as in `.,s;k^n`, read as them too.
+ * Converts sums to and from Nemeth braille, including the limits on the ∑. It's
+ * one of the pieces that make up {@link defaultNemeth}, which {@link nemeth}
+ * uses by default, so you only need it if you're choosing the pieces yourself,
+ * as in `nemeth([symbolsNemeth(), sumsNemeth()])`.
+ *
+ * A sum from i = 1 to n is `⠐⠨⠠⠎⠩⠊⠀⠨⠅⠀⠼⠂⠣⠝⠻`. In Braille ASCII, which spells
+ * each braille cell as a keyboard character, that's `".,s%i .k #1<n]`. The sign
+ * is `.,s`, what's under it comes after `%`, and what's over it comes after
+ * `<`. The `"` and `]` go around all of it.
+ *
+ * Limits written beside the sign, as a subscript and a superscript, are read as
+ * the same sum: `.,s;k^n`.
  */
 export const sumsNemeth = defineNemethPiece("sums", () => ({
   parselets: [parseletFor(".,s", sum)],
@@ -97,8 +107,18 @@ export const sumsNemeth = defineNemethPiece("sums", () => ({
 }));
 
 /**
- * Product beads, written `".,p%i .k #1<n]`. Limits beside the sign as scripts
- * read as them too.
+ * Converts products to and from Nemeth braille, including the limits on the ∏.
+ * It's one of the pieces that make up {@link defaultNemeth}, which
+ * {@link nemeth} uses by default, so you only need it if you're choosing the
+ * pieces yourself, as in `nemeth([symbolsNemeth(), productsNemeth()])`.
+ *
+ * A product from i = 1 to n is `⠐⠨⠠⠏⠩⠊⠀⠨⠅⠀⠼⠂⠣⠝⠻`. In Braille ASCII, which
+ * spells each braille cell as a keyboard character, that's `".,p%i .k #1<n]`.
+ * The sign is `.,p`, what's under it comes after `%`, and what's over it comes
+ * after `<`. The `"` and `]` go around all of it.
+ *
+ * Limits written beside the sign, as a subscript and a superscript, are read as
+ * the same product: `.,p;k^n`.
  */
 export const productsNemeth = defineNemethPiece("products", () => ({
   parselets: [parseletFor(".,p", product)],
@@ -106,8 +126,15 @@ export const productsNemeth = defineNemethPiece("products", () => ({
 }));
 
 /**
- * Limit beads, written `"lim%x $o #0]`, with a space after them, as after any
- * function's name.
+ * Converts limits, such as the limit as x approaches 0, to and from Nemeth
+ * braille. It's one of the pieces that make up {@link defaultNemeth}, which
+ * {@link nemeth} uses by default, so you only need it if you're choosing the
+ * pieces yourself, as in `nemeth([symbolsNemeth(), limitsNemeth()])`.
+ *
+ * That limit is `⠐⠇⠊⠍⠩⠭⠀⠫⠕⠀⠼⠴⠻`. In Braille ASCII, which spells each braille
+ * cell as a keyboard character, that's `"lim%x $o #0]`: the letters `lim`, with
+ * what's under them after `%`. If more math follows, there's a space first, as
+ * after the name of any function.
  */
 export const limitsNemeth = defineNemethPiece("limits", () => ({
   parselets: [parseletFor("lim", limit, { isName: true })],
@@ -115,8 +142,18 @@ export const limitsNemeth = defineNemethPiece("limits", () => ({
 }));
 
 /**
- * Integral beads, written `!;0^1"`, with the limits as scripts. Limits directly
- * under and over the sign, as in `"!%0<1]`, read as them too.
+ * Converts integrals to and from Nemeth braille, including the limits on the ∫.
+ * It's one of the pieces that make up {@link defaultNemeth}, which
+ * {@link nemeth} uses by default, so you only need it if you're choosing the
+ * pieces yourself, as in `nemeth([symbolsNemeth(), integralsNemeth()])`.
+ *
+ * The sign with limits 0 and 1 is `⠮⠰⠴⠘⠂`. In Braille ASCII, which spells each
+ * braille cell as a keyboard character, that's `!;0^1`. The limits are written
+ * like a subscript and a superscript, so if more math follows, a `"` comes
+ * first to return to the main line.
+ *
+ * Limits directly under and over the sign, as in `"!%0<1]`, are read as the
+ * same integral.
  */
 export const integralsNemeth = defineNemethPiece("integrals", () => ({
   parselets: [parseletFor("!", integral)],

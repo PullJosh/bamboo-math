@@ -18,10 +18,10 @@ import { mapChildren, within, type OperationOptions } from "./walk.js";
 /** Options for {@link expand}. */
 export interface ExpandOptions extends OperationOptions {
   /**
-   * Whether to combine like terms and put the terms
-   * in descending degree afterwards, as "expand and simplify" asks. When
-   * false, every partial product is kept, in the order multiplying out gives
-   * them.
+   * Whether to tidy the result by combining like terms and putting the highest
+   * powers first. Set it to `false` to keep every product, in the order
+   * multiplying out gives them. For example, `(x + 2)(x − 3)` then gives
+   * `x² − 3x + 2x − 6`, which is useful for showing the steps.
    *
    * @defaultValue `true`
    */
@@ -73,21 +73,34 @@ function expandIn(node: Node, combine: boolean): Node {
 }
 
 /**
- * Multiplies out products, whole powers and
- * negations of sums, as in `(x + 2)(x − 3) → x² − x − 6`.
+ * Multiplies out the brackets in an expression, so `(x + 2)(x − 3)` becomes
+ * `x² − x − 6`. It's the opposite of {@link factor}.
  *
- * Once anything in a polynomial expression needs multiplying out, the whole
- * expression is rewritten as one polynomial, so `x + 2(x + 1)` becomes
- * `3x + 2`. Anything the polynomial can't hold, such as `sin(…)` or a
- * division by something other than a number, is kept as one piece and
- * expanded inside on its own. A polynomial expression with nothing to
- * multiply out is returned as it is.
+ * It multiplies out products of sums, whole-number powers of sums such as
+ * `(x + 1)³`, and minus signs in front of sums. Like terms are then combined
+ * across the whole expression, so `x + 2(x + 1)` becomes `3x + 2`.
+ *
+ * Some parts can't be multiplied into the rest, such as `sin(…)` or a division
+ * by something other than a number. Each of those stays in one piece, and any
+ * brackets inside it are multiplied out separately. For example, `(x + 1)²/y`
+ * becomes `(x² + 2x + 1)/y`.
+ *
+ * An expression with no brackets to multiply out is left alone, even if it has
+ * like terms. Use {@link combineLikeTerms} for those.
+ *
+ * @param node - The expression to expand, as a struct (an object that describes
+ *   what math means). An equation has both of its sides expanded.
+ * @param options - Lets you keep the like terms separate, or expand only one
+ *   part. Usually left out.
+ * @returns A new struct, or the same object you passed in if there was nothing
+ *   to multiply out.
  *
  * @example
  * ```ts
  * import { expand } from "@bamboo-math/compute";
  * import { add, multiply, subtract } from "@bamboo-math/structs";
  *
+ * // (x + 2)(x − 3)
  * expand(multiply(add("x", 2), subtract("x", 3))); // → x² − x − 6
  * ```
  */

@@ -30,81 +30,94 @@ import type { Verbosity } from "./preferences.js";
 export type { Verbosity };
 
 /**
- * The script level a slot is read at, one deeper
- * than the bead it's in. Pass it to {@link readSlot}.
- *
- * A bead reader only declares the level. The input says the level words
- * itself, such as "Superscript", "Super Subscript" and "Baseline", because
- * they depend on what's around the bead.
+ * With `"superscript"`, "Superscript" is said before the slot, and "Baseline"
+ * when the reading returns to the main line. `"subscript"` works the same way.
+ * The exact words depend on what's around the slot, so leave them out of your
+ * own.
  */
 export type ScriptLevel = "superscript" | "subscript";
 
 /**
- * What a bead reader's `speech` and a
- * {@link RunReader} are given besides the beads they read.
+ * Extra information for deciding how to say something, such as how much detail
+ * the user wants. Bamboo passes it to a bead's `speech` function and to a
+ * {@link RunReader}.
  */
 export interface ReadingContext {
-  /** How much the reading should say. */
+  /**
+   * How much to say: `"verbose"`, `"brief"` or `"superbrief"`. Users choose
+   * this for themselves.
+   */
   verbosity: Verbosity;
   /**
-   * The beads the bead being read is nested in,
-   * outermost first. Empty at the top level.
+   * The structures that the item being read is inside, outermost first, such as
+   * a fraction. Empty when it's in the main line of math.
    */
   ancestors: readonly Bead[];
   /**
-   * The grammar the contents are parsed with, if
-   * any. Run readers use its names to find names in runs of letters, so a
-   * name is read the way it parses.
+   * The rules the math is parsed with, if there are any. They know which names
+   * have a meaning, so you can say a name as one word exactly when it's
+   * understood as one.
    */
   readonly grammar?: Grammar;
   // Root ADR 0002.
   /**
-   * The structs context the contents are parsed
-   * with, if any. Run readers take function names from it. Without one, the
-   * known functions are used.
+   * What the names in the math stand for, such as which are functions, if the
+   * app gave any. Without it, only well-known functions such as `sin` are
+   * functions.
    */
   readonly structsContext?: Context;
   /**
-   * The parse result of the whole contents, for a
-   * reading that depends on what the math means. Present only when the input
-   * has a grammar. The contents are parsed the first time this is read, so a
-   * reader that doesn't use it costs nothing.
+   * What all of the math means, for when the words depend on it.
+   * `parsed.result` is a struct, an object such as "x plus 1", or `undefined`
+   * when the math is incomplete. `parsed` is missing when there's no grammar.
+   * The work is done only if you read this.
    */
   readonly parsed?: StructsParseResult;
 }
 
 /**
- * Marks where one of a bead's slots is read in its
- * {@link Speech}. Make one with {@link readSlot}.
- *
- * The slot's contents are read at the marker. An empty slot is read as
- * "blank" and an absent optional slot is skipped.
+ * Stands for the contents of one slot, such as a numerator, among the words for
+ * a bead. Make one with {@link readSlot}.
  */
 export interface SpeechSlotMarker<A extends SlotAddress = SlotAddress> {
   /** Always `"slot"`. */
   kind: "slot";
-  /** The slot to read. */
+  /** Which slot to read. */
   address: A;
-  /**
-   * The script level to read the slot at, if it's a
-   * script.
-   */
+  /** Set when the slot is read as a superscript or subscript. */
   level?: ScriptLevel;
   /**
-   * Whether the slot is a table cell, such as a
-   * matrix entry. A cell never ends with "Baseline" (MathSpeak rule 8.11):
-   * the reading after it goes on at the bead's own level.
+   * Whether the slot is a cell of a table, such as a matrix entry. When a cell
+   * ends in an exponent, the input doesn't say "Baseline" after it.
    */
   cell?: boolean;
 }
 
 /**
- * What a bead reader's `speech` returns: words, with
- * {@link readSlot} markers where slots are read.
+ * Lists what a screen reader should say for one structure, such as a fraction,
+ * in order. You write one when you make your own kind of structure with
+ * {@link defineBead}: it's what the `speech` function in `read` returns.
  *
- * A string can hold several words, such as "Start absolute value". A string
- * that starts with a comma or semicolon is attached to the word before it
- * without a space, which a screen reader reads as a pause.
+ * Each item is either words to say, such as `"end root"`, or {@link readSlot},
+ * which says whatever the user typed in one of the structure's slots (the
+ * places that hold math).
+ *
+ * A string can hold several words. Start one with a comma or semicolon to make
+ * a pause: it's attached to the word before it, and screen readers pause there.
+ *
+ * @example
+ * ```ts
+ * import { readSlot, type Speech } from "@bamboo-math/input";
+ *
+ * // For a binomial coefficient, such as "binomial n choose k, end binomial".
+ * export const speech: Speech = [
+ *   "binomial",
+ *   readSlot("top"),
+ *   "choose",
+ *   readSlot("bottom"),
+ *   ", end binomial",
+ * ];
+ * ```
  */
 export type Speech<A extends SlotAddress = SlotAddress> = readonly (
   string | SpeechSlotMarker<A>
@@ -180,57 +193,119 @@ export function readerOf(type: string, config: ReadingConfig): BeadReader {
   return readerFrom(definition.read);
 }
 
-/** How a {@link RunReader} reads the run it matched. */
+/**
+ * What a {@link RunReader} returns: how many items it says, and the words for
+ * them.
+ */
 export interface RunReading {
   /**
-   * How many beads the run covers, counting from
-   * the start the reader was given. Must be at least 1.
+   * How many items the words cover, counting from the one at `start`. At least
+   * 1. Reading goes on with the item after them.
    */
   length: number;
   /**
-   * The words the run is read as. A
-   * {@link readRunBead} marker reads one bead of the run with its own bead
-   * reader.
+   * The words to say, in order. To have one of the items say itself, such as a
+   * fraction, put {@link readRunBead} in its place.
    */
   speech: readonly (string | RunBeadMarker)[];
 }
 
 /**
- * Marks where one bead of a run is read with its own
- * bead reader. Make one with {@link readRunBead}.
+ * Stands for one item that says itself, among the words from a
+ * {@link RunReader}. Make one with {@link readRunBead}.
  */
 export interface RunBeadMarker {
   /** Always `"bead"`. */
   kind: "bead";
-  /** The bead's index, counted from the run's start. */
+  /**
+   * Which item to read, counting from 0 at the first one the run reader covers.
+   */
   offset: number;
 }
 
 /**
- * Marks where the bead at `offset` from a run's
- * start is read with its own bead reader, inside what a {@link RunReader}
- * returns.
+ * Lets one item say itself, in the middle of a phrase that you write for
+ * several items. Use it in the `speech` of a {@link RunReader}, which controls
+ * how neighboring items are said together.
  *
- * A mixed number reader uses it to read "3 and five eighths": it says the
- * whole part and "and" itself, then lets the fraction bead read itself.
+ * For example, Bamboo reads the typed number `3` followed by the fraction ⅝ as
+ * "3 and five eighths". Its run reader writes the "3" and the "and", and uses
+ * `readRunBead(1)` so that the fraction is said the way fractions usually are.
+ *
+ * @param offset - Which item to say, counting from 0 at the first one your run
+ *   reader covers.
+ *
+ * @example
+ * ```ts
+ * import { readRunBead, type RunReader } from "@bamboo-math/input";
+ * import { isChar } from "@bamboo-math/strands";
+ *
+ * // Says "~" as "not", then the item after it: "~x" is "not x".
+ * export const not: RunReader = {
+ *   read(strand, start) {
+ *     const [sign, next] = strand.slice(start, start + 2);
+ *     if (!sign || !next || !isChar("~")(sign)) return undefined;
+ *     return { length: 2, speech: ["not", readRunBead(1)] };
+ *   },
+ * };
+ * ```
  */
 export function readRunBead(offset: number): RunBeadMarker {
   return { kind: "bead", offset };
 }
 
 /**
- * Reads a run of beads in one strand as a whole,
- * such as a run of digits read as a number.
+ * Controls how a screen reader says several neighboring items as one phrase.
+ * For example, Bamboo uses a run reader to say `120` as one number instead of
+ * "1, 2, 0", and another to say `sin` as "sine".
  *
- * At each bead, the first run reader in the input's list that matches reads
- * the run. When none matches, the bead is read with its own bead reader. A
- * run reader only changes how beads are read, never the contents.
+ * Write your own when a sequence should be spoken differently from its
+ * individual characters. By default, `...` is spoken as "period period period".
+ * The run reader below says "dot dot dot" instead.
+ *
+ * Return `undefined` when your reader doesn't apply. Add it to an input through
+ * a plugin's `runReaders` (see {@link definePlugin}). It changes only what is
+ * spoken, not the math itself.
+ *
+ * At each item, Bamboo tries the input's run readers in order and uses the
+ * first that applies, with those from later plugins first. If none applies, the
+ * item is spoken on its own. Items spoken as one phrase also count as one for
+ * the keys that move, select and delete a word at a time, such as Ctrl+Right
+ * (Option+Right on a Mac).
+ *
+ * @example
+ * ```ts
+ * import { definePlugin, type RunReader } from "@bamboo-math/input";
+ * import { isChar } from "@bamboo-math/strands";
+ *
+ * const ellipsis: RunReader = {
+ *   read(strand, start) {
+ *     const next = strand.slice(start, start + 3);
+ *     if (next.length < 3 || !next.every(isChar("."))) return undefined;
+ *     return { length: 3, speech: ["dot dot dot"] };
+ *   },
+ * };
+ *
+ * // Add this to an input's plugins: [defaults(), ellipses()]
+ * export const ellipses = definePlugin("ellipses", () => ({
+ *   runReaders: [ellipsis],
+ * }));
+ * ```
  */
 export interface RunReader {
   /**
-   * Reads the run that starts at `start` in
-   * `strand`, or returns `undefined` when no run starts there. It may look at
-   * beads before `start` to decide.
+   * Decides whether a phrase starts at a given item, and if so, what to say for
+   * it. Returns `undefined` when this reader has nothing to say there.
+   *
+   * @param strand - The line of math being read: a list of typed characters and
+   *   structures. It can be only part of the line, such as when just the
+   *   selection is read.
+   * @param start - The index of the item to start from. Your phrase has to
+   *   begin there, but you can look at the items before it to decide.
+   * @param context - Extra information for deciding what to say, such as how
+   *   much detail the user wants.
+   * @returns How many items the phrase covers and the words to say, or
+   *   `undefined`.
    */
   read(
     strand: readonly Bead[],
@@ -240,17 +315,29 @@ export interface RunReader {
 }
 
 /**
- * Marks where a slot is read in a bead reader's
- * {@link Speech}.
+ * Marks the place where a screen reader says what the user typed in one part of
+ * a structure, such as a fraction's numerator. Use it among the words you write
+ * in the `speech` of a structure you make with {@link defineBead}.
  *
- * Pass the slot's name, or its full slot address for a slot inside a slot
- * array. `level` reads the slot as a superscript or subscript. `cell` marks a
- * table cell, which never ends with "Baseline".
+ * If that part is empty, the screen reader says "blank" there. If it's an
+ * optional part that isn't there, such as a root's index, nothing is said.
+ *
+ * @param address - Which slot to read. (A slot is a place in a structure that
+ *   holds math.) Pass its name from the layout, such as `"numerator"`. For a
+ *   slot in a list or grid of slots, pass an object that also says which item,
+ *   or which row and column, such as
+ *   `{ array: "cells", row: 0, col: 1, slot: "entry" }`.
+ * @param options - How to read the slot. Most need no options.
+ * @param options.level - Set this if the slot is a superscript or subscript.
+ * @param options.cell - Pass `true` for a cell of a table, such as a matrix
+ *   entry. When a cell ends in an exponent, the input then doesn't say
+ *   "Baseline" after it.
  *
  * @example
  * ```ts
  * import { readSlot } from "@bamboo-math/input";
  *
+ * // How a fraction is read: "StartFraction 1 Over x EndFraction".
  * const speech = [
  *   "StartFraction",
  *   readSlot("numerator"),

@@ -1,26 +1,44 @@
+/**
+ * Turns the graphs that `@bamboo-math/graph` draws into PNG images, for places
+ * that can't show SVG, such as emails and documents. Use {@link svgToPng}.
+ *
+ * It's separate from the main package because it uses a native library, which
+ * runs in Node.js and not in a browser.
+ *
+ * @packageDocumentation
+ */
+
 import { Resvg } from "@resvg/resvg-js";
 import { withPngScale } from "./png-scale.js";
 
-/** How {@link svgToPng} makes a PNG. */
+/** The options you can give {@link svgToPng}, to set how sharp the PNG is. */
 export interface PngOptions {
   /**
-   * How many pixels to draw for each of the image's
-   * own, across and down. 2 unless given, which looks sharp on most screens;
-   * 3 prints at about 300 to an inch.
+   * How many times larger to draw the image, across and down, so that it looks
+   * sharp. A 480-pixel-wide image at a scale of 2 has 960 pixels across, but
+   * documents still show it at its original size.
+   *
+   * Defaults to 2, which looks sharp on most screens. For printing, 3 gives
+   * about 300 pixels per inch.
    */
   readonly scale?: number;
 }
 
 /**
- * Draws an SVG from `graphImage` as a PNG, in Node.
- * It's marked with its scale, so documents show it at the size it was made
- * for.
+ * Turns a graph from `graphImage` into a PNG file, for places that don't accept
+ * SVG, such as many documents and emails. It runs in Node.
  *
- * It needs `@resvg/resvg-js`, which isn't installed with this package. In a
- * browser, draw the SVG on a canvas instead.
+ * Install `@resvg/resvg-js` as well, which does the drawing and isn't installed
+ * with this package. In a browser, draw the SVG on a canvas instead, and see
+ * `withPngScale`.
  *
- * @param svg - The `svg` of an image.
- * @returns The PNG file's bytes.
+ * The PNG has extra pixels, so that it's sharp, and says what size it's meant
+ * to be, so that documents don't show it too large.
+ *
+ * @param svg - The `svg` that `graphImage` returned.
+ * @param options - How sharp to make the PNG. By default it has twice the
+ * image's pixels, across and down.
+ * @returns The PNG file's bytes, ready to write to a file or send.
  *
  * @example
  * ```ts

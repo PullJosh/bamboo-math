@@ -21,8 +21,8 @@ import type { Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";
 
 /**
- * What {@link addSlotArrayItem} adds: an `"item"`
- * to a row or column slot array, or a `"row"` or `"col"` to a grid.
+ * A part of a structure that can grow and shrink: an `"item"` of a list, or a
+ * `"row"` or `"col"` (column) of a grid.
  */
 export type SlotArrayGrowth = "item" | "row" | "col";
 
@@ -96,8 +96,8 @@ export function addSlotArrayItem<S extends Snapshot>(
 }
 
 /**
- * What {@link removeSlotArrayItem} removes: an
- * `"item"` of a row or column slot array, or a `"row"` or `"col"` of a grid.
+ * A part of a structure that can grow and shrink: an `"item"` of a list, or a
+ * `"row"` or `"col"` (column) of a grid.
  */
 export type SlotArrayRemoval = SlotArrayGrowth;
 
@@ -211,14 +211,14 @@ function firstSlot(node: ArrayTemplate | TemplateNode): string {
  * {@link resizeGrid}.
  */
 export interface GridLocation {
-  /** The path to the strand holding the bead. */
-  path: readonly PathStep[];
-  /** The bead's index in that strand. */
-  bead: number;
   /**
-   * The grid's name in the bead's layout, such as a
-   * matrix's `"cells"`.
+   * The path to the strand that the matrix (or other structure with a grid) is
+   * in. `[]` is the main line of math.
    */
+  path: readonly PathStep[];
+  /** Which bead of the strand at `path` it is, counting from 0. */
+  bead: number;
+  /** The grid's name in the structure's layout. A matrix's is `"cells"`. */
   array: string;
 }
 

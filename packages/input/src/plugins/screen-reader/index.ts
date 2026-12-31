@@ -12,36 +12,49 @@ import {
 // The `screenReader` plugin (ADR 0029), made with the same public exports plugin
 // authors use.
 
-/** Options for the {@link screenReader} plugin. */
+/**
+ * Changes how the {@link screenReader} plugin speaks. Pass these options to it
+ * directly, or through the defaults, as in `defaults({ screenReader: { … } })`.
+ */
 export interface ScreenReaderOptions {
   /**
-   * How function names are read aloud, keyed by the
-   * name as it's typed, such as `{ lcm: "L C M" }`.
+   * What screen readers say for the name of a function. Each entry maps the
+   * name as it's typed to the words to say, such as `{ lcm: "L C M" }`.
    *
-   * The map adds to the defaults, which say known functions as words, such
-   * as "sine" for `sin` and "natural log" for `ln`: an entry adds a name or
-   * replaces a default one, and `null` removes a default, so the name is read
-   * as it's typed.
+   * Common functions already have entries, such as "sine" for `sin` and
+   * "natural log" for `ln`. Yours are added to those, or replace them. Set a
+   * name to `null` to remove its built-in entry, so that it's said as it's
+   * typed.
    *
-   * This only says how a name is spoken. Whether a run of letters is a
-   * function name is decided by the grammar and the structs context, so a
-   * name they don't treat as a function is read letter by letter. A function
-   * name with no spoken form is read as it's typed.
+   * This doesn't make a name into a function. An input treats `lcm` as three
+   * separate letters, and reads it that way, until you declare it as a function
+   * in the input's `structsContext`.
    */
   spokenFunctions?: Readonly<Record<string, string | null>>;
 }
 
 /**
- * The plugin that brings the keys for screen reader
- * users and the run readers that read numbers and names as whole words.
+ * Makes a math input read aloud more naturally, and gives screen reader users
+ * keys to explore it. It's included in `defaults()`, and an input should have
+ * it unless you're replacing it with something of your own.
  *
- * Its keys are the review commands (read all, where am I, read slot, read
- * selection), a key that cycles the verbosity, and a key that opens the help
- * screen. Its run readers read "312" as one number, "3 5/8"
- * as a mixed number, a minus sign after an operator as "negative", and
- * function names such as "sin" as words. The chunk keys move past whatever a
- * run reader reads as one, so leaving this plugin out also changes what they
- * move past.
+ * An input still speaks without this plugin, but it reads numbers one digit at
+ * a time and function names letter by letter. With it, 312 is read as one
+ * number, 3⅝ as "3 and five eighths", the minus sign in −2 as "negative", and
+ * `sin` as "sine".
+ *
+ * It adds these keys. On a Mac, use Option in place of Alt.
+ *
+ * - Alt+Shift+R reads everything in the input.
+ * - Alt+Shift+W says where the caret is.
+ * - Alt+Shift+C reads the part the caret is in, such as a numerator.
+ * - Alt+Shift+E reads what's selected.
+ * - Alt+Shift+V changes how much detail is spoken, and says the new setting.
+ * - Alt+Shift+H or Ctrl+/ opens a help screen that lists the input's keys.
+ *
+ * What's read as one word is also moved past as one, by Ctrl+Left and
+ * Ctrl+Right (Option on a Mac). So leaving this plugin out changes how those
+ * keys move for everyone.
  */
 export const screenReader = definePlugin(
   "screenReader",

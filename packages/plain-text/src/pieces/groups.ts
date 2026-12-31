@@ -64,10 +64,13 @@ const groupParselet: PlainTextParselet = defineLeafParselet({
 });
 
 /**
- * What holds plain text together: things written side by side, and brackets
- * and bars around what's between them. It has no writers. The format itself
- * adds the parentheses that keep a bead apart from its neighbors. Without this
- * piece, plain text with more than one part doesn't read.
+ * Lets plain text have brackets, absolute value bars, and things written side
+ * by side, such as the 2 and x of `2x`. It's part of {@link defaultPlainText},
+ * which {@link plainText} uses by default. If you choose the pieces yourself,
+ * include this one: without it, even `2x` or `x^2` can't be read.
+ *
+ * It only reads. When writing, the format itself adds any parentheses that are
+ * needed to keep things apart.
  */
 export const groupsPlainText = definePlainTextPiece("groups", () => ({
   parselets: [groupParselet, sequenceParselet],

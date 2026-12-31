@@ -22,40 +22,40 @@ import type { Input } from "./create-input.js";
 import { storeFor } from "./preference-stores.js";
 
 /**
- * One section of a help screen: a heading and the
- * items listed under it. {@link helpSections} makes the default ones.
+ * A `HelpSection` is one part of the help screen, with a heading such as
+ * "Editing" and the keyboard shortcuts listed under it. You meet this type when
+ * you change which sections the help screen shows, with the `sections` option
+ * of {@link helpScreen}, or build a help screen of your own from
+ * {@link helpSections}.
  */
 export interface HelpSection {
-  /**
-   * The section's heading, such as "Moving" or
-   * "Editing".
-   */
+  /** The section's heading, such as "Moving" or "Editing". */
   heading: string;
-  /** The items listed in the section, in order. */
+  /** The lines of the section, in the order they're shown. */
   items: readonly HelpItem[];
 }
 
 /**
- * One line of a help section: something the user
- * can do, and the keys that do it.
+ * A `HelpItem` is one line of the help screen. It says something the user can
+ * do, such as "Undo", and which keys do it. Items are grouped into a
+ * {@link HelpSection}. You can write your own to add a line to the help screen,
+ * as in the example for {@link helpScreen}.
  */
 export interface HelpItem {
-  /** What the item does, such as "Read all". */
+  /** What the keys do, such as "Read all". */
   name: string;
   /**
-   * Each way to do it, as `label`, the keys as
-   * shown ("⌥⇧R"), and `spoken`, the keys as a screen reader says them
-   * ("Option Shift R"). For a shorthand, both are the letters to type. Empty
-   * when there's nothing to press, such as for a shorthand with no typed
-   * form.
+   * The different ways to do it, such as two shortcuts for the same thing. Each
+   * has a `label`, which is how the keys are shown ("⌥⇧R"), and `spoken`, which
+   * is how a screen reader says them ("Option Shift R").
+   *
+   * For something typed out in letters, such as `sqrt` for a square root, both
+   * are those letters. The list is empty when there's nothing to press.
    */
   keys: readonly { label: string; spoken: string }[];
 }
 
-/**
- * The options {@link helpScreen} takes, all of
- * them optional.
- */
+/** The options {@link helpScreen} takes, all of them optional. */
 export interface ShowHelpOptions {
   /**
    * The dialog's title.
@@ -63,24 +63,26 @@ export interface ShowHelpOptions {
    * @defaultValue `"Math input help"`
    */
   title?: string;
-  /** A paragraph shown under the title. */
+  /** A paragraph to show under the title. Without it, there's none. */
   intro?: string;
   /**
-   * Whether to show a control for each user
-   * preference the user can change.
+   * Whether to show menus for the settings users can change for themselves,
+   * such as how much a screen reader says. A setting that the input allows only
+   * one value for is never shown.
    *
    * @defaultValue `true`
    */
   preferences?: boolean;
   /**
-   * Chooses the sections to list. It's given the
-   * default sections from {@link helpSections} and the input, and can add to
-   * them, filter them or replace them.
+   * Changes which sections are listed. This function receives the usual
+   * sections (see {@link helpSections}) and the input, and returns the ones to
+   * show. You can remove sections, reorder them, or add your own.
    *
    * @example
    * ```ts
    * import { helpScreen } from "@bamboo-math/input/dom";
    *
+   * // Leaves out the shortcuts for screen reader users.
    * const showHelp = helpScreen({
    *   sections: (sections) => sections.filter((s) => s.heading !== "Review"),
    * });
@@ -90,18 +92,24 @@ export interface ShowHelpOptions {
 }
 
 /**
- * The sections the default help screen lists for an
- * input, with keys written for its platform.
+ * Lists everything a user can do from the keyboard in an input, grouped into
+ * sections. The built-in help screen shows this list. Use it to build a help
+ * screen of your own that stays up to date with the input's plugins. To only
+ * adjust the built-in one, use {@link helpScreen}.
  *
- * Shortcuts come first, grouped by their section in the config's help order
- * (see `InputConfig.helpOrder`), followed by shorthands. A shortcut or
- * shorthand with no section is listed under "Other".
+ * Keyboard shortcuts come first, written for the user's device (Cmd on a Mac,
+ * Ctrl elsewhere). After them come shorthands, which are words that turn into
+ * math when typed, such as `sqrt`. Anything whose plugin gives it no section is
+ * under "Other".
  *
- * A read-only input lists only what works there: shorthands, which always
- * edit, and the built-in plugins' "Editing" and "Structures" sections are
- * left out. A plugin that puts an editing shortcut in a section of its own
- * can leave it out with {@link ShowHelpOptions.sections}, which is given the
- * input, while {@link Input.readOnly} is `true`.
+ * For a read-only input, the shortcuts and shorthands that edit are left out.
+ * That covers all shorthands and the built-in "Editing" and "Structures"
+ * sections. If a plugin puts an editing shortcut in some other section, it's
+ * still listed, so filter it out yourself when {@link Input.readOnly} is
+ * `true`.
+ *
+ * @param input - The input to describe, as returned by {@link createInput}.
+ * @returns The sections, in the order the plugins are listed.
  */
 export function helpSections(input: Input): HelpSection[] {
   const sections = new Map<string, HelpItem[]>();
@@ -174,27 +182,49 @@ let ids = 0;
 
 // ADR 0018 (preference stores) and ADR 0022 (the help screen).
 /**
- * Makes a help screen to pass as `createInput`'s
- * `showHelp` option. Called with no options, it's the help screen inputs use
- * unless given another; with options, it has its own wording and sections.
- * To build a screen of your own instead, start from {@link helpSections}.
+ * Customizes the help screen of a math input. That's the dialog that opens when
+ * the user presses Alt+Shift+H (Option+Shift+H on a Mac) or Ctrl+/. It lists
+ * the keyboard shortcuts and lets users change their preferences.
  *
- * The help screen is a modal `<dialog>` added inside the input's element. It
- * lists the sections, and has a `<select>` for each user preference with
- * more than one allowed value, which writes to the preference store as soon
- * as it changes. The Close button has focus when the dialog opens. Close,
- * Escape and the help key each remove the dialog and put focus back on the
- * input. Opening help while it's already open moves focus to Close.
+ * Every input already has a help screen, so you only need this to change its
+ * title, add an introduction, or choose what it lists. Pass the result to
+ * {@link createInput} as `showHelp`. To build a completely different one, start
+ * from {@link helpSections}.
  *
- * Style it with the `bamboo-help…` classes and the
- * `--bamboo-help-*` custom properties.
+ * The dialog is a modal `<dialog>` inside the input's element. The user can
+ * close it with its Close button, Escape or the help shortcut, and focus then
+ * returns to the input. A preference is saved as soon as the user picks a
+ * value.
+ *
+ * To style it, use the CSS classes that start with `bamboo-help` and the custom
+ * properties that start with `--bamboo-help-`.
+ *
+ * @param options - What to change about the help screen. With no options, you
+ *   get the standard one.
+ * @returns A function that opens the help screen for the input it's given.
  *
  * @example
  * ```ts
  * import { createInput, helpScreen } from "@bamboo-math/input/dom";
  *
  * createInput("#answer", {
- *   showHelp: helpScreen({ title: "Keyboard help", preferences: false }),
+ *   showHelp: helpScreen({
+ *     title: "Keyboard help",
+ *     intro: "Use these keys to type your answer.",
+ *     // Add a section of your own after the usual ones.
+ *     sections: (sections) => [
+ *       ...sections,
+ *       {
+ *         heading: "This quiz",
+ *         items: [
+ *           {
+ *             name: "Next question",
+ *             keys: [{ label: "Page Down", spoken: "Page Down" }],
+ *           },
+ *         ],
+ *       },
+ *     ],
+ *   }),
  * });
  * ```
  */

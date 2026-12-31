@@ -18,13 +18,30 @@ import type { Scope } from "./scope.js";
 // symbols have values.
 
 /**
- * Lists the relations a condition is built from,
- * looking inside systems and `and`, `or` and `not`, in the order they're
- * written. For example `x < −1 ∨ x > 1` gives `x < −1` and `x > 1`.
+ * Lists the separate equations and inequalities in a condition. For example,
+ * `x < −1 or x > 1` gives `x < −1` and `x > 1`.
  *
- * A condition can only change from true to false where one of its relations
- * does, so solving each relation's boundary finds where to look. Returns an
- * empty list for a node that isn't a condition.
+ * You'd use it to analyze a condition yourself, such as to find its boundary: a
+ * condition can only switch between true and false at a point where one of
+ * these does. To test whether a condition is true, use {@link holds}.
+ *
+ * It looks inside `and`, `or`, `not` and systems of equations, and lists what
+ * it finds in the order it's written. A `not` is dropped, so `not (x < 1)`
+ * gives `x < 1`. A chain such as `1 < x ≤ 3` stays in one piece.
+ *
+ * @param condition - The condition, as a struct (an object that describes what
+ *   math means).
+ * @returns The equations and inequalities, or an empty list if `condition`
+ *   isn't a condition.
+ *
+ * @example
+ * ```ts
+ * import { relationsOf } from "@bamboo-math/compute";
+ * import { gt, lt, or } from "@bamboo-math/structs";
+ *
+ * // x < −1 or x > 1
+ * relationsOf(or(lt("x", -1), gt("x", 1))); // → [x < −1, x > 1]
+ * ```
  */
 export function relationsOf(condition: Node): Relation[] {
   if (condition.kind === "relation") return [condition];
@@ -150,34 +167,42 @@ function orders(
 }
 
 /**
- * Tests whether an equation, inequality or other
- * condition is true once its symbols are valued by `scope`. For example
- * `x² < 5` holds at `x = 2`.
+ * Tests whether an equation or inequality is true for the values you give. For
+ * example, `x² < 5` is true when `x` is `2`, and false when `x` is `3`.
  *
- * A chain such as `1 < x ≤ 3` holds when every link does, and a system when
- * every relation in it does. `and`, `or` and `not` combine their parts as
- * logic does, and an `or` with one true part holds even when another part
- * can't be tested.
+ * It also understands chains such as `1 < x ≤ 3`, systems of equations, and
+ * conditions joined with `and`, `or` and `not`. To test the same condition at
+ * many points, {@link compileHolds} is faster.
  *
- * The sides are compared exactly when they have exact values (see
- * {@link evaluateExact}), so `0.1 + 0.2 = 0.3`, `(√2)² = 2` and `π/2 = ½π`
- * hold, and `(√2)² = 2.0000001` doesn't. Otherwise they're compared in
- * floating point, where values that agree to about 12 significant digits
- * count as equal. So `e·e = e²` holds, and so does `∛2 · 10⁻¹³ = 0`.
+ * It returns `undefined`, not `false`, when it can't tell. That happens when
+ * `scope` is missing a letter, when a side has no real value (as `1/x` has none
+ * at `0`), and when `node` isn't an equation, inequality or other condition. To
+ * find out what's wrong, call {@link evaluationProblems} on each side. An `or`
+ * with one true part is true even if another part can't be tested.
  *
- * `∞` compares as larger than every number, so `x < ∞` holds.
+ * **How equality is decided.** The sides are compared exactly if they have
+ * exact values, as {@link evaluateExact} finds them. So `0.1 + 0.2 = 0.3` and
+ * `(√2)² = 2` are true, without the rounding errors you'd get in JavaScript.
+ * Other values, such as `e` or `∛2`, are compared as ordinary numbers, and
+ * count as equal if they agree to about 12 significant digits. So do any two
+ * values within about `10⁻¹²` of each other, which matters for very small ones.
  *
- * Returns `undefined` when it can't tell: when a side has no real value, as
- * `1/x` has none at `x = 0`, when `scope` is missing a symbol, or when `node`
- * isn't a condition. {@link evaluationProblems} on each side says why.
+ * `∞` is larger than every number, so `x < ∞` is true.
+ *
+ * @param node - The equation, inequality or other condition, as a struct (an
+ *   object that describes what math means).
+ * @param scope - The values of the letters in it, such as `{ x: 2 }`.
+ * @returns `true` or `false`, or `undefined` if it can't tell.
  *
  * @example
  * ```ts
  * import { holds } from "@bamboo-math/compute";
  * import { lt, power } from "@bamboo-math/structs";
  *
+ * // x² < 5
  * holds(lt(power("x", 2), 5), { x: 2 }); // → true
- * holds(lt(power("x", 2), 5), {}); // → undefined
+ * holds(lt(power("x", 2), 5), { x: 3 }); // → false
+ * holds(lt(power("x", 2), 5)); // → undefined, since x has no value
  * ```
  */
 export function holds(node: Node, scope: Scope = {}): boolean | undefined {
@@ -214,28 +239,42 @@ export function holdsWith(
 }
 
 /**
- * Turns a condition into a JavaScript function of
- * `variables` that tests whether it holds, for testing at many points as a
- * graph of an inequality does. The function takes the variables' values in
- * the order `variables` lists them.
+ * Turns an equation or inequality into a fast JavaScript function that tests
+ * whether it's true. Compile `y > x²` once, and you can then test any point
+ * `(x, y)`.
  *
- * It answers as {@link holds} does, except that the sides are always
- * compared in floating point, with the same tolerance.
+ * Use it when you're testing many points, such as to see whether a click landed
+ * inside a shaded region. For a single test, {@link holds} is simpler, and it's
+ * also more exact: this always compares ordinary JavaScript numbers, and counts
+ * them as equal if they agree to about 12 significant digits. To draw the
+ * region itself, see {@link compileRegion}.
  *
- * Where a side evaluates to ±∞ but its restrictions (see
- * {@link restrictions}) all hold, the side is taken to be a real number too
- * large for a float, as `|x|^(1/x)` is just below `x = 0`, and it compares as
- * ±∞ does. So `y < |x|^(1/x)` holds there for every `y`. Where the
- * restrictions don't hold, as for `1/x` at `0`, or where a side is `NaN`, the
- * test returns `undefined`.
+ * The function returns `undefined` when it can't tell, such as where a side has
+ * no real value or a letter has no value.
+ *
+ * Some values are real but too large for a JavaScript number, as `|x|^(1/x)` is
+ * when `x` is just below `0`. Those are treated as `∞`, so `y < |x|^(1/x)` is
+ * true there for every `y`. That's different from `1/x` at `0`, which has no
+ * value and gives `undefined`.
+ *
+ * @param node - The condition to test, as a struct (an object that describes
+ *   what math means). It can use everything `holds` understands.
+ * @param scope - The values of any other letters, such as `{ a: 2 }`. Pass `{}`
+ *   if there are none.
+ * @param variables - The names of the variables, such as `["x", "y"]`, in the
+ *   order the function should take them.
+ * @returns A function that takes each variable's value and returns `true`,
+ *   `false` or `undefined`.
  *
  * @example
  * ```ts
  * import { compileHolds } from "@bamboo-math/compute";
  * import { gt, power } from "@bamboo-math/structs";
  *
- * const above = compileHolds(gt("y", power("x", 2)), {}, ["x", "y"]);
- * above(1, 2); // → true
+ * // y > x²
+ * const isAbove = compileHolds(gt("y", power("x", 2)), {}, ["x", "y"]);
+ * isAbove(1, 2); // → true
+ * isAbove(2, 1); // → false
  * ```
  */
 export function compileHolds(

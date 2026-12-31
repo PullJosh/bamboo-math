@@ -5,10 +5,18 @@ import { slotStrand, type PathStep, type SlotAddress } from "../position.js";
 import type { Bead, Strand } from "../strand.js";
 
 /**
- * A parselet that reads beads and builds structs.
- * Every parselet in a {@link Grammar} has this type. The parse core passes
- * each one the structs `Context`, which says what symbols mean, such as
- * which names are functions.
+ * The type of one parsing rule, or parselet. Each rule recognizes one piece of
+ * notation, such as a fraction or a `+`, and says what it means.
+ * {@link parseStructs} takes a list of them.
+ *
+ * You only need this type when you add notation of your own. Make a rule with
+ * `defineLeafParselet`, `defineInfixParselet` or a similar function from
+ * `@bamboo-math/parse`, or with {@link definePairParselet} for brackets. Then
+ * add it to a grammar with {@link defineGrammarPiece}.
+ *
+ * The type fixes what the rule works with: it reads beads (the items of typed
+ * math), returns structs (objects describing what math means), and receives the
+ * `context` given to `parseStructs`, which says what names stand for.
  */
 export type StructsParselet = Parselet<Bead, Node, Context>;
 
@@ -16,23 +24,28 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
 // between them so a parselet author can place a level in between.
 
 /**
- * The binding powers of the built-in levels, in
- * scale order from loosest to tightest. A higher binding power binds
- * tighter. The levels leave room between them, so a parselet of your own
- * can sit between two, as `(bindingPowers.sum + bindingPowers.product) / 2`
- * does.
+ * Sets the order of operations. Each number says how tightly a kind of operator
+ * holds the things next to it. A higher number goes first: `product` is above
+ * `sum`, so `1+2×3` is 1 + (2×3).
  *
- * - `comma`: commas, which join a list into a tuple, as in `1, 2`.
+ * You need these when you add an operator of your own, to say where it falls in
+ * the order. Use one of these numbers, or a number between two of them. For
+ * example, `(bindingPowers.sum + bindingPowers.product) / 2` goes after
+ * multiplication and before addition.
+ *
+ * From last to first:
+ *
+ * - `comma`: commas, which make a list, as in `1, 2`.
  * - `relation`: `=`, `≠`, `<`, `≤`, `>` and `≥`.
- * - `sum`: `+`, `−` and `±` between two operands.
+ * - `sum`: `+`, `−` and `±` between two things.
  * - `product`: `×`, `·` and `÷`.
- * - `implicitProduct`: operands written side by side, as in `2x`. It's
+ * - `implicitProduct`: multiplication without a sign, as in `2x`. It's
  *   tighter than `product`, so `6÷2x` is 6÷(2x).
- * - `unaryMinus`: a leading `−` or `±`, so `-2²` is −(2²) and `-2x` is
- *   (−2)·x.
- * - `mixedNumber`: digits followed by a fraction bead, as in 3⅝, so `-3⅝`
+ * - `unaryMinus`: a `−` or `±` in front of something, so `-2²` is −(2²) and
+ *   `-2x` is (−2)·x.
+ * - `mixedNumber`: a whole number followed by a fraction, as in 3⅝, so `-3⅝`
  *   is −(3⅝).
- * - `script`: a superscript or subscript on what comes before it, and `!`.
+ * - `script`: a superscript or subscript, and `!`.
  *
  * @example
  * ```ts
@@ -44,7 +57,7 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
  *   type StructsParselet,
  * } from "@bamboo-math/strands";
  *
- * // `%` as an operator between sums and products.
+ * // Make `%` an operator that goes after products and before sums.
  * const modParselet: StructsParselet = defineInfixParselet({
  *   bindingPower: (bindingPowers.sum + bindingPowers.product) / 2,
  *   associativity: "left",
@@ -76,8 +89,16 @@ export function charOf(bead: Bead | undefined): string | undefined {
 }
 
 /**
- * Makes a test that passes a char bead holding any
- * of `values`, for a reader's `consume` or `peek`.
+ * Checks whether a bead (one item of typed math) is a certain character. You
+ * need it when writing your own parsing rule, to say which character the rule
+ * looks for.
+ *
+ * It doesn't check a bead right away. It returns a test function, which you
+ * pass to `reader.consume`. `reader.consume(isChar("?"))` moves past the next
+ * bead if it's a `?`, and otherwise does nothing.
+ *
+ * @param values The characters to accept. With several, as in
+ *   `isChar("×", "*")`, any one of them passes.
  *
  * @example
  * ```ts
@@ -85,7 +106,7 @@ export function charOf(bead: Bead | undefined): string | undefined {
  * import { symbol } from "@bamboo-math/structs";
  * import { isChar, type StructsParselet } from "@bamboo-math/strands";
  *
- * // `?` is a symbol named "unknown".
+ * // Make `?` a variable named "unknown".
  * const unknownParselet: StructsParselet = defineLeafParselet({
  *   parse: (reader) =>
  *     reader.consume(isChar("?")) ? symbol("unknown") : undefined,
@@ -97,10 +118,17 @@ export function isChar(...values: string[]): (bead: Bead) => boolean {
 }
 
 /**
- * Makes a test that passes a bead of `type`, for a
- * reader's `consume` or `peek`. It's a type guard, so
- * `reader.consume(isBead(radical))` returns the bead typed with its slots,
- * ready for {@link parseSlot}.
+ * Checks whether a bead (one item of typed math) is a certain kind of
+ * structure, such as a fraction or a radical. You need it when writing your own
+ * parsing rule for a structure. For plain characters, use {@link isChar}.
+ *
+ * It returns a test function, which you pass to `reader.consume`.
+ * `reader.consume(isBead(radical))` moves past the next bead if it's a radical,
+ * and returns it. TypeScript then knows which slots the bead has, so you can go
+ * on to parse them with {@link parseSlot}.
+ *
+ * @param type The bead type to accept, such as `radical`, or one of your own
+ *   from {@link defineBeadType}. Pass the type itself, not its name.
  *
  * @example
  * ```ts
@@ -155,14 +183,26 @@ type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
     }[KnownNames<Slots>];
 
 /**
- * Parses the whole strand in one of `bead`'s
- * slots, with the same parselets and context, and returns it. `bead` must be
- * the bead `reader` consumed last, as {@link isBead} takes it. Returns
- * `undefined` when the slot is absent or its strand doesn't parse; the
- * issues are reported in the parse result. Source ranges inside the result
- * point into the slot's strand. A misspelled slot name is a type error.
+ * Works out what's inside a structure, such as the numerator of a fraction. You
+ * need it when writing your own parsing rule for a structure: take the bead
+ * with `reader.consume`, then call this for each of its slots (the places that
+ * hold more math).
  *
- * @throws {Error} If `bead` isn't the bead `reader` consumed last.
+ * The slot's contents are parsed with the same grammar and context as
+ * everything else. If they're incomplete, the problem is added to the parse
+ * result's `issues` for you, so your rule can just return `undefined`.
+ *
+ * @param reader The reader that your rule's `parse` function was given.
+ * @param bead The structure whose slot to parse. It must be the bead that
+ *   `reader.consume` returned last.
+ * @param address Which slot, such as `{ slot: "numerator" }`. For a slot that
+ *   repeats, such as a cell of a matrix, say which one:
+ *   `{ array: "cells", row: 0, col: 1, slot: "entry" }`. TypeScript reports a
+ *   name that the bead doesn't have.
+ * @returns What the slot's contents mean, or `undefined` when they couldn't
+ *   be understood or when the slot is optional and absent.
+ *
+ * @throws {Error} If `bead` isn't the bead that `reader` consumed last.
  *
  * @example
  * ```ts

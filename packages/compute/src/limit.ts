@@ -42,46 +42,44 @@ import { rewriteBottomUp } from "./walk.js";
 // decide is estimated numerically, and comes back approximate.
 
 /**
- * Why {@link findLimit} found no limit, told apart
- * by `kind`.
+ * Explains why {@link findLimit} found no limit. The `kind` tells you which
+ * reason it is:
+ *
+ * - `noValue`: the expression has no values next to the point on `side`. For
+ *   example, `√x` has none to the left of `0`, so it has no two-sided limit
+ *   there. You also get this if a letter has no value in the scope.
+ * - `sidesDiffer`: the limit from the left is different from the limit from the
+ *   right, so there's no single answer. At `0`, `1/x` goes to `−∞` on one side
+ *   and `∞` on the other. `left` and `right` are the two limits.
+ * - `oscillates`: the expression keeps moving back and forth without settling
+ *   on a value, as `sin(1/x)` does near `0`.
+ * - `unknown`: there may be a limit, but it couldn't be found. You also get
+ *   this if the point has no value, or if it can't work out where the cases of
+ *   a piecewise function change.
+ *
+ * The first three mean that the limit doesn't exist, as long as every letter
+ * has a value.
  */
 export type LimitProblem =
-  /**
-   * The expression has no values next to the point
-   * on `side`, as `√x` has none left of `0`. A two-sided limit needs values
-   * on both sides, so `√x` has no two-sided limit at `0`. A symbol the scope
-   * doesn't give leaves no values on either side.
-   */
   | { readonly kind: "noValue"; readonly side: "left" | "right" | "both" }
-  /**
-   * Each side has a limit, but they differ, as
-   * `1/x` goes to `−∞` from the left of `0` and `∞` from the right. `left`
-   * and `right` are the two one-sided limits.
-   */
   | { readonly kind: "sidesDiffer"; readonly left: Node; readonly right: Node }
-  /**
-   * The expression stays bounded without
-   * approaching any value, as `sin(1/x)` does near `0`.
-   */
   | { readonly kind: "oscillates" }
-  /**
-   * Neither the rules nor estimating from nearby
-   * values could settle it. Also given when `point` has no value, and when
-   * the places where a piecewise function's cases change can't be found.
-   */
   | { readonly kind: "unknown" };
 
 /**
- * What {@link findLimit} returns: either the
- * limit's `value`, or the `problem` that kept it from being found. Check
- * `problem` first.
+ * A `LimitResult` is what {@link findLimit} returns: either the limit, as
+ * `value`, or a `problem` that says why there isn't one. Check `problem` first.
+ *
+ * `value` is a struct, not a JavaScript number. It's exact where possible, such
+ * as `π/2` or `e`, and is `∞` or `−∞` when the expression grows without bound.
+ * When the limit had to be estimated, it's an approximate number.
  */
 export type LimitResult =
   | {
       /**
-       * The limit. It's exact where the rules
-       * settle it, such as `π/2` or `e`, `∞` or `−∞` for an infinite limit,
-       * and an approximate number where it had to be estimated.
+       * The limit, as a struct. It's exact where possible, such as `π/2` or
+       * `e`, `∞` or `−∞` for an infinite limit, and an approximate number where
+       * it had to be estimated.
        */
       readonly value: Node;
       readonly problem?: undefined;
@@ -95,14 +93,16 @@ export type LimitResult =
 /** Options for {@link findLimit}. */
 export interface FindLimitOptions {
   /**
-   * Approach the point only from below (`left`) or
-   * only from above (`right`). By default the limit is two-sided. A limit at
-   * `∞` or `−∞` is always one-sided, and ignores this.
+   * Which side to approach the point from: `"left"` for values below it, or
+   * `"right"` for values above it. Leave it out for an ordinary two-sided
+   * limit. A limit at `∞` or `−∞` can only be approached from one side, so this
+   * is ignored there.
    */
   readonly side?: "left" | "right";
   /**
-   * Values and definitions for the expression's
-   * other symbols and functions.
+   * The values of any other letters in the expression, such as `{ a: 3 }`, and
+   * the definitions of any functions. Every other letter needs a value here, or
+   * no limit is found.
    */
   readonly scope?: Scope;
 }
@@ -702,37 +702,47 @@ export function provenInfinite(
 }
 
 /**
- * Finds the value an expression approaches as
- * `variable` approaches `point`, as in `sin x / x → 1` as `x → 0`. The
- * limit is two-sided unless the `side` option says otherwise.
- * `point` can be `∞` or `−∞`, written as `constants.infinity` or its
- * negation.
+ * Finds a limit: the value an expression gets closer and closer to as its
+ * variable approaches a point. For example, `sin x / x` approaches `1` as `x`
+ * approaches `0`, even though it has no value at `0` itself.
  *
- * It works by the algebra of limits, finding each part's limit and combining
- * them. Where that meets `0/0` or `∞/∞`, it cancels common factors and then
- * uses L'Hôpital's rule. `0·∞`, `0⁰`, `∞⁰` and `1^∞` are rewritten into
- * those forms first. A part like `sin x` at `∞`, which has no limit but
- * stays between `−1` and `1`, still gives a limit of `0` when multiplied by
- * something that goes to `0`. Values are exact where they can be: `π/2` for
- * `arctan x` at `∞`, and `e` for `(1 + 1/x)ˣ`.
+ * By default the point is approached from both sides, and the limit exists only
+ * if they agree. Use the `side` option for a one-sided limit. To find a limit
+ * at infinity, pass `constants.infinity` from `@bamboo-math/structs` as the
+ * point, or `negate(constants.infinity)` for `−∞`.
  *
- * Each side of a piecewise function has the limit of the case that holds
- * right beside the point on that side, whatever its value at the point.
+ * Answers are exact where possible: `arctan x` approaches `π/2` at `∞`, and
+ * `(1 + 1/x)ˣ` approaches `e`. It works as you would by hand. It finds the
+ * limit of each part and combines them, and when that gives something undecided
+ * such as `0/0`, it cancels common factors and uses L'Hôpital's rule. If that
+ * doesn't settle it, it estimates the limit from values near the point, and the
+ * answer is an approximate number.
  *
- * A limit the rules can't settle, such as some cases of `∞ − ∞`, is
- * estimated from values near the point and comes back as an approximate
- * number. When there's no limit, the result's `problem` says why.
+ * For a piecewise function, each side uses the case that applies just beside
+ * the point, whatever the value at the point is.
  *
- * @param point - The value `variable` approaches.
+ * @param node - The expression, as a struct (an object that describes what math
+ *   means).
+ * @param variable - The variable that approaches the point, usually as its
+ *   name, such as `"x"`.
+ * @param point - What the variable approaches: a number such as `0`, an
+ *   expression such as `π/2`, or `∞`.
+ * @param options - Which side to approach from, and the values of any other
+ *   letters.
+ * @returns The limit as `value`, or a `problem`. Check `problem` first.
  *
  * @example
  * ```ts
  * import { findLimit } from "@bamboo-math/compute";
  * import { call, constants, divide } from "@bamboo-math/structs";
  *
+ * // sin x / x, as x → 0
  * findLimit(divide(call(constants.sin, "x"), "x"), "x", 0); // → { value: 1 }
+ *
+ * // 1/x, as x → 0
  * findLimit(divide(1, "x"), "x", 0);
  * // → { problem: { kind: "sidesDiffer", left: −∞, right: ∞ } }
+ * findLimit(divide(1, "x"), "x", 0, { side: "right" }); // → { value: ∞ }
  * ```
  */
 export function findLimit(
@@ -742,9 +752,15 @@ export function findLimit(
   options?: FindLimitOptions,
 ): LimitResult;
 /**
- * Finds the value of a limit written as a node,
- * such as `lim_{x→0} sin x / x`, using its variable, point and side. A side
- * written in the limit takes the place of the `side` option.
+ * Finds the value of a limit that's already written as one, such as
+ * `lim_{x→0} sin x / x`. Use this when someone has typed the limit notation
+ * themselves. The variable, the point and the side all come from the limit.
+ *
+ * @param written - The limit, as a struct. You can build one with `limit` from
+ *   `@bamboo-math/structs`.
+ * @param options - Usually just `scope`, with the values of other letters.
+ *   `side` is used only if the limit doesn't have a side of its own.
+ * @returns The limit as `value`, or a `problem`. Check `problem` first.
  */
 export function findLimit(
   written: Limit,

@@ -71,14 +71,39 @@ export const systemBead = defineBead({
 });
 
 /**
- * The plugin that brings the bead type for a system
- * of equations, drawn as a brace before a column of equations.
+ * Lets a math input hold a system of equations, drawn as a tall brace in front
+ * of a column of equations.
  *
- * A system is read as MathSpeak reads a one-column layout: "StartLayout
- * Enlarged left brace 1st Row x plus y equals 7 2nd Row … EndLayout". It
- * brings no shorthand or key to make one, so a system only gets into the
- * contents from code or a paste; once there, Enter adds an equation. Its
- * styles are in `@bamboo-math/input/dom/systems.css`.
+ * There's no key or word that makes one yet, so people can't type a system from
+ * scratch. It has to come from a paste, or from your code, as in the example
+ * below. Once a system is in the input, it can be edited, and Enter adds
+ * another equation.
+ *
+ * This plugin is included in `defaults()`. If you're building your own list of
+ * plugins, also import its stylesheet, `@bamboo-math/input/dom/systems.css`.
+ *
+ * Screen readers hear each equation as a numbered row: "StartLayout Enlarged
+ * left brace 1st Row x plus y equals 7 2nd Row … EndLayout". That's the wording
+ * of MathSpeak, a standard for speaking math.
+ *
+ * @example
+ * ```ts
+ * import { bead, char, system } from "@bamboo-math/strands";
+ *
+ * const chars = (text: string) =>
+ *   [...text].map((value) => bead(char, { value }));
+ *
+ * // Pass this as the `value` of an input to start with this system.
+ * const value = [
+ *   bead(
+ *     system,
+ *     {},
+ *     {
+ *       equations: [{ equation: chars("x+y=7") }, { equation: chars("x−y=1") }],
+ *     },
+ *   ),
+ * ];
+ * ```
  */
 export const systems = definePlugin("systems", () => ({
   beads: [systemBead],

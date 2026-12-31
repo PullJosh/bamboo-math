@@ -12,16 +12,20 @@ import {
 // same node, by identity, wherever it changed nothing.
 
 /**
- * Options every operation accepts, such as
- * {@link expand} or {@link factor}. An operation normally rewrites the whole
- * tree it's given.
+ * Options shared by the functions that rewrite an expression, such as
+ * {@link expand} and {@link factor}. By default they rewrite every part of the
+ * expression they're given.
  */
 export interface OperationOptions {
   /**
-   * The path from the root to the subtree to rewrite,
-   * as {@link nodeAt} reads it. The rest of
-   * the tree is left as it is. The operation throws a `RangeError` when there
-   * is no node at the path. Defaults to the root.
+   * Rewrites only one part of the expression, and leaves the rest as it is.
+   * Give the path to that part: the property names and indexes that lead to it
+   * from the top. For example, `["operands", 1]` is the right side of an
+   * equation, and `["args", 0]` is the first term of a sum. Leave it out to
+   * rewrite the whole expression.
+   *
+   * If nothing is at the path, the function throws a `RangeError`.
+   * {@link nodeAt} in `@bamboo-math/structs` shows what a path leads to.
    */
   readonly at?: readonly PathStep[];
 }

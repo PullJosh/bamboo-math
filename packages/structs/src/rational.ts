@@ -1,9 +1,8 @@
 import type { Rational, RationalNotation, RationalStyle } from "./node.js";
 
 /**
- * An integer given as a bigint, a number or a
- * string of digits such as `"-12"`. A number must be a safe integer; use a
- * bigint or a string for anything larger.
+ * This can be a bigint, a number or a string of digits such as `"-12"`. A
+ * number must be a safe integer; use a bigint or a string for anything larger.
  */
 export type IntegerLike = bigint | number | string;
 
@@ -86,8 +85,22 @@ export function oppositeOf(rational: Rational): Rational {
 }
 
 /**
- * The numerator and denominator of `rational` as
- * bigints, for arithmetic. The numerator carries the sign.
+ * Gets the top and bottom of an exact number as bigints, so that you can
+ * calculate with them. A {@link Rational}, which is any exact number, stores
+ * them as strings.
+ *
+ * @param rational - The number, such as `fraction(1, 2)` or `decimal("0.5")`.
+ *
+ * @returns The `numerator` and `denominator` in lowest terms. The numerator is
+ * negative for a negative number, and the denominator is always positive.
+ *
+ * @example
+ * ```ts
+ * import { decimal, rationalParts } from "@bamboo-math/structs";
+ *
+ * const { numerator, denominator } = rationalParts(decimal("-0.50"));
+ * // numerator is -1n and denominator is 2n
+ * ```
  */
 export function rationalParts(rational: Rational): {
   numerator: bigint;
@@ -225,9 +238,23 @@ function unsignedDecimal(
 }
 
 /**
- * The parts a printer writes a rational with, as
- * {@link spellRational} works them out. Every string of digits is unsigned,
- * and `negative` says whether the number has a minus sign.
+ * A `RationalSpelling` is a number split into the pieces you'd write it with,
+ * such as the 2 and the 4 of `2/4`. You get one from {@link spellRational}, if
+ * you're writing code to display math yourself.
+ *
+ * Check `notation` to find out how the number is written and which pieces it
+ * has:
+ *
+ * - `"integer"` and `"decimal"` have `digits`, such as `"12"` or `"0.50"`.
+ * - `"percent"` has the `digits` before the percent sign.
+ * - `"fraction"` has a `numerator` and `denominator`. When `signOnNumerator` is
+ *   `true`, a minus sign goes on top, as in `(−1)/2`, rather than in front.
+ * - `"mixed"` has the `whole` number, then its fraction's `numerator` and
+ *   `denominator`.
+ * - `"scientific"` has the `mantissa`, such as `"1.20"`, and the `exponent`,
+ *   which is the power of ten.
+ *
+ * The digits never include a minus sign. `negative` says whether there is one.
  */
 export type RationalSpelling =
   | {
@@ -293,13 +320,22 @@ export type RationalSpelling =
     };
 
 /**
- * The notation and digits to write `rational`
- * with, from its value and style. Printers share it so that every output
- * format writes a rational's digits the same way.
+ * Works out which digits to write for an exact number, such as `"0.50"`, or
+ * `"2"` over `"4"`. You only need it if you're writing code to display math
+ * yourself. Bamboo's own formats use it too, so they all write numbers the same
+ * way.
  *
- * When the style asks for a notation the value can't be written in, such
- * as a decimal for ⅓, it falls back to an integer or fraction, as for no
- * style.
+ * An exact number (a {@link Rational}) stores its value in lowest terms, and
+ * separately how it was written. This puts the two together: ½ written as `2/4`
+ * gives you a 2 and a 4.
+ *
+ * Some numbers can't be written the way their style asks, such as ⅓ as a
+ * decimal, which would never end. You get an integer or a fraction for those.
+ *
+ * @param rational - The number to write.
+ *
+ * @returns The way to write the number, in `notation`, and the digits for it.
+ * See {@link RationalSpelling}.
  *
  * @example
  * ```ts
