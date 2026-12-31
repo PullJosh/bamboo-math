@@ -446,6 +446,23 @@ describe("state and value", () => {
     expect(input.value).toBe(typed);
   });
 
+  test("deleting with just a caret changes, reports and says nothing, and keeps what can be redone", async () => {
+    const { element, input, events } = mount({ value: [a] });
+    input.act((tx) => tx.insert([b]));
+    input.act((tx) => tx.undo());
+    const recorder = recordAnnouncements(element);
+    const { state } = input;
+    const before = await recorder.said();
+    events.mockClear();
+    input.act((tx) => tx.delete());
+    input.act((tx) => tx.insert([]));
+    expect(input.state).toBe(state);
+    expect(state.history.redo).toHaveLength(1);
+    expect(events).not.toHaveBeenCalled();
+    expect(await recorder.said()).toEqual(before);
+    recorder.stop();
+  });
+
   test("setting the value to a root strand that wasn't reported replaces the contents, even if the input holds it", () => {
     const { input } = mount();
     const root = [a, b];

@@ -94,6 +94,11 @@ export function setSlot(
         );
   return { ...bead, slots: { ...bead.slots, [address.array]: array } };
 }
+
+/** Whether a range covers nothing, as a caret's does. */
+export const isEmptyRange = (range: Range): boolean =>
+  range.kind === "strand" && range.start === range.end;
+
 /**
  * Deletes what a range covers and leaves a caret
  * where the range started.

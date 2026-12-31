@@ -169,6 +169,38 @@ describe("ignoring a press", () => {
     expect(after?.state.root).toEqual(chars("#"));
   });
 
+  test.each<[string, (tx: Transaction) => void]>([
+    ["delete with just a caret", (tx) => tx.delete()],
+    [
+      "delete of an empty range",
+      (tx) =>
+        tx.delete({
+          kind: "strand",
+          path: [],
+          start: 0,
+          end: 0,
+          direction: "ltr",
+        }),
+    ],
+    ["insert of nothing with just a caret", (tx) => tx.insert([])],
+    [
+      "insert of nothing, as typing",
+      (tx) => tx.insert([], { mergeTyping: true, applyShorthands: true }),
+    ],
+  ])("%s takes nothing", (_, nothing) => {
+    const state = { ...createState(chars("ab")), selection: caret(1) };
+    const reading = { platform: "other", reading: true } as const;
+    expect(act(state, configWith([]), reading, nothing)).toBeUndefined();
+    // So the next key handler gets the press: the catch-all types it.
+    const after = handleKeyPress(
+      state,
+      { key: "#" },
+      configWith([on("#", nothing)]),
+      { platform: "other" },
+    );
+    expect(after?.state.root).toEqual(chars("a#b"));
+  });
+
   test("undo with nothing to undo still takes the press", () => {
     const after = handleKeyPress(createState([]), undo, configWith([]), {
       platform: "other",
@@ -506,6 +538,39 @@ describe("act", () => {
       },
     );
     expect(after?.state.root).toEqual(chars("π"));
+  });
+
+  test("inserting nothing over a selection deletes it", () => {
+    const state = {
+      ...createState(chars("abc")),
+      selection: {
+        anchor: { path: [], gap: 0 },
+        head: { path: [], gap: 2 },
+      },
+    };
+    const after = act(state, config, { platform: "other" }, (tx) =>
+      tx.insert([], { mergeTyping: true }),
+    );
+    expect(after?.state).toMatchObject({
+      root: chars("c"),
+      selection: caret(0),
+    });
+    expect(after?.state.history.undo).toHaveLength(1);
+  });
+
+  test("deleting nothing beside another action adds nothing to it", () => {
+    const state = { ...createState(chars("ab")), selection: caret(2) };
+    const after = act(
+      state,
+      config,
+      { platform: "other", reading: true },
+      (tx) => {
+        tx.select(caret(0));
+        tx.delete();
+      },
+    );
+    expect(after?.state.root).toBe(state.root);
+    expect(after?.state.history).toEqual(state.history);
   });
 
   test("returns undefined when no action is taken", () => {

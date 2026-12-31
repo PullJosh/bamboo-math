@@ -15,7 +15,13 @@ import {
   type ClipboardContent,
 } from "./clipboard.js";
 import type { InputConfig, InputContext } from "./config.js";
-import { caretAt, deleteRange, insert, replaceRange } from "./edit.js";
+import {
+  caretAt,
+  deleteRange,
+  insert,
+  isEmptyRange,
+  replaceRange,
+} from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
 import {
@@ -205,8 +211,8 @@ export interface Transaction {
    * first one.
    *
    * @param range - What to delete, in the form that {@link Transaction.range}
-   *   gives. Defaults to what's selected. If that's just a caret, nothing is
-   *   removed, but it still counts as an edit, so check for a selection first.
+   *   gives. Defaults to what's selected. If that's just a caret, nothing
+   *   happens.
    */
   delete(range?: Range): void;
   /**
@@ -713,6 +719,12 @@ export function runTransaction(
       },
     },
     insert(beads, options = {}) {
+      open("insert");
+      // Inserting nothing only deletes what's selected, if anything is.
+      if (beads.length === 0) {
+        tx.delete();
+        return;
+      }
       action(
         "insert",
         () => {
@@ -724,13 +736,10 @@ export function runTransaction(
         { action: "edit", name: "insert", beads },
       );
     },
-    delete(range) {
-      edit("delete", () =>
-        deleteRange(
-          draft,
-          range ?? rangeOf(draft.root, draft.selection, config),
-        ),
-      );
+    delete(range = tx.range) {
+      open("delete");
+      if (isEmptyRange(range)) return;
+      edit("delete", () => deleteRange(draft, range));
     },
     select(target) {
       const selection = "gap" in target ? caretAt(target) : target;
