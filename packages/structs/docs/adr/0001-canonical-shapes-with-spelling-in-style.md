@@ -22,7 +22,7 @@ So **a spelling never changes a node's shape. It is only ever style.** Concretel
 - **Keep structs structural** and let compute normalize: rejected because of the log. Every consumer normalized separately, and the copies drifted (`root` and `power` domain logic, three ways of writing minus).
 - **Three representations**: strands (what was typed), a syntax tree that keeps every spelling, and a separate meaning tree with a lowering step between them. Rejected because text already parses into beads (root ADR 0001), so strands are already the shared record of what was written. A syntax tree would mostly repeat strands, and the lowering step and its provenance map would be a second thing to keep right. Compute's private views (polynomials, and later rational functions) already serve as a working canonical form where it needs one.
 - **Fold `divide` into `multiply` with negative powers**: rejected. `divide` maps directly onto a fraction bead and onto LaTeX, `x/y` would gain a `−1` exponent that no bead covers, and the log's complaint (`x · x⁻¹` not cancelling) is better solved inside compute.
-- **Treat `ⁿ√a` as `a^(1/n)`**: rejected for now. For real numbers they differ: an odd root of a negative number is defined, but a power is defined only when its exponent is a rational with an odd denominator. The duplicated domain logic should instead be shared inside compute.
+- **Treat `ⁿ√a` as `a^(1/n)`**: rejected for now. For real numbers they differ: an odd root of a negative number is defined, but a power is defined only when its exponent is a rational with an odd denominator. (That goes by the exponent's exact value, not how it's written, so `1 ÷ 3` counts like `⅓`.) The duplicated domain logic should instead be shared inside compute.
 
 ## Consequences
 

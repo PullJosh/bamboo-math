@@ -1,11 +1,17 @@
 import type { Node } from "@bamboo-math/structs";
+import { exactlyKnown } from "./exact.js";
+import { rationalOf, type ExactNumber } from "./exactNumber.js";
+import { evaluateFloat } from "./float.js";
+import * as Q from "./q.js";
+import type { Scope } from "./scope.js";
 
 // The real domain of powers and roots, in one place. `ⁿ√a` is `a^(1/n)`
 // except for one rule (structs ADR 0001): an odd root of a negative is real,
-// while a power of a negative is real only when its exponent is written as a
-// rational with an odd denominator (or is a whole number). Both are described
-// here as a `RealExponent`, so evaluation, restrictions and solving read one
-// copy of the rules.
+// while a power of a negative is real only when its exponent is a rational
+// with an odd denominator (or is a whole number). That goes by the exponent's
+// exact value, not how it's written: 1 ÷ 3, and 1/n where n is 3, are both ⅓.
+// Both are described here as a `RealExponent`, so evaluation, restrictions and
+// solving read one copy of the rules.
 
 /** An exponent, as far as which bases have a real power. */
 export interface RealExponent {
@@ -19,23 +25,43 @@ export interface RealExponent {
   readonly oddDenominator?: { readonly evenNumerator: boolean };
 }
 
+/** An exponent that's exactly `q`, which is in lowest terms. */
+export function rationalExponent(q: Q.Q): RealExponent {
+  const value = Q.toNumber(q);
+  if (q.d % 2n === 0n) return { value };
+  return { value, oddDenominator: { evenNumerator: q.n % 2n === 0n } };
+}
+
+/** An exponent known exactly, or nothing if it isn't rational. */
+export function knownExponent(exact: ExactNumber): RealExponent | undefined {
+  const q = rationalOf(exact);
+  return q && rationalExponent(q);
+}
+
 /**
- * The exponent of `base^exponent`, given the exponent's value: real for a
- * negative base when it's whole, or written as a rational with an odd
- * denominator.
+ * An exponent known only in floating point, as one that isn't rational or has
+ * a compiled variable in it is: real for a negative base when it's whole.
  */
-export function powerExponent(exponent: Node, value: number): RealExponent {
-  if (
-    exponent.kind === "rational" &&
-    BigInt(exponent.denominator) % 2n === 1n
-  ) {
-    const evenNumerator = BigInt(exponent.numerator) % 2n === 0n;
-    return { value, oddDenominator: { evenNumerator } };
-  }
-  if (Number.isInteger(value)) {
-    return { value, oddDenominator: { evenNumerator: value % 2 === 0 } };
-  }
-  return { value };
+export function floatExponent(value: number): RealExponent {
+  return Number.isInteger(value)
+    ? { value, oddDenominator: { evenNumerator: value % 2 === 0 } }
+    : { value };
+}
+
+/**
+ * The exponent of `base^exponent`, with symbols valued by `scope`: by its exact
+ * value if it has one, or else by `value`, its value in floating point.
+ */
+export function powerExponent(
+  exponent: Node,
+  scope: Scope,
+  value?: number,
+): RealExponent {
+  const exact = exactlyKnown(exponent, scope);
+  return (
+    (exact && knownExponent(exact)) ??
+    floatExponent(value ?? evaluateFloat(exponent, scope))
+  );
 }
 
 /**

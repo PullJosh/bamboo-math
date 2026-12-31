@@ -1549,3 +1549,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Conditions are relations, so the equations of their edges can be passed to code that already breaks a graph where an expression is 0. A surface needed no more than that, even with conditions such as `x² + y² < 4`.
 - **Friction**:
   - Every sampler looks for its own breaks, and one that hadn't been told about cases still gave a graph that looked nearly right: a steep wall in place of a jump, or a closed end that should have been open.
+
+### 2026-12-30: Powers of negatives by the exponent's exact value
+
+- **Structs**: `Rational`, `Apply` (`power`, `divide`), `SymbolNode`, `Lambda`, `Summation`
+- **Task**: have everything in compute agree that `(−8)^(1 ÷ 3)` is −2, as `evaluateExact` did. This replaces the rule in "Restrictions and special points for graphing", which went by whether the exponent was a `Rational`.
+- **Affordances**:
+  - A `Rational` holds an exact fraction, and every other exponent can be worked out to one, so `1 ÷ 3`, `2 ÷ 6`, `⅓ + 0` and `1/n` with n = 3 all reach the same rule without being rewritten first.
+  - `freeSymbols` tells which exponents depend on a variable, so all the others can be worked out once, when a function is compiled.
+- **Friction**:
+  - `1 ÷ 3` and `⅓` are different nodes with the same value, and code that read the node's kind looked right until the two were compared. Nothing in the types says that a question about a value shouldn't be answered from the kind.
+  - A number in floating point can't say whether it's ⅓, so a function's argument and a sum's index have to carry their exact values through compiling. An argument that depends on a sum's index still doesn't.
+- **Alternatives**: `divide(1, 3)` could build a `Rational`, but then `1 ÷ 3` and `⅓` couldn't be told apart by `check`, and `1/n` would still need this.

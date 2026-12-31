@@ -135,7 +135,7 @@ export function restrictions(
           return;
         case "power":
           if (has(b!)) add(gt(a!, zero));
-          else baseRestriction(a!, powerExponent(b!, valueOf(b!)));
+          else baseRestriction(a!, powerExponent(b!, scope));
           return;
       }
       return;

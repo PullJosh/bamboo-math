@@ -102,7 +102,7 @@ describe("compileFloat", () => {
   });
 
   // ⁿ√a and a^(1/n) share their real domain: a root's odd index, like a
-  // power's exponent written as a rational with an odd denominator, is real
+  // power's exponent that's a rational with an odd denominator, is real
   // for a negative base.
   test.each([2, 3, -2, -3, 4, 5])(
     "the %ith root agrees with the power of its reciprocal",

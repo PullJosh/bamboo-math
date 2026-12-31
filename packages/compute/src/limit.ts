@@ -374,7 +374,7 @@ function limitBy(whole: Node, approach: Approach): Lim {
     }
     if (!has(b)) {
       const power = lb as Extract<Lim, { kind: "finite" }>;
-      return fixedPower(a, la, powerExponent(b, power.value), (base) =>
+      return fixedPower(a, la, powerExponent(b, scope, power.value), (base) =>
         apply("power", [base, power.node]),
       );
     }

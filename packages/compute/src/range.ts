@@ -264,7 +264,7 @@ export function compileRange(
         if (!Number.isNaN(value)) {
           const real = isRoot
             ? rootExponent(value)
-            : powerExponent(second, value);
+            : powerExponent(second, scope, value);
           return of((a) => power(a!, real));
         }
         // With an exponent that varies, only a positive base has values that

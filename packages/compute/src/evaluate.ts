@@ -53,7 +53,7 @@ export function evaluate(
         case "negate":
           return -a;
         case "power":
-          return realPower(a, powerExponent(node.args[1]!, b));
+          return realPower(a, powerExponent(node.args[1]!, {}, b));
         case "root":
           return realRoot(a, b);
         case "abs":

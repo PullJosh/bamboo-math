@@ -4,6 +4,7 @@ import {
   logBase,
   type Approximate,
   type Integral,
+  type Lambda,
   type Limit,
   type Node,
   type Piecewise,
@@ -11,16 +12,21 @@ import {
   symbolKey,
 } from "@bamboo-math/structs";
 import { carriedOut } from "./differentiate.js";
+import { exactNumber } from "./exact.js";
+import { exactOf, type ExactNumber } from "./exactNumber.js";
 import { geometricRatio, ratioMargin } from "./geometric.js";
 import { compileTruth, domainTest } from "./holds.js";
 import { findLimit } from "./limit.js";
 import { integralBetween, integrate } from "./integrate/index.js";
 import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
+import * as Q from "./q.js";
 import {
-  powerExponent,
+  floatExponent,
+  knownExponent,
   realPower,
   realRoot,
   rootExponent,
+  type RealExponent,
 } from "./realPower.js";
 import type { Scope } from "./scope.js";
 import { undefinedTest } from "./undefinedSides.js";
@@ -69,6 +75,22 @@ export function realFactorial(n: number): number {
  */
 type Compiled = (values: readonly number[], args: readonly number[]) => number;
 
+/** A name bound around a piece of an expression: a lambda's or an index. */
+interface Param {
+  readonly name: string;
+  /**
+   * What a lambda's argument is exactly, if that's known and doesn't depend on
+   * the variables, or that it's an index, which is always whole.
+   */
+  readonly exact?: ExactNumber | "index";
+}
+
+const namesOf = (params: readonly Param[]) => params.map(({ name }) => name);
+
+/** Where `name` is among `params`: the innermost, where it's bound twice. */
+const placeOf = (name: string, params: readonly Param[]) =>
+  namesOf(params).lastIndexOf(name);
+
 const constant =
   (n: number): Compiled =>
   () =>
@@ -105,8 +127,9 @@ const literal = (node: Node): number | undefined =>
  *
  * - **Roots of negative numbers:** a negative number to a power such as `1/3`
  *   or `2/3` has a value, as it does on paper, so `(−8)^(1/3)` is `−2`. The
- *   power must be a single number with an odd denominator, made with
- *   `fraction(1, 3)` and not `divide(1, 3)`.
+ *   power must be exactly a fraction with an odd denominator, but it can be
+ *   worked out, as `1/n` is when `scope` says `n` is `3`. With the variable in
+ *   the power, as in `(−8)^x`, only whole powers have a value.
  * - **Sums and products over a range**, such as `∑_{n=1}^10 n`, are added up
  *   term by term. The bounds must be whole numbers, with at most 10,000 terms.
  *   With no terms, a sum is `0` and a product is `1`.
@@ -195,14 +218,24 @@ export function compileFloatOf(
   return (values) => compiled(values, noArgs);
 }
 
+/** A key for a parameter's exact value, the same for equal ones. */
+const keyOfExact = (exact: Param["exact"]) =>
+  typeof exact === "object"
+    ? exact.map(({ q, pi, r }) => `${q.n}/${q.d}π${pi}√${r}`).join("+") || "0"
+    : "";
+
 /** The compiler for one scope and its variables, with each definition compiled once. */
 function compilerFor(scope: Scope, variables: readonly string[]) {
   const definitions = new Map<string, Compiled>();
   const functions = new Map<string, { arity: number; body: Compiled }>();
+  // The variables hide what the scope gives them, inside definitions too.
+  const known: Scope = Object.fromEntries(
+    Object.entries(scope).filter(([name]) => !variables.includes(name)),
+  );
 
   const compile = (
     node: Node,
-    params: readonly string[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): Compiled => {
     const each = (nodes: readonly Node[]) =>
@@ -214,8 +247,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         return constant(Number(node.value));
       case "symbol": {
         const name = symbolKey(node);
-        // The innermost, where a name is bound twice.
-        const index = params.lastIndexOf(name);
+        const index = placeOf(name, params);
         if (index >= 0) return (_, args) => args[index]!;
         const variable = variables.indexOf(name);
         if (variable >= 0) return (values) => values[variable]!;
@@ -259,16 +291,20 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
           case "negate":
             return (v, l) => -a(v, l);
           case "power": {
-            // An exponent written as a number has its real domain worked
-            // out once.
-            const exponent = node.args[1]!;
-            const value = literal(exponent);
-            if (value !== undefined) {
-              const real = powerExponent(exponent, value);
-              return (v, l) => realPower(a(v, l), real);
+            const exponent = exponentAt(node.args[1]!, params, pending);
+            if (!exponent) {
+              return (v, l) => realPower(a(v, l), floatExponent(b(v, l)));
             }
-            return (v, l) =>
-              realPower(a(v, l), powerExponent(exponent, b(v, l)));
+            if (typeof exponent !== "function") {
+              return (v, l) => realPower(a(v, l), exponent);
+            }
+            return (v, l) => {
+              const [base, value] = [a(v, l), b(v, l)];
+              // Only a root of a negative needs more than the exponent's float.
+              const isPlain = base >= 0 || Number.isInteger(value);
+              const exact = isPlain ? undefined : exponent(l);
+              return realPower(base, exact ?? floatExponent(value));
+            };
           }
           case "root": {
             const index = literal(node.args[1]!);
@@ -318,7 +354,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
           const [x] = args;
           return real && args.length === 1 ? (v, l) => real(x!(v, l)) : noValue;
         }
-        const body = functionBody(fn, params, pending);
+        const body = functionBody(fn, node.args, params, pending);
         if (!body || body.arity !== args.length) return noValue;
         return (v, l) =>
           body.body(
@@ -332,16 +368,86 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
   };
 
   /**
+   * `node`'s exact value, given the values of the names bound around it, or
+   * nothing if it has none or depends on a variable or an argument that does.
+   * With an index in it, it's a function of the bound values.
+   */
+  const exactlyAt = (
+    node: Node,
+    params: readonly Param[],
+    pending: ReadonlySet<string>,
+  ):
+    | ExactNumber
+    | ((args: readonly number[]) => ExactNumber | undefined)
+    | undefined => {
+    const locals = new Map<string, ExactNumber>();
+    const indexes: [name: string, place: number][] = [];
+    for (const s of freeSymbols(node)) {
+      const name = symbolKey(s);
+      const place = placeOf(name, params);
+      if (place < 0) {
+        if (variables.includes(name)) return undefined;
+        continue;
+      }
+      const { exact } = params[place]!;
+      if (!exact) return undefined;
+      if (exact === "index") indexes.push([name, place]);
+      else locals.set(name, exact);
+    }
+    const valueIn = (values: ReadonlyMap<string, ExactNumber>) => {
+      const value = exactNumber(node, known, values, pending);
+      return "reason" in value ? undefined : value;
+    };
+    if (indexes.length === 0) return valueIn(locals);
+    return (args) => {
+      const values = new Map(locals);
+      for (const [name, place] of indexes) {
+        values.set(name, exactOf(Q.q(BigInt(args[place]!))));
+      }
+      return valueIn(values);
+    };
+  };
+
+  /**
+   * A power's exponent as it's known exactly, or nothing if only its value in
+   * floating point is. With an index in it, it's a function of the bound
+   * values, which works out the exponent for each value of the index once.
+   */
+  const exponentAt = (
+    node: Node,
+    params: readonly Param[],
+    pending: ReadonlySet<string>,
+  ):
+    | RealExponent
+    | ((args: readonly number[]) => RealExponent | undefined)
+    | undefined => {
+    const exact = exactlyAt(node, params, pending);
+    if (typeof exact !== "function") return exact && knownExponent(exact);
+    const found = new Map<string, RealExponent | undefined>();
+    const indexes = params.flatMap((p, i) => (p.exact === "index" ? [i] : []));
+    return (args) => {
+      const key = indexes.map((i) => args[i]).join();
+      if (!found.has(key)) {
+        // A sum over a range that moves with the variables never repeats.
+        if (found.size >= maxIndexTerms) found.clear();
+        const value = exact(args);
+        found.set(key, value && knownExponent(value));
+      }
+      return found.get(key);
+    };
+  };
+
+  /**
    * A derivative compiled as what it is once carried out, which sees the
    * variables and the lambda parameters around it, not the scope's values
    * for them.
    */
   const compileDerivative = (
     node: Node,
-    params: readonly string[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): Compiled => {
-    const out = carriedOut(node, scope, [...variables, ...params]);
+    const out = carriedOut(node, scope, [...variables, ...namesOf(params)]);
     return out ? compile(out, params, pending) : noValue;
   };
 
@@ -350,8 +456,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    * the variables or the lambda parameters around it, and otherwise at
    * each call, with their values in the scope.
    */
-  const compileLimit = (node: Limit, params: readonly string[]): Compiled => {
-    const outer = [...variables, ...params];
+  const compileLimit = (node: Limit, params: readonly Param[]): Compiled => {
+    const outer = [...variables, ...namesOf(params)];
     const depends = freeSymbols(node).some((s) => outer.includes(symbolKey(s)));
     const valueIn = (values: Scope) => {
       const found = findLimit(node, { scope: values });
@@ -361,7 +467,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     return (v, l) => {
       const values: Record<string, number | Node> = { ...scope };
       variables.forEach((name, i) => (values[name] = v[i]!));
-      params.forEach((name, i) => (values[name] = l[i]!));
+      params.forEach(({ name }, i) => (values[name] = l[i]!));
       return valueIn(values);
     };
   };
@@ -372,10 +478,10 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    */
   const compileIntegral = (
     node: Integral & { bounds: NonNullable<Integral["bounds"]> },
-    params: readonly string[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): Compiled => {
-    const outer = [...variables, ...params];
+    const outer = [...variables, ...namesOf(params)];
     const isOuter = (s: SymbolNode) => outer.includes(symbolKey(s));
     const depends = freeSymbols(node).some(isOuter);
     const valueIn = (values: Scope) => {
@@ -386,7 +492,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     const slow: Compiled = (v, l) => {
       const values: Record<string, number | Node> = { ...scope };
       variables.forEach((name, i) => (values[name] = v[i]!));
-      params.forEach((name, i) => (values[name] = l[i]!));
+      params.forEach(({ name }, i) => (values[name] = l[i]!));
       return valueIn(values);
     };
     // The integral is worked out once as a function of its bounds and of
@@ -410,13 +516,19 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    */
   const compileOverIndex = (
     node: OverIndex,
-    params: readonly string[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): Compiled => {
     const lower = compile(node.bounds.lower, params, pending);
-    const inner = [...params, symbolKey(node.variable)];
+    const inner: Param[] = [
+      ...params,
+      { name: symbolKey(node.variable), exact: "index" },
+    ];
     const body = compile(node.body, inner, pending);
-    const geometric = geometricRatio(node, scope, [...variables, ...params]);
+    const geometric = geometricRatio(node, scope, [
+      ...variables,
+      ...namesOf(params),
+    ]);
     if (geometric) {
       const ratio = compile(geometric, params, pending);
       return (v, l) => {
@@ -453,11 +565,11 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    */
   const compilePiecewise = (
     node: Piecewise,
-    params: readonly string[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): Compiled => {
     // Innermost first, as the names bound twice are looked up.
-    const names = [...params].reverse().concat(variables);
+    const names = namesOf(params).reverse().concat(variables);
     const cases = node.cases.map(({ value, condition }) => ({
       condition,
       value: compile(value, params, pending),
@@ -483,7 +595,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
             condition,
             scope,
             variables,
-            params,
+            namesOf(params),
           ));
           if (!isUndefined(...[...l].reverse(), ...v)) return NaN;
         }
@@ -492,35 +604,48 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     };
   };
 
-  /** A function's compiled body and arity, if `fn` names or is a lambda. */
+  /**
+   * A function's compiled body and arity, if `fn` names or is a lambda, for
+   * when it's called with `args`.
+   */
   const functionBody = (
     fn: Node,
-    params: readonly string[],
+    args: readonly Node[],
+    params: readonly Param[],
     pending: ReadonlySet<string>,
   ): { arity: number; body: Compiled } | undefined => {
+    /** The lambda's parameters, with the arguments that are known exactly. */
+    const paramsOf = (lambda: Lambda): Param[] =>
+      lambda.params.map((param, i) => {
+        const name = symbolKey(param);
+        const exact = args[i] && exactlyAt(args[i], params, pending);
+        return exact && typeof exact !== "function"
+          ? { name, exact }
+          : { name };
+      });
     if (fn.kind === "lambda") {
       return {
         arity: fn.params.length,
-        body: compile(fn.body, fn.params.map(symbolKey), pending),
+        body: compile(fn.body, paramsOf(fn), pending),
       };
     }
     if (fn.kind !== "symbol") return undefined;
     const name = symbolKey(fn);
     const given = scope[name];
-    if (params.includes(name) || variables.includes(name)) return undefined;
+    if (placeOf(name, params) >= 0 || variables.includes(name))
+      return undefined;
     if (given === undefined || typeof given === "number") return undefined;
     if (given.kind !== "lambda" || pending.has(name)) return undefined;
-    let compiled = functions.get(name);
+    // Compiled once for each set of arguments that are known exactly.
+    const inner = paramsOf(given);
+    const key = [name, ...inner.map(({ exact }) => keyOfExact(exact))].join();
+    let compiled = functions.get(key);
     if (!compiled) {
       compiled = {
         arity: given.params.length,
-        body: compile(
-          given.body,
-          given.params.map(symbolKey),
-          new Set(pending).add(name),
-        ),
+        body: compile(given.body, inner, new Set(pending).add(name)),
       };
-      functions.set(name, compiled);
+      functions.set(key, compiled);
     }
     return compiled;
   };

@@ -1,5 +1,15 @@
-import { logBase, symbolKey, type Node } from "@bamboo-math/structs";
-import { powerExponent, realPower, rootExponent } from "../realPower.js";
+import {
+  freeSymbols,
+  logBase,
+  symbolKey,
+  type Node,
+} from "@bamboo-math/structs";
+import {
+  floatExponent,
+  powerExponent,
+  realPower,
+  rootExponent,
+} from "../realPower.js";
 import type { Scope } from "../scope.js";
 
 // A quick way to a limit at a break, where a function is continuous: a
@@ -59,6 +69,11 @@ export function continuousValue(
       ? found
       : undefined;
   };
+  /** A power's exponent, valued `at`: only its float is known if it varies. */
+  const exponentOf = (n: Node, float: number) =>
+    freeSymbols(n).some((s) => symbolKey(s) === variable)
+      ? floatExponent(float)
+      : powerExponent(n, scope, float);
   const valueOf = (n: Node): number | undefined => {
     switch (n.kind) {
       case "rational":
@@ -93,7 +108,7 @@ export function continuousValue(
           case "power":
             if (a === 0 && !(b > 0)) return undefined;
             if (Math.abs(a) < nearZero && b < 0) return undefined;
-            return realPower(a, powerExponent(n.args[1]!, b));
+            return realPower(a, exponentOf(n.args[1]!, b));
           case "root":
             return realPower(a, rootExponent(b));
           case "abs":

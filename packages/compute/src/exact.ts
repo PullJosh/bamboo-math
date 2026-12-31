@@ -13,6 +13,7 @@ import { findLimit } from "./limit.js";
 import { integrate } from "./integrate/index.js";
 import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
 import * as Q from "./q.js";
+import { rationalExponent } from "./realPower.js";
 import type { Scope } from "./scope.js";
 import { undefinedTest } from "./undefinedSides.js";
 
@@ -78,7 +79,9 @@ function power(
   let rooted: E.ExactNumber | undefined = base;
   if (degree !== 1n) {
     const sign = E.signOf(base);
-    if (sign === -1 && degree % 2n === 0n) return fail("noValue");
+    if (sign === -1 && !rationalExponent(e).oddDenominator) {
+      return fail("noValue");
+    }
     rooted = E.termRoot(base, Number(degree));
     if (!rooted) return fail("inexact");
   }
