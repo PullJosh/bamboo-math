@@ -10,6 +10,7 @@
     "preview": "node scripts/check-port.ts 4173 && vocs preview --port 4173",
     "reference": "node scripts/reference/main.ts",
     "reference:watch": "node scripts/reference/main.ts --watch",
+    "social-image": "node scripts/social-image.ts",
     "test": "node --test scripts/reference/examples.test.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -42,6 +43,7 @@
     "codemirror": "^6.0.2",
     "katex": "^0.16.47",
     "mermaid": "^11.17.2",
+    "playwright": "1.64.0",
     "prettier": "^3.9.9",
     "react": "~19.3.0",
     "react-dom": "~19.3.0",

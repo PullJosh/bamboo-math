@@ -152,6 +152,9 @@ importers:
       mermaid:
         specifier: ^11.17.2
         version: 11.17.2
+      playwright:
+        specifier: 1.64.0
+        version: 1.64.0
       prettier:
         specifier: ^3.9.9
         version: 3.9.9

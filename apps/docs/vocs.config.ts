@@ -22,6 +22,15 @@ export default defineConfig({
   },
   // The tab icon: the logo without the wordmark, whose greens suit both themes.
   iconUrl: "/bamboo-logo.svg",
+  // The image shown when a link is shared. The home page has its own, and
+  // src/pages/_api/api/og.tsx draws the rest, with Vocs filling in `%title`
+  // and `%description`. The URLs are whole, as sites that show previews don't
+  // all accept a path. Vocs sends this function to the browser as text, so it
+  // can't use anything from outside itself.
+  ogImageUrl: (path) =>
+    path === "/"
+      ? "https://bamboomath.dev/social.png"
+      : `https://bamboomath.dev/api/og?path=${path}&title=%title&description=%description`,
   // Renders `$…$` and `$$…$$` math with KaTeX. Its stylesheet is imported in
   // src/pages/_root.css. Keep the `katex` dependency on the same version that
   // rehype-katex renders with, or the stylesheet's class names won't match.

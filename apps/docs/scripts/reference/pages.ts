@@ -163,14 +163,18 @@ function renderEntryPoint(
   examplesIndex: string | undefined,
 ): string {
   const { entryPoint } = siteEntryPoint;
+  // The package's, which only its main entry point's page has.
+  const description =
+    entryPoint.subpath === "." ? sitePackage.pkg.description : undefined;
   const lines = [
+    ...(description
+      ? [`---\ndescription: ${JSON.stringify(description)}\n---`, ""]
+      : []),
     ...(examplesIndex ? ['import { Link } from "vocs";', ""] : []),
     `# ${entryPoint.importPath}`,
     "",
   ];
-  if (entryPoint.subpath === "." && sitePackage.pkg.description) {
-    lines.push(escapeText(sitePackage.pkg.description), "");
-  }
+  if (description) lines.push(escapeText(description), "");
   const links = sitePackage.entryPoints.map(
     (thisEntryPoint) =>
       `- [${inlineCode(thisEntryPoint.entryPoint.importPath)}](${thisEntryPoint.url})`,
