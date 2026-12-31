@@ -9,7 +9,7 @@ import {
   type FormatReadContext,
   type Strand,
 } from "@bamboo-math/strands";
-import type { Level } from "./parts.js";
+import type { NemethLevel } from "./parts.js";
 import { comparisons, operations } from "./table.js";
 
 /**
@@ -28,7 +28,7 @@ import { comparisons, operations } from "./table.js";
 export type NemethParselet = Parselet<BrailleToken, Strand, FormatReadContext>;
 
 /** The level being read, which the baseline isn't on when it's not empty. */
-const levelScope = defineScope<Level>("");
+const levelScope = defineScope<NemethLevel>("");
 
 /**
  * What's being read, where some cells mean something else: the line of a
@@ -106,7 +106,7 @@ export const parseNemethSlot = (reader: BrailleReader): Strand =>
 export function parseIn(
   reader: BrailleReader,
   place: Place,
-  level: Level = levelOf(reader),
+  level: NemethLevel = levelOf(reader),
 ): Strand {
   return reader.withScope(placeScope, place, () =>
     reader.withScope(levelScope, level, () => {
@@ -133,7 +133,7 @@ export function closes(reader: BrailleReader, ok: boolean): boolean {
 export function indicatorAt(
   reader: BrailleReader,
   offset = 0,
-): { level: Level; length: number } | undefined {
+): { level: NemethLevel; length: number } | undefined {
   if (valueAt(reader, offset) === '"') return { level: "", length: 1 };
   let level = "";
   for (;;) {

@@ -6,16 +6,16 @@ import { toUnicodeBraille } from "../shared/cells.js";
 // and the text is worked out from the whole tree of them at the end.
 
 /**
- * A `Level` says how far above or below the main line of the math something
- * stands in Nemeth braille. The main line is `""`, a superscript is `"^"`, and
- * a subscript is `";"`. They add up, so `"^^"` is a superscript on a
+ * A `NemethLevel` says how far above or below the main line of the math
+ * something stands in Nemeth braille. The main line is `""`, a superscript is
+ * `"^"`, and a subscript is `";"`. They add up, so `"^^"` is a superscript on a
  * superscript.
  *
  * Nemeth marks each change of level with cells, and the format works those out
- * for you. No function you can call takes or returns a `Level`, so you're
+ * for you. No function you can call takes or returns a `NemethLevel`, so you're
  * unlikely to need it.
  */
-export type Level = string;
+export type NemethLevel = string;
 
 /**
  * A `NemethMark` stands for a piece of Nemeth braille whose exact cells depend
@@ -173,10 +173,10 @@ class Writer {
   /** Where the text has some that's kept as it is. */
   readonly kept: { start: number; text: string }[] = [];
   /** The level the text is at so far. */
-  private level: Level = "";
+  private level: NemethLevel = "";
   /** A space to write if something it applies to follows. */
   private pending:
-    | { kind: "comma" | "item" | "comparison" | "name"; level: Level }
+    | { kind: "comma" | "item" | "comparison" | "name"; level: NemethLevel }
     | undefined;
   /** Whether an item of a list starts here, whose numeral has no indicator. */
   private item = false;
@@ -191,7 +191,7 @@ class Writer {
   /** How many radicals the text is inside. */
   private radicals = 0;
 
-  text(text: NemethText, level: Level): void {
+  text(text: NemethText, level: NemethLevel): void {
     for (const part of text) {
       if (typeof part === "string") {
         this.put(part, level, part.endsWith(")"));
@@ -208,7 +208,7 @@ class Writer {
    * Writes what has to come before `next` at `level`. `closing` says whether
    * it closes something, so that it isn't what a function is of.
    */
-  private prepare(level: Level, next = "", closing = false): void {
+  private prepare(level: NemethLevel, next = "", closing = false): void {
     const { pending } = this;
     this.pending = undefined;
     this.item = pending?.kind === "item" || (this.item && this.minus);
@@ -233,19 +233,19 @@ class Writer {
     this.opened = false;
   }
 
-  private put(cells: string, level: Level, closing = false): void {
+  private put(cells: string, level: NemethLevel, closing = false): void {
     this.prepare(level, cells, closing);
     this.minus = cells === "-";
     this.out += cells;
   }
 
   /** An indicator that opens something. */
-  private open(cells: string, level: Level, closing = false): void {
+  private open(cells: string, level: NemethLevel, closing = false): void {
     this.put(cells, level, closing);
     this.opened = true;
   }
 
-  private mark(part: NemethMark, level: Level): void {
+  private mark(part: NemethMark, level: NemethLevel): void {
     switch (part.kind) {
       case "number": {
         this.prepare(level, part.cells);
@@ -349,7 +349,7 @@ class Writer {
 
   private scripts(
     { sub, sup, short }: NemethMark & { kind: "scripts" },
-    level: Level,
+    level: NemethLevel,
   ): void {
     if (sub) {
       if (short && level === "" && this.level === "") {
@@ -363,7 +363,7 @@ class Writer {
     if (sup) this.text(sup, `${level}^`);
   }
 
-  private rows(part: NemethMark & { kind: "rows" }, level: Level): void {
+  private rows(part: NemethMark & { kind: "rows" }, level: NemethLevel): void {
     part.rows.forEach((cells, row) => {
       if (row > 0) {
         this.pending = undefined;

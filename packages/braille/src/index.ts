@@ -15,7 +15,7 @@ export {
   type NemethSlotOptions,
 } from "./nemeth/format.js";
 export type {
-  Level,
+  NemethLevel,
   NemethMark,
   NemethPart,
   NemethText,
