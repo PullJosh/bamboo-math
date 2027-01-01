@@ -48,6 +48,10 @@ The apps in `apps/examples` are UI only: the math comes from the packages, and a
 
 `apps/graphing-calculator` is a separate app under the same rule: its math comes from the packages. Read `apps/graphing-calculator/AGENTS.md` before working there.
 
+### Hardware calculator
+
+`apps/hardware-calculator` is a handheld calculator in planning, to be written in Rust. It's unpublished but public, so nothing personal goes in it. Read `apps/hardware-calculator/AGENTS.md` before working there.
+
 ## Documentation content
 
 Agents must not edit the overview docs in `apps/docs`: every page outside `/reference`. They must be written by a human. If a change you make means they should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.
