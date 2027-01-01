@@ -6,7 +6,7 @@ import { type DeclarationReflection, ReflectionKind } from "typedoc";
 import { svelteComponentProps } from "./extract.ts";
 
 export interface KindName {
-  /** Where the kind's group comes in an overview or the sidebar. */
+  /** Where the kind's group comes on its package's page. */
   order: number;
   plural: string;
   singular: string;

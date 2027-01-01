@@ -88,17 +88,12 @@ export async function renderSite(site: Site): Promise<RenderedPage[]> {
       }
       examplesIndex = examplesIndexFor(examples, url);
     }
+    pages.push({
+      content: renderPackage(site, sitePackage, examplesIndex),
+      file: `${sitePackage.url.slice(1)}/index.mdx`,
+    });
     for (const siteEntryPoint of sitePackage.entryPoints) {
       const main = siteEntryPoint.entryPoint.subpath === ".";
-      pages.push({
-        content: renderEntryPoint(
-          site,
-          sitePackage,
-          siteEntryPoint,
-          main ? examplesIndex : undefined,
-        ),
-        file: `${siteEntryPoint.url.slice(1)}/index.mdx`,
-      });
       for (const page of siteEntryPoint.pages) {
         pages.push({
           content: await renderExport(
@@ -163,48 +158,71 @@ function renderIndex(site: Site): string {
 }
 
 /**
- * An entry point's page. The package's main one ends its introduction with
- * links to the package's Examples pages, when it has them.
+ * A package's page, which lists everything the package exports. When there's
+ * more than one path to import from, each has a section, and the introduction
+ * ends with links to them.
  */
-function renderEntryPoint(
+function renderPackage(
   site: Site,
   sitePackage: SitePackage,
-  siteEntryPoint: SiteEntryPoint,
   examplesIndex: string | undefined,
 ): string {
-  const { entryPoint } = siteEntryPoint;
-  // The main entry point is described by its package, and the others by the
-  // comment at the top of their entry file.
-  const description =
-    entryPoint.subpath === "."
-      ? sitePackage.pkg.description
-      : plainBrief(site, siteEntryPoint.comment);
-  const introduction =
-    entryPoint.subpath === "."
-      ? escapeText(description ?? "")
-      : renderSummary(site, siteEntryPoint.comment);
+  const { entryPoints, pkg } = sitePackage;
+  const { description } = pkg;
   const lines = [
     ...(description
       ? [`---\ndescription: ${JSON.stringify(description)}\n---`, ""]
       : []),
     ...(examplesIndex ? ['import { Link } from "vocs";', ""] : []),
-    `# ${entryPoint.importPath}`,
+    `# ${pkg.name}`,
     "",
   ];
-  if (introduction) lines.push(introduction, "");
-  const links = sitePackage.entryPoints.map(
-    (thisEntryPoint) =>
-      `- [${inlineCode(thisEntryPoint.entryPoint.importPath)}](${thisEntryPoint.url})`,
-  );
-  lines.push(`Entry points:\n${links.join("\n")}`, "");
+  if (description) lines.push(escapeText(description), "");
+  const [main, ...others] = entryPoints;
+  if (others.length > 0) {
+    lines.push(
+      `Most of it is imported from ${inlineCode(pkg.name)}. Some parts have an import path of their own:`,
+      "",
+      ...others.map(
+        ({ comment, entryPoint, url }) =>
+          `- [${inlineCode(entryPoint.importPath)}](${url}): ${renderBrief(site, comment)}`,
+      ),
+      "",
+    );
+  }
   if (examplesIndex) lines.push("## Examples", "", examplesIndex, "");
 
+  if (others.length === 0) {
+    lines.push(renderExportTables(site, main!, 2));
+    return lines.join("\n");
+  }
+  for (const siteEntryPoint of entryPoints) {
+    lines.push(`## ${siteEntryPoint.entryPoint.importPath}`, "");
+    // The main entry point is described by its package, at the top.
+    if (siteEntryPoint !== main) {
+      const introduction = renderSummary(site, siteEntryPoint.comment);
+      if (introduction) lines.push(introduction, "");
+    }
+    lines.push(renderExportTables(site, siteEntryPoint, 3));
+  }
+  return lines.join("\n");
+}
+
+/** An entry point's exports, in a table for each kind. */
+function renderExportTables(
+  site: Site,
+  siteEntryPoint: SiteEntryPoint,
+  level: number,
+): string {
+  const { entryPoint } = siteEntryPoint;
+  const heading = "#".repeat(level);
+  const lines: string[] = [];
   for (const { items, kind } of groupByKind(
     siteEntryPoint.pages,
     (page) => page.reflection,
   )) {
     lines.push(
-      `## ${kind.plural}`,
+      `${heading} ${kind.plural}`,
       "",
       `| ${kind.singular} | Description |`,
       "| --- | --- |",
@@ -219,7 +237,7 @@ function renderEntryPoint(
 
   if (siteEntryPoint.reexports.length > 0) {
     lines.push(
-      "## Re-exports",
+      `${heading} Re-exports`,
       "",
       `The following are items belonging to other packages that are re-exported by ${inlineCode(entryPoint.importPath)}.`,
       "",
@@ -233,7 +251,7 @@ function renderEntryPoint(
       a.localeCompare(b),
     )) {
       lines.push(
-        `### From ${inlineCode(from)}`,
+        `${heading}# From ${inlineCode(from)}`,
         "",
         "| Export | Description |",
         "| --- | --- |",

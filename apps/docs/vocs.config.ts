@@ -85,19 +85,6 @@ export default defineConfig({
     // source gets a top nav link of its own.
     { text: "Source", link: "https://tangled.org/pulljosh.com/bamboo-math" },
   ],
-  redirects: [
-    // The Nemeth and UEB packages are now part of the braille one.
-    { source: "/reference/nemeth", destination: "/reference/braille" },
-    {
-      source: "/reference/nemeth/:path*",
-      destination: "/reference/braille/:path*",
-    },
-    { source: "/reference/ueb", destination: "/reference/braille" },
-    {
-      source: "/reference/ueb/:path*",
-      destination: "/reference/braille/:path*",
-    },
-  ],
   sidebar: {
     "/reference": referenceSidebar,
     "/": [

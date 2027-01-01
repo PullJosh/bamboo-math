@@ -35,16 +35,19 @@ export interface Site {
 export interface SitePackage {
   entryPoints: SiteEntryPoint[];
   pkg: Package;
+  /** The page that lists all of the package's exports. */
+  url: string;
 }
 
 export interface SiteEntryPoint {
-  /** The entry file's own comment, which introduces its page. */
+  /** The entry file's own comment, which introduces its section. */
   comment: Comment | undefined;
   entryPoint: EntryPoint;
   /** The exports this entry point documents on pages of its own. */
   pages: ExportPage[];
   /** Exports documented on another entry point's pages. */
   reexports: { name: string; page: ExportPage }[];
+  /** Its package's page, or for an entry point such as `./dom`, its section. */
   url: string;
 }
 
@@ -106,10 +109,10 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
       const own = [...canonical.values()].filter(
         (occurrence) => occurrence.entryPoint === entryPoint,
       );
-      const url = entryPointUrl(pkg, entryPoint);
+      const directory = entryPointDirectory(pkg, entryPoint);
       const slugs = assignSlugs(own, reservedSlugs(pkg, entryPoint));
       const pages = own.map((occurrence, i): ExportPage => {
-        const route = `${url.slice(1)}/${slugs[i]}`;
+        const route = `${directory}/${slugs[i]}`;
         return {
           aliases: byKey
             .get(occurrence.key)!
@@ -131,9 +134,19 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
         };
       });
       pages.forEach((page, i) => pageByKey.set(own[i]!.key, page));
-      return { comment, entryPoint, pages, reexports: [], url };
+      return {
+        comment,
+        entryPoint,
+        pages,
+        reexports: [],
+        url:
+          entryPoint.subpath === "."
+            ? packageUrl(pkg)
+            : `${packageUrl(pkg)}#${anchor(entryPoint.importPath)}`,
+      };
     }),
     pkg,
+    url: packageUrl(pkg),
   }));
 
   for (const occurrence of occurrences) {
@@ -236,10 +249,15 @@ function keyFromSymbolId(symbolId: ReflectionSymbolId): string {
   return `${symbolId.packageName}:${file}:${symbolId.qualifiedName}`;
 }
 
-function entryPointUrl(pkg: Package, entryPoint: EntryPoint): string {
+function packageUrl(pkg: Package): string {
+  return `${referenceRoot}/${pkg.dirName}`;
+}
+
+/** Where an entry point's export pages are, below the pages directory. */
+function entryPointDirectory(pkg: Package, entryPoint: EntryPoint): string {
   const subpath =
     entryPoint.subpath === "." ? "" : `/${entryPoint.subpath.slice(2)}`;
-  return `${referenceRoot}/${pkg.dirName}${subpath}`;
+  return `${packageUrl(pkg).slice(1)}${subpath}`;
 }
 
 /** Names a page can't take, because another page's directory has them. */

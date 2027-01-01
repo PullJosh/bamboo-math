@@ -1,9 +1,8 @@
-// Builds the reference's sidebar: each package, its entry points, and their
-// exports grouped by kind.
+// Builds the reference's sidebar: each package, with its examples and then a
+// page for each of its exports, from A to Z.
 
-import type { Site, SiteEntryPoint, SitePackage } from "./model.ts";
+import type { Site, SitePackage } from "./model.ts";
 
-import { groupByKind } from "./kinds.ts";
 import { examplesSections, findExamples } from "./examples.ts";
 import { referenceRoot } from "./model.ts";
 import { examplesUrl } from "./pages.ts";
@@ -20,22 +19,11 @@ export function buildSidebar(site: Site): SidebarItem[] {
   return [
     { link: referenceRoot, text: "Overview" },
     ...site.packages.map((sitePackage): SidebarItem => {
-      const { entryPoints, pkg } = sitePackage;
-      const [main, ...others] = entryPoints;
       return {
         collapsed: true,
-        items: [
-          ...examplesGroup(sitePackage),
-          ...kindGroups(main!),
-          ...others.map((other): SidebarItem => ({
-            collapsed: true,
-            items: kindGroups(other),
-            link: other.url,
-            text: other.entryPoint.importPath,
-          })),
-        ],
-        link: main!.url,
-        text: pkg.name,
+        items: [...examplesGroup(sitePackage), ...exportItems(sitePackage)],
+        link: sitePackage.url,
+        text: sitePackage.pkg.name,
       };
     }),
   ];
@@ -59,12 +47,10 @@ function examplesGroup(sitePackage: SitePackage): SidebarItem[] {
   ];
 }
 
-function kindGroups(siteEntryPoint: SiteEntryPoint): SidebarItem[] {
-  return groupByKind(siteEntryPoint.pages, (page) => page.reflection).map(
-    ({ items, kind }) => ({
-      collapsed: true,
-      items: items.map((page) => ({ link: page.url, text: page.name })),
-      text: kind.plural,
-    }),
-  );
+/** The exports of all the package's entry points in one list, by name. */
+function exportItems(sitePackage: SitePackage): SidebarItem[] {
+  return sitePackage.entryPoints
+    .flatMap((siteEntryPoint) => siteEntryPoint.pages)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((page) => ({ link: page.url, text: page.name }));
 }

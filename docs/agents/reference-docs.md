@@ -31,7 +31,7 @@ Members, parameters and small helper types get the same care at a smaller size. 
 - Comments on the members of a union type aren't shown. Describe the variants in a list in the main comment.
 - `@param` on a function type isn't shown. Describe its arguments in the main comment.
 - The comment on a type that isn't exported is shown after the comment of each property or parameter that has that type, so the two have to read as one.
-- `@packageDocumentation` at the top of an entry file such as `dom/index.ts` introduces that entry point's page. A package's main page is introduced by the `description` in its `package.json`.
+- `@packageDocumentation` at the top of an entry file such as `dom/index.ts` introduces that entry point's section of its package's page, and its first sentence is the entry point's line at the top of the page. The page itself is introduced by the `description` in its `package.json`.
 
 ## Vocabulary
 
