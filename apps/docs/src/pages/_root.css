@@ -22,6 +22,19 @@
 /* The bamboo in the corner of every page. */
 @import "../components/bamboo.css";
 
+/* Vocs makes links inline blocks. A link in inline code then wraps inside
+   itself, and the code's box is drawn around only its last line. */
+:not(pre) > code[data-v] > a[data-v] {
+  display: inline;
+}
+
+/* A linked name in a table, such as a package's, stays on one line: several
+   are often listed under each other, where one split in two looks like two.
+   The table scrolls if it doesn't fit. */
+td[data-v] > code[data-v]:has(> a[data-v]) {
+  white-space: nowrap;
+}
+
 /* A line under the top nav on the home page and the editor. The other pages
    have one from the panel their content is on, which the minimal layout
    leaves out, so this is the same line in the same place: just below the
