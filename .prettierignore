@@ -18,3 +18,4 @@ packages/input/fonts/*/*.css
 # The API reference, which apps/docs/scripts/reference generates.
 apps/docs/src/pages/reference/
 apps/docs/src/reference-sidebar.gen.json
+apps/docs/src/reference-connections.gen.json

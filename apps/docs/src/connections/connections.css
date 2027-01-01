@@ -1,0 +1,323 @@
+/*
+ * The reference's Connections page (Connections.tsx). Its colours, radii and
+ * fonts are Vocs's theme variables, so it follows light and dark mode as the
+ * rest of the site does; the packages' colours are in web.ts.
+ */
+
+/* It fills the screen below the top nav, so the web gets all the room. */
+.ml-web {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: calc(100dvh - var(--vocs-spacing-topNav) - 4rem);
+  min-height: 30rem;
+  font-size: 0.875rem;
+}
+.ml-web h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  color: var(--vocs-text-color-heading);
+}
+.ml-web p {
+  margin: 0;
+}
+.ml-web-message {
+  margin: auto !important;
+  color: var(--vocs-text-color-muted);
+}
+
+.ml-web-controls,
+.ml-web-controls > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+}
+.ml-web-controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+.ml-web-controls input[type="checkbox"] {
+  accent-color: var(--vocs-color-accent);
+}
+
+.ml-web-search {
+  position: relative;
+  flex: 0 1 20rem;
+  min-width: 14rem;
+}
+.ml-web-search input {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface);
+  /* A phone zooms in on a field with smaller text than this. */
+  font-size: 1rem;
+  color: var(--vocs-text-color-primary);
+}
+.ml-web-found {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 3;
+  width: 100%;
+  max-height: 50dvh;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  overflow: auto;
+}
+.ml-web-found p {
+  padding: 0.5rem 0;
+}
+
+.ml-web button {
+  border: 0;
+  border-radius: var(--vocs-radius-md);
+  background: none;
+  font: inherit;
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-web button:hover:not(:disabled) {
+  background: var(--vocs-background-color-surfaceMuted);
+  color: var(--vocs-text-color-heading);
+}
+.ml-web button:active:not(:disabled) {
+  color: var(--vocs-text-color-muted);
+}
+.ml-web button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.ml-web :is(button, input, pre):focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+
+.ml-web-packages {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -0.5rem;
+}
+.ml-web-packages button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+}
+.ml-web-packages button[aria-pressed="false"] {
+  color: var(--vocs-text-color-muted);
+  text-decoration: line-through;
+}
+.ml-web-packages button[aria-pressed="false"] .ml-web-marker {
+  opacity: 0.25;
+}
+
+/* A dot, or a type's ring. */
+.ml-web-marker {
+  --ml-web-color: var(--vocs-text-color-muted);
+  display: inline-block;
+  flex: none;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border: 3px solid var(--ml-web-color);
+  border-radius: 50%;
+  background: var(--ml-web-color);
+}
+.ml-web-marker[data-ring] {
+  background: none;
+}
+
+.ml-web-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  overflow: hidden;
+}
+.ml-web-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.ml-web-view canvas:active {
+  cursor: grabbing;
+}
+.ml-web-view canvas[data-on-dot] {
+  cursor: pointer;
+}
+/* At the top, since Vocs's Ask AI bar floats over the bottom of the page. */
+.ml-web-key {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+  max-width: 100%;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--vocs-radius-sm);
+  background: var(--vocs-background-color-surface);
+  font-size: 0.8125rem;
+  color: var(--vocs-text-color-muted);
+  pointer-events: none;
+}
+.ml-web-key span {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.ml-web-zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface);
+}
+.ml-web-zoom button {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+}
+
+/* The selected export, over the web's right side. */
+.ml-web-panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(23rem, 48%);
+  padding: 0.5rem 1rem 1.5rem;
+  border-left: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-surface);
+  overflow: auto;
+}
+.ml-web-panel > * {
+  flex: none;
+}
+.ml-web-panel-bar {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -0.5rem;
+}
+.ml-web-panel-bar button {
+  min-height: 2rem;
+  padding: 0 0.5rem;
+}
+.ml-web-panel h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--vocs-font-mono, ui-monospace, monospace);
+  font-size: 1.125rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  overflow-wrap: anywhere;
+  color: var(--vocs-text-color-heading);
+}
+.ml-web-from {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  color: var(--vocs-text-color-muted);
+}
+.ml-web-panel pre {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-code-block);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow: auto;
+}
+.ml-web-link {
+  align-self: flex-start;
+  color: var(--vocs-text-color-heading);
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+.ml-web-link:hover {
+  color: var(--vocs-text-color-secondary);
+}
+.ml-web-link:active {
+  color: var(--vocs-text-color-muted);
+}
+.ml-web-panel h3 {
+  margin: 0.5rem 0 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  color: var(--vocs-text-color-heading);
+}
+.ml-web-panel h3 span {
+  font-weight: var(--vocs-font-weight-regular);
+  color: var(--vocs-text-color-muted);
+}
+
+/* An export in a list, with its package or how it's connected. */
+.ml-web button.ml-web-dot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: calc(100% + 1rem);
+  min-height: 2rem;
+  margin: 0 -0.5rem;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.ml-web-dot code {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.ml-web-dot small {
+  font-size: 0.75rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--vocs-text-color-muted);
+}
+
+/* On a phone the packages are one row that scrolls, and the panel is along
+   the bottom. */
+@media (max-width: 640px) {
+  .ml-web-packages {
+    flex-wrap: nowrap;
+    flex: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ml-web-key {
+    display: none;
+  }
+  .ml-web-panel {
+    inset: auto 0 0;
+    width: auto;
+    height: 56%;
+    border-top: 1px solid var(--vocs-border-color-primary);
+    border-left: 0;
+  }
+}

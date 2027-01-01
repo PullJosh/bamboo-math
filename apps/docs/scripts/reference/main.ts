@@ -4,9 +4,10 @@
 //   node scripts/reference/main.ts --watch  generate, then again on each change
 //
 // It writes the pages to src/pages/reference/, the sidebar to
-// src/reference-sidebar.gen.json, and the page of every export, which the
-// docs' code blocks link to, to src/reference-links.gen.json. All are
-// generated, so git ignores them.
+// src/reference-sidebar.gen.json, the page of every export, which the docs'
+// code blocks link to, to src/reference-links.gen.json, and how the exports
+// use each other, which the Connections page draws, to
+// src/reference-connections.gen.json. All are generated, so git ignores them.
 
 import {
   existsSync,
@@ -22,7 +23,7 @@ import path from "node:path";
 import { type ExtractedPackage, extractPackage } from "./extract.ts";
 import { buildSite } from "./model.ts";
 import { findPackages, type Package } from "./packages.ts";
-import { exportLinks, renderSite } from "./pages.ts";
+import { connectionsFile, exportLinks, renderSite } from "./pages.ts";
 import { buildSidebar } from "./sidebar.ts";
 
 const docsRoot = path.resolve(import.meta.dirname, "../..");
@@ -30,6 +31,10 @@ const pagesDir = path.join(docsRoot, "src/pages");
 const outputDir = path.join(pagesDir, "reference");
 const sidebarFile = path.join(docsRoot, "src/reference-sidebar.gen.json");
 const linksFile = path.join(docsRoot, "src/reference-links.gen.json");
+const connectionsJson = path.join(
+  docsRoot,
+  "src/reference-connections.gen.json",
+);
 
 const extracted = new Map<string, ExtractedPackage>();
 
@@ -49,6 +54,7 @@ async function generate(changed: Package[]) {
       ]),
       [sidebarFile, `${JSON.stringify(buildSidebar(site), null, 2)}\n`],
       [linksFile, `${JSON.stringify(exportLinks(site), null, 2)}\n`],
+      [connectionsJson, `${JSON.stringify(await connectionsFile(site))}\n`],
     ]),
   );
   const seconds = ((performance.now() - started) / 1000).toFixed(1);

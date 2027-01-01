@@ -5,7 +5,7 @@ import type { Site, SitePackage } from "./model.ts";
 
 import { examplesSections, findExamples } from "./examples.ts";
 import { referenceRoot } from "./model.ts";
-import { examplesUrl } from "./pages.ts";
+import { connectionsUrl, examplesUrl } from "./pages.ts";
 
 /** The shape of a Vocs sidebar item, which Vocs doesn't export a type for. */
 export interface SidebarItem {
@@ -18,6 +18,7 @@ export interface SidebarItem {
 export function buildSidebar(site: Site): SidebarItem[] {
   return [
     { link: referenceRoot, text: "Overview" },
+    { link: connectionsUrl, text: "Connections" },
     ...site.packages.map((sitePackage): SidebarItem => {
       return {
         collapsed: true,

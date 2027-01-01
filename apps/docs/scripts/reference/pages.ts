@@ -11,8 +11,10 @@ import {
   type SomeType,
 } from "typedoc";
 
+import type { ConnectionsFile } from "./connections.ts";
 import type { ExportPage, Site, SiteEntryPoint, SitePackage } from "./model.ts";
 
+import { findConnections, sourceOf } from "./connections.ts";
 import {
   declarationSource,
   formatDeclaration,
@@ -64,6 +66,7 @@ export interface RenderedPage {
 export async function renderSite(site: Site): Promise<RenderedPage[]> {
   const pages: RenderedPage[] = [
     { content: renderIndex(site), file: `${referenceRoot.slice(1)}/index.mdx` },
+    { content: connectionsPage, file: `${connectionsUrl.slice(1)}.mdx` },
   ];
   const writer = await strandsWriter();
   for (const sitePackage of site.packages) {
@@ -133,6 +136,72 @@ export function exportLinks(
   return links;
 }
 
+/** The page that draws how all the packages' exports use each other. */
+export const connectionsUrl = `${referenceRoot}/connections`;
+
+const connectionsPage = `---
+title: Connections
+description: An interactive web of every export in the Bamboo packages, with arrows to the exports each one uses.
+layout: minimal
+outline: false
+showFeedback: false
+content:
+  width: full
+---
+
+import { Connections } from "../../connections/Connections.tsx";
+
+<Connections />
+`;
+
+/** What the Connections page draws. */
+export async function connectionsFile(site: Site): Promise<ConnectionsFile> {
+  const exported = site.packages.flatMap(({ entryPoints, pkg }) =>
+    entryPoints.flatMap(({ pages }) => pages.map((page) => ({ page, pkg }))),
+  );
+  return {
+    connections: findConnections(
+      site.packages.flatMap(({ entryPoints }) =>
+        entryPoints.map(({ entryPoint, pages }) => ({
+          exports: new Map(
+            pages.map((page) => [
+              page.name,
+              exported.findIndex((each) => each.page === page),
+            ]),
+          ),
+          file: sourceOf(entryPoint.file),
+          importPath: entryPoint.importPath,
+        })),
+      ),
+    ),
+    exports: await Promise.all(
+      exported.map(async ({ page, pkg }) => ({
+        declaration: svelteComponentProps.has(page.reflection)
+          ? `<${page.name} />`
+          : shortened(
+              await formatDeclaration(
+                declarationSource(page.reflection, page.name),
+              ),
+            ),
+        description: plainParagraph(site, commentOf(page.reflection)),
+        importPath: page.entryPoint.importPath,
+        kind: kindName(page.reflection).singular,
+        name: page.name,
+        package: pkg.dirName,
+        url: page.url,
+      })),
+    ),
+  };
+}
+
+/** The first lines of a long declaration, which its own page has in full. */
+function shortened(declaration: string): string {
+  const lines = declaration.trim().split("\n");
+  return lines.length > 24
+    ? [...lines.slice(0, 22), "…"].join("\n")
+    : lines.join("\n");
+}
+
 function renderIndex(site: Site): string {
   const rows = site.packages.map(({ entryPoints, pkg }) => {
     const links = entryPoints
@@ -153,6 +222,8 @@ function renderIndex(site: Site): string {
     "| Package | Description |",
     "| --- | --- |",
     ...rows,
+    "",
+    `To explore how everything in these packages fits together, see the [web of connections](${connectionsUrl}).`,
     "",
   ].join("\n");
 }
@@ -834,14 +905,27 @@ async function signatureBlock(
   ].join("\n");
 }
 
-/** The first paragraph of a comment as plain text, for the page's metadata. */
+/** The first sentence of a comment as plain text, for the page's metadata. */
 function plainBrief(site: Site, comment: Comment | undefined): string {
-  const text = renderBrief(site, comment)
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]*>|\{"|"\}/g, "")
-    // Drop the Markdown marks, but keep `_` and `\` in code, and escaped marks.
-    .replace(/`([^`]*)`|\\(.)|[*_`]/g, "$1$2")
-    .trim();
+  const text = plainText(renderBrief(site, comment));
   // Search engines show about one sentence.
   return /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+}
+
+/** The first paragraph of a comment as plain text. */
+function plainParagraph(site: Site, comment: Comment | undefined): string {
+  const paragraph = renderSummary(site, comment).split(/\n\s*\n/)[0]!;
+  return plainText(paragraph.replace(/\s*\n\s*/g, " "));
+}
+
+/** The text of some of a page's MDX, without its marks. */
+function plainText(mdx: string): string {
+  return (
+    mdx
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]*>|\{"|"\}/g, "")
+      // Drop the Markdown marks, but keep `_` and `\` in code, and escaped marks.
+      .replace(/`([^`]*)`|\\(.)|[*_`]/g, "$1$2")
+      .trim()
+  );
 }
